@@ -1124,6 +1124,11 @@ class VlmVerifier:
 
     def ask(self, images: list, text: str, max_tokens: int) -> str:
         """Domanda al modello condiviso (anche l'analisi del mattino dell'indagine). Errori -> eccezione."""
+        if self.m.switching:
+            # cambio di modello dalle Impostazioni: il voto aspetta il modello nuovo (non e' un guasto)
+            t0 = time.time()
+            while self.m.switching and time.time() - t0 < 120:
+                time.sleep(0.5)
         if not self.m.ready:
             # riavviato dal controllo del programma: si aspetta un poco, poi il voto fallisce (conta nei voti falliti)
             if not self.m.wait_ready(20):
@@ -2656,6 +2661,7 @@ def watch_camera(cam: dict, cfg: dict, name: str, root: Path, ffmpeg: str, stop_
                                                  else "ereditata" if verdict == "PERSONA" else None),
                 "conferma_dopo_s": round(vote.confirmed_after, 1) if vote and vote.confirmed_after is not None else None,
                 "voti": dict(vote.votes) if vote else None,
+                "modello_verifica": _verifier.m.choice if (vote and _verifier is not None) else None,
                 "oggetto_fisso": bool(vote.fixed) if vote else clip.fixed_object(getattr(clip, "fixed_cap", fixed_score)),
                 "spostato": bool(clip.moved), "punteggio_max": round(clip.max_score, 3),
                 "nebbia": bool(fog_event), "buio": dark,

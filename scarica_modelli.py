@@ -5,7 +5,9 @@ modelli (percorsi.modelli(): fuori dall'app, cosi' la firma resta integra). L'el
 («gruppo») i file con dimensione, impronta SHA-256 e indirizzo con la revisione fissata. I file piccoli che
 accompagnano i pesi (codice e configurazioni, «incluso») stanno nel pacchetto e vengono solo copiati.
 
-  python scarica_modelli.py --stato                 JSON: Mac (memoria, spazio), gruppi, cosa manca
+  python scarica_modelli.py --stato                 JSON: Mac (memoria, spazio), gruppi, cosa manca, modello scelto
+  python scarica_modelli.py --elimina grande|piccolo libera lo spazio del modello NON in uso (si potra' riscaricare)
+  python scarica_modelli.py --scegli grande|piccolo scrive nelle impostazioni quale modello usare (deve essere installato)
   python scarica_modelli.py --scarica base,volto    scarica cio' che manca di quei gruppi; una riga JSON per evento
                                                     (file, avanzamento, errore, fine). Si puo' interrompere e
                                                     riprendere: i file a meta' restano come «.parte».
@@ -120,25 +122,89 @@ def memoria_gb() -> float:
         return 0.0
 
 
+def mac() -> dict:
+    """Le risorse di questo Mac che contano per i modelli: processore, memoria, core del processore e della grafica."""
+    def sysctl(k):
+        try:
+            return subprocess.run(["sysctl", "-n", k], capture_output=True, text=True, timeout=5).stdout.strip()
+        except (OSError, subprocess.SubprocessError):
+            return ""
+    gpu = 0
+    try:
+        out = subprocess.run(["system_profiler", "SPDisplaysDataType", "-json"], capture_output=True, text=True, timeout=15).stdout
+        for d in json.loads(out).get("SPDisplaysDataType") or []:
+            gpu = max(gpu, int(str(d.get("sppci_cores") or 0)))
+    except (OSError, ValueError, subprocess.SubprocessError):
+        pass
+    def num(k):
+        try:
+            return int(sysctl(k))
+        except ValueError:
+            return 0
+    return {"processore": sysctl("machdep.cpu.brand_string"), "core": num("hw.physicalcpu"),
+            "core_veloci": num("hw.perflevel0.physicalcpu"), "core_grafica": gpu}
+
+
+def consiglio(scelte: list[dict], m: dict, mem: float, apple: bool) -> dict:
+    """Quale modello consigliare su questo Mac. Conta soprattutto la memoria (il modello ci deve stare tutto, insieme
+    al resto del programma); processore e grafica decidono solo la velocita'. Il piu' accurato fra quelli che reggono."""
+    if not apple:
+        return {"scelta": "", "testo": t("SentiaVMS funziona solo sui Mac con processore Apple (M1 o successivi).")}
+    ok = [s for s in scelte if s["memoria_ok"]]
+    if not ok:
+        serve = min((s["memoria_mac_gb"] for s in scelte), default=MEMORIA_MINIMA_GB)
+        return {"scelta": "", "testo": t("Questo Mac ha {mem} GB di memoria: per SentiaVMS ne servono almeno {serve}.",
+                                         mem=round(mem), serve=serve)}
+    best = max(ok, key=lambda s: s["memoria_minima_gb"])
+    if len(ok) == len(scelte):
+        testo = t("Questo Mac regge anche il modello più accurato: ti consiglio «{nome}».", nome=best["titolo"])
+    else:
+        grande = max(scelte, key=lambda s: s["memoria_minima_gb"])
+        testo = t("Con {mem} GB di memoria ti consiglio «{nome}»: per «{altro}» ne servono almeno {serve}.",
+                  mem=round(mem), nome=best["titolo"], altro=grande["titolo"], serve=grande["memoria_mac_gb"])
+    return {"scelta": best["id"], "testo": testo}
+
+
+def scelta_attuale() -> str:
+    import modello_condiviso
+    return modello_condiviso.choice()
+
+
 def stato() -> dict:
+    """Il modello della seconda verifica e dell'assistente esiste in piu' misure (gruppi con «scelta»): e' indispensabile
+    solo quello scelto nelle impostazioni (generale.modello); la memoria minima del Mac e' quella della scelta."""
     root = percorsi.modelli()
+    attuale = scelta_attuale()
     base = root
     while not base.exists() and base != base.parent:
         base = base.parent
     libero = shutil.disk_usage(base).free
-    minimo = float(os.environ.get("SENTIAVMS_MEMORIA_MINIMA_GB") or MEMORIA_MINIMA_GB)
-    mem = memoria_gb()
-    gruppi = []
+    forzato = os.environ.get("SENTIAVMS_MEMORIA_MINIMA_GB")
+    mem = float(os.environ.get("SENTIAVMS_MEMORIA_GB") or memoria_gb())      # la variabile serve solo alle prove
+    gruppi, scelte = [], []
     for g in elenco()["gruppi"]:
         manca = [f for f in g["file"] if not presente(root, f)]
+        if g.get("scelta"):
+            serve = float(forzato or g.get("memoria_minima_gb") or MEMORIA_MINIMA_GB)
+            scelte.append({"id": g["scelta"], "gruppo": g["id"], "titolo": t(g.get("titolo_scelta") or g["titolo"]),
+                           "descrizione": t(g.get("descrizione_scelta") or g["descrizione"]),
+                           "memoria_minima_gb": round(serve), "memoria_ok": mem >= serve,
+                           "memoria_mac_gb": g.get("memoria_mac_gb") or round(serve),
+                           "chat_ok": mem >= float(g.get("chat_memoria_minima_gb") or 0),
+                           "chat_mac_gb": g.get("chat_memoria_mac_gb") or 0,
+                           "byte": sum(f["byte"] for f in g["file"]), "installato": not manca})
         # titoli, descrizioni e licenze di modelli.json: testi italiani tradotti col catalogo (mostrati nell'assistente)
         gruppi.append({"id": g["id"], "titolo": t(g["titolo"]), "descrizione": t(g["descrizione"]),
-                       "obbligatorio": bool(g.get("obbligatorio")), "avviso": t(g["avviso"]) if g.get("avviso") else "",
+                       "obbligatorio": bool(g.get("obbligatorio")) and g.get("scelta", attuale) == attuale,
+                       "scelta": g.get("scelta") or "", "avviso": t(g["avviso"]) if g.get("avviso") else "",
                        "elementi": [dict(e, nome=t(e["nome"]), licenza=t(e["licenza"])) if "nome" in e and "licenza" in e
                                     else e for e in g["elementi"]], "byte": sum(f["byte"] for f in g["file"]),
                        "da_scaricare": sum(f["byte"] for f in manca if not f.get("incluso")),
                        "installato": not manca, "sostituisce": bool(manca) and bool(vecchi(root, g))})
+    minimo = min((s["memoria_minima_gb"] for s in scelte), default=float(forzato or MEMORIA_MINIMA_GB))
     return {"cartella": str(root), "spazio_libero": libero, "margine_disco": MARGINE_DISCO,
+            "scelta": attuale, "scelte": scelte, "mac": (m := mac()),
+            "consiglio": consiglio(scelte, m, mem, os.uname().machine == "arm64"),
             "memoria_gb": round(mem), "memoria_minima_gb": round(minimo), "memoria_ok": mem >= minimo,
             "apple_silicon": os.uname().machine == "arm64",
             "pronto": all(g["installato"] for g in gruppi if g["obbligatorio"]), "gruppi": gruppi}
@@ -373,10 +439,66 @@ def verifica() -> int:
     return 1 if guasti else 0
 
 
+def scegli(quale: str) -> int:
+    """Scrive generale.modello (come le Impostazioni: stesso lock, copia .bak). Il programma se ne accorge da solo e
+    cambia modello appena non sta votando; un modello non installato non si puo' scegliere."""
+    import fcntl
+    import sorveglianza
+    st = stato()
+    s = next((s for s in st["scelte"] if s["id"] == quale), None)
+    if s is None:
+        emit(errore=t("Scelta non valida."))
+        return 2
+    if not s["installato"]:
+        emit(errore=t("Questo modello non è ancora stato scaricato."))
+        return 1
+    if percorsi.dato(".modifiche_non_salvate").exists():
+        emit(errore=t("Nelle Impostazioni ci sono modifiche non salvate: salvale o annullale, poi riprova."))
+        return 1
+    with open(sorveglianza.LOCK, "w") as lk:
+        fcntl.flock(lk, fcntl.LOCK_EX)
+        raw = percorsi.config().read_text()
+        cfg = json.loads(raw)
+        g = cfg.get("generale") if isinstance(cfg.get("generale"), dict) else {}
+        if g.get("modello", "grande") != quale:
+            g["modello"] = quale
+            cfg["generale"] = g
+            sorveglianza._write(cfg, raw)
+    emit(scelta=quale)
+    return 0
+
+
+def elimina(quale: str) -> int:
+    """Libera lo spazio di un modello a scelta che non e' quello in uso: cartella dei pesi cancellata (per riusarlo
+    si riscarica dall'assistente). Mai quello scelto nelle impostazioni."""
+    root = percorsi.modelli()
+    g = next((g for g in elenco()["gruppi"] if g.get("scelta") == quale), None)
+    if g is None:
+        emit(errore=t("Scelta non valida."))
+        return 2
+    if quale == scelta_attuale():
+        emit(errore=t("Questo è il modello in uso: prima passa all'altro."))
+        return 1
+    cartelle = {(root / rel).parent.parent for rel in (g.get("riferimenti") or {})}
+    liberati = 0
+    for c in cartelle:
+        if c.is_symlink():                       # cartella collegata (prove): si toglie il collegamento, mai i file
+            c.unlink()
+        elif c.is_dir() and c.parent == root / "hf" / "hub" and c.name.startswith("models--"):
+            liberati += sum(f.stat().st_size for f in c.rglob("*") if f.is_file() and not f.is_symlink())
+            shutil.rmtree(c, ignore_errors=True)
+    emit(eliminato=quale, byte=liberati)
+    return 0
+
+
 def main(argv: list[str]) -> int:
+    if "--elimina" in argv:
+        return elimina(argv[argv.index("--elimina") + 1])
     if "--stato" in argv:
         emit(**stato())
         return 0
+    if "--scegli" in argv:
+        return scegli(argv[argv.index("--scegli") + 1])
     if "--scarica" in argv:
         return scarica(argv[argv.index("--scarica") + 1].split(","))
     if "--importa" in argv:

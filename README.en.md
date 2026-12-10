@@ -48,9 +48,9 @@ The app and the manual are in English and Italian: choose the language in Settin
 | | |
 |---|---|
 | Mac | Apple silicon (M1 or later) |
-| Memory | **96 GB or more**: the model that checks every detection and answers in the chat takes about 60 |
+| Memory | **24 GB or more** with the light model (32 GB to also use the assistant chat); **96 GB or more** with the full model, the most accurate one, which takes about 60 |
 | macOS | 14 or later |
-| Disk space | About 70 GB for the models, plus the recordings |
+| Disk space | About 12 GB for the models with the light model, about 62 GB with the full one, plus the recordings |
 | Cameras | At least one IP camera reachable on your home network (RTSP / ONVIF) |
 
 ## Installation

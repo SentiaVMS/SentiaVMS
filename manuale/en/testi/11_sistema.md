@@ -12,6 +12,12 @@
   by copying it while the surveillance carries on, and it deletes the originals only after checking the copy.
 - **Keep recordings for (new cameras)**: the starting value for the cameras you add.
 - **Always keep free on the disk**: the space reserve (20 GB by default).
+- **Model**: which model checks the detections and answers in the chat, **full** (the most accurate, for Macs with
+  at least 96 GB of memory) or **light** (for Macs from 24 GB, less accurate). The “Your Mac” box says which one is
+  recommended. The change takes effect at once, without restarting anything, and all the other settings stay the
+  same. When you switch, SentiaVMS asks whether to **free the space** of the model you no longer use: if you free it,
+  it will have to be downloaded again to use it; if you keep it you can go back whenever you like. A model that has
+  not been downloaded yet is downloaded from the installation assistant, which then switches to that model by itself.
 - **Keep running in the background when you close the window**, **Open the app when you log in to the Mac** and
   **Check for updates automatically** (chapter “Installation”).
 - **Home location**: the town, for sunrise and sunset (night-time schedules, presence simulation, darkness).

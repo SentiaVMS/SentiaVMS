@@ -11,9 +11,65 @@ import WebKit
 struct InstallGroup: Identifiable {
     struct Item: Identifiable { let id = UUID(); let name, author, license, page: String }
     let id, title, text, warning: String
-    let required, installed, replaces: Bool
+    var required: Bool
+    let installed, replaces: Bool
+    var choice = ""              // gruppi «a scelta» (il modello grande o quello piccolo): ne serve uno solo
     let bytes, toDownload: Int64
     let items: [Item]
+}
+
+/// Una misura del modello della seconda verifica e dell'assistente (modelli.json, gruppi con «scelta»).
+struct InstallChoice: Identifiable {
+    let id, group, title, text: String
+    let memoryMin, memoryMac: Int
+    let memoryOK, installed: Bool
+    let bytes: Int64
+
+    static func list(_ d: [String: Any]) -> [InstallChoice] {
+        (d["scelte"] as? [[String: Any]] ?? []).map { c in
+            InstallChoice(id: c["id"] as? String ?? "", group: c["gruppo"] as? String ?? "", title: c["titolo"] as? String ?? "",
+                          text: c["descrizione"] as? String ?? "", memoryMin: c["memoria_minima_gb"] as? Int ?? 0,
+                          memoryMac: c["memoria_mac_gb"] as? Int ?? 0,
+                          memoryOK: c["memoria_ok"] as? Bool ?? true, installed: c["installato"] as? Bool ?? false,
+                          bytes: (c["byte"] as? NSNumber)?.int64Value ?? 0)
+        }
+    }
+}
+
+/// Le risorse di questo Mac e il modello consigliato (scarica_modelli.py --stato: «mac», «consiglio»).
+struct MacAdvice {
+    var line = ""            // «Apple M3 · 24 GB di memoria · 8 core · grafica 10 core»
+    var text = ""            // il consiglio a parole
+    var choice = ""          // la scelta consigliata («» = nessuna va bene)
+
+    init() {}
+    init(_ d: [String: Any]) {
+        let m = d["mac"] as? [String: Any] ?? [:]
+        var parts: [String] = []
+        if let p = m["processore"] as? String, !p.isEmpty { parts.append(p) }
+        parts.append(L("%lld GB di memoria", d["memoria_gb"] as? Int ?? 0))
+        if let c = m["core"] as? Int, c > 0 { parts.append(L("processore a %lld core", c)) }
+        if let g = m["core_grafica"] as? Int, g > 0 { parts.append(L("grafica a %lld core", g)) }
+        line = parts.joined(separator: " · ")
+        let c = d["consiglio"] as? [String: Any] ?? [:]
+        text = c["testo"] as? String ?? ""
+        choice = c["scelta"] as? String ?? ""
+    }
+}
+
+/// Riquadro «Il tuo Mac» con il consiglio: uguale nell'assistente di installazione e nelle Impostazioni.
+struct MacAdviceBox: View {
+    let advice: MacAdvice
+    var body: some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: advice.choice.isEmpty ? "exclamationmark.triangle.fill" : "desktopcomputer")
+                .font(.title3).foregroundStyle(advice.choice.isEmpty ? warningColor : Color.accentColor)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: L("Il tuo Mac: %@", advice.line)).font(.callout).foregroundStyle(.secondary)
+                Text(verbatim: advice.text).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
 }
 
 func installSize(_ b: Int64) -> String {
@@ -26,7 +82,28 @@ final class InstallModel: ObservableObject {
     enum NetState { case unknown, asking, ok, denied, offline }
     @Published var step: Step = .welcome
     @Published var loading = true
-    @Published var groups: [InstallGroup] = []
+    @Published var allGroups: [InstallGroup] = []
+    @Published var choices: [InstallChoice] = []
+    @Published var choice = ""           // modello scelto in questa finestra
+    @Published var savedChoice = ""      // modello scritto nelle impostazioni
+    @Published var advice = MacAdvice()
+    @Published var freed: String?        // esito di «Libera spazio» nell'ultima pagina
+    /// Un modello a scelta installato ma non piu' usato (dopo un cambio): si puo' togliere per liberare spazio.
+    var unused: InstallChoice? { choices.first { $0.id != savedChoice && $0.installed } }
+    func freeUnused() {
+        guard let u = unused else { return }
+        runAppScript("scarica_modelli.py", ["--elimina", u.id], timeout: 300) { [weak self] obj in
+            let d = obj as? [String: Any]
+            self?.freed = (d?["errore"] as? String) ?? L("Spazio liberato: %@.", installSize((d?["byte"] as? NSNumber)?.int64Value ?? 0))
+            self?.reload()
+        }
+    }
+    /// I gruppi da mostrare: quelli comuni e, fra i modelli a scelta, solo quello scelto (che serve sempre).
+    var groups: [InstallGroup] {
+        allGroups.filter { $0.choice.isEmpty || $0.choice == choice }.map { g in
+            var g = g; if !g.choice.isEmpty { g.required = true }; return g
+        }
+    }
     @Published var chosen: Set<String> = []
     @Published var accepted = false
     @Published var token = ""
@@ -68,20 +145,51 @@ final class InstallModel: ObservableObject {
             self.freeBytes = (d["spazio_libero"] as? NSNumber)?.int64Value ?? 0
             self.marginBytes = (d["margine_disco"] as? NSNumber)?.int64Value ?? 0
             self.folder = d["cartella"] as? String ?? ""
-            let first = self.groups.isEmpty
-            self.groups = (d["gruppi"] as? [[String: Any]] ?? []).map { g in
+            let first = self.allGroups.isEmpty
+            self.savedChoice = d["scelta"] as? String ?? ""
+            self.choices = InstallChoice.list(d)
+            self.advice = MacAdvice(d)
+            if first {
+                // di serie il modello delle impostazioni, se c'e' gia'; altrimenti quello consigliato per questo Mac
+                let wanted = ProcessInfo.processInfo.environment["SENTIAVMS_PROVA_SCELTA"]
+                    ?? (self.choices.first { $0.id == self.savedChoice }?.installed == true || self.advice.choice.isEmpty
+                        ? self.savedChoice : self.advice.choice)
+                self.choice = self.choices.first { $0.id == wanted && $0.memoryOK }?.id
+                    ?? self.choices.first(where: \.memoryOK)?.id ?? wanted
+            }
+            self.allGroups = (d["gruppi"] as? [[String: Any]] ?? []).map { g in
                 InstallGroup(id: g["id"] as? String ?? "", title: g["titolo"] as? String ?? "", text: g["descrizione"] as? String ?? "",
                              warning: g["avviso"] as? String ?? "", required: g["obbligatorio"] as? Bool ?? false,
                              installed: g["installato"] as? Bool ?? false,
-                             replaces: g["sostituisce"] as? Bool ?? false,
+                             replaces: g["sostituisce"] as? Bool ?? false, choice: g["scelta"] as? String ?? "",
                              bytes: (g["byte"] as? NSNumber)?.int64Value ?? 0, toDownload: (g["da_scaricare"] as? NSNumber)?.int64Value ?? 0,
                              items: (g["elementi"] as? [[String: Any]] ?? []).map {
                                  .init(name: $0["nome"] as? String ?? "", author: $0["autore"] as? String ?? "",
                                        license: $0["licenza"] as? String ?? "", page: $0["pagina"] as? String ?? "")
                              })
             }
-            if first { self.chosen = Set(self.groups.map(\.id)) }     // di serie tutte le funzioni
+            if first { self.chosen = Set(self.allGroups.map(\.id)) }     // di serie tutte le funzioni
             then?()
+        }
+    }
+
+    func pick(_ c: InstallChoice) {
+        guard c.memoryOK, !running else { return }
+        choice = c.id
+        chosen.insert(c.group)
+    }
+
+    /// Il modello scelto, una volta installato, va scritto nelle impostazioni: il programma lo mette in uso da solo.
+    func commitChoice(then: @escaping () -> Void) {
+        guard !choice.isEmpty, choice != savedChoice, choices.first(where: { $0.id == choice })?.installed == true else { then(); return }
+        runAppScript("scarica_modelli.py", ["--scegli", choice], timeout: 60) { [weak self] obj in
+            guard let self else { return }
+            if let e = (obj as? [String: Any])?["errore"] as? String { self.failure = e; return }
+            if (obj as? [String: Any])?["scelta"] as? String == nil {
+                self.failure = scriptErrorText("scarica_modelli.py") ?? L("Non riesco a salvare la scelta del modello."); return
+            }
+            self.savedChoice = self.choice
+            then()
         }
     }
 
@@ -149,7 +257,7 @@ final class InstallModel: ObservableObject {
                 guard let self else { return }
                 self.process = nil
                 self.running = false
-                self.reload { if self.failure == nil && self.manual == nil && self.chosenReady { self.step = .done } }
+                self.reload { if self.failure == nil && self.manual == nil && self.chosenReady { self.commitChoice { self.step = .done } } }
             }
         }
         do { try p.run(); process = p } catch { running = false; failure = L("Non riesco ad avviare il download.") }
@@ -281,7 +389,7 @@ final class InstallController: NSObject, NSWindowDelegate {
         Paths.inApp && !FileManager.default.fileExists(atPath: Paths.resources.appendingPathComponent("modelli").path)
     }
 
-    func show(step: Int? = nil, done: @escaping () -> Void) {
+    func show(step: Int? = nil, choice: String? = nil, done: @escaping () -> Void) {
         model.finished = { [weak self] in
             InstallController.pending = false
             if self?.model.requiredReady == true { InstallController.markSetupDone() }
@@ -301,6 +409,7 @@ final class InstallController: NSObject, NSWindowDelegate {
         }
         model.reload { [weak self] in
             if let s = step, let st = InstallModel.Step(rawValue: s) { self?.model.step = st }
+            if let c = self?.model.choices.first(where: { $0.id == choice }) { self?.model.pick(c) }
         }
         NSApp.setActivationPolicy(.regular)
         window?.makeKeyAndOrderFront(nil)
@@ -380,8 +489,9 @@ struct InstallView: View {
             check(true, L("SentiaVMS è abilitata su questo Mac"), L("Hai già dato il via libera a macOS: non te lo chiederà più."))
             check(model.appleSilicon, L("Mac con processore Apple"), model.appleSilicon ? L("Questo Mac va bene.") : L("SentiaVMS funziona solo sui Mac con processore Apple (M1 o successivi)."))
             check(model.memoryOK, L("Memoria: %lld GB", model.memoryGB),
-                  model.memoryOK ? L("Questo Mac ha abbastanza memoria.")
-                                 : L("SentiaVMS ha bisogno di un Mac con almeno 96 GB di memoria: il modello che controlla ogni rilevamento ne occupa circa 60. Su questo Mac non può funzionare."))
+                  !model.memoryOK ? L("SentiaVMS ha bisogno di un Mac con almeno %lld GB di memoria. Su questo Mac non può funzionare.", model.choices.map(\.memoryMac).min() ?? model.memoryMinGB)
+                  : model.choices.contains { !$0.memoryOK } ? L("Questo Mac può usare il modello leggero. Per quello completo servono almeno %lld GB.", model.choices.map(\.memoryMac).max() ?? 96)
+                  : L("Questo Mac ha abbastanza memoria."))
             check(model.enoughDisk, L("Spazio libero: %@", installSize(model.freeBytes)),
                   model.toDownload == 0 ? L("I modelli sono già su questo Mac: non serve scaricare niente.")
                   : model.enoughDisk ? L("Per i modelli che mancano servono %@.", installSize(model.toDownload))
@@ -464,8 +574,40 @@ struct InstallView: View {
 
     // 2
     private var features: some View {
-        page(L("Cosa vuoi installare"), L("Le prime due parti servono sempre. Le altre aggiungono funzioni: puoi toglierle ora e aggiungerle più avanti.")) {
-            ForEach(model.groups) { g in
+        page(L("Cosa vuoi installare"), L("Scegli il modello adatto al tuo Mac; riconoscimento e modello servono sempre. Le altre parti aggiungono funzioni: puoi toglierle ora e aggiungerle più avanti.")) {
+            if model.choices.count > 1 {
+                Text("Quale modello usare").font(.headline)
+                MacAdviceBox(advice: model.advice)
+                    .padding(12).frame(maxWidth: .infinity, alignment: .leading)
+                    .background(RoundedRectangle(cornerRadius: 10).strokeBorder(Color.accentColor.opacity(0.4)))
+                ForEach(model.choices) { c in
+                    Button { model.pick(c) } label: {
+                        HStack(alignment: .top, spacing: 12) {
+                            Image(systemName: model.choice == c.id ? "largecircle.fill.circle" : "circle")
+                                .font(.title3).foregroundStyle(c.memoryOK ? Color.accentColor : Color.secondary)
+                            VStack(alignment: .leading, spacing: 3) {
+                                HStack {
+                                    Text(c.title).fontWeight(.medium)
+                                    if model.advice.choice == c.id { Text("consigliato per questo Mac").font(.caption).padding(.horizontal, 6).padding(.vertical, 1).background(Capsule().fill(Color.accentColor.opacity(0.25))) }
+                                    Spacer()
+                                    Text(c.installed ? L("già installato") : installSize(c.bytes)).foregroundStyle(.secondary).monospacedDigit()
+                                }
+                                Text(c.text).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                                Text(c.memoryOK ? L("Per Mac con almeno %lld GB di memoria.", c.memoryMac)
+                                                : L("Serve un Mac con almeno %lld GB di memoria: questo ne ha %lld.", c.memoryMac, model.memoryGB))
+                                    .font(.callout).foregroundStyle(c.memoryOK ? Color.secondary : warningColor)
+                            }
+                        }
+                        .padding(12).frame(maxWidth: .infinity, alignment: .leading)
+                        .background(RoundedRectangle(cornerRadius: 10).fill(model.choice == c.id ? Color.accentColor.opacity(0.14) : Color.secondary.opacity(0.08)))
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain).disabled(!c.memoryOK || model.running)
+                }
+                Text("Puoi cambiare modello anche dopo, da Impostazioni › Generale.").font(.callout).foregroundStyle(.secondary)
+                Text("Funzioni").font(.headline).padding(.top, 6)
+            }
+            ForEach(model.groups.filter { $0.choice.isEmpty }) { g in
                 Button { model.toggle(g) } label: {
                     HStack(alignment: .top, spacing: 12) {
                         Image(systemName: model.chosen.contains(g.id) ? "checkmark.square.fill" : "square")
@@ -498,7 +640,10 @@ struct InstallView: View {
                 Text("Da scaricare: \(installSize(model.toDownload))").foregroundStyle(.secondary)
             }
             // modelli scelti gia' tutti su questo Mac: niente licenze, niente download
-            Button("Continua") { model.step = model.chosenReady ? .done : .licenses }.keyboardShortcut(.defaultAction).disabled(!model.enoughDisk)
+            if let f = model.failure, model.chosenReady { Text(f).foregroundStyle(warningColor).lineLimit(2) }
+            Button("Continua") {
+                if model.chosenReady { model.failure = nil; model.commitChoice { model.step = .done } } else { model.step = .licenses }
+            }.keyboardShortcut(.defaultAction).disabled(!model.enoughDisk)
         }
     }
 
@@ -590,6 +735,16 @@ struct InstallView: View {
                 Text(L("Non installati: %@. Puoi aggiungerli più avanti dall'icona di SentiaVMS › Avanzate › «Modelli di riconoscimento…».", skipped.map(\.title).joined(separator: ", ")))
                     .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true).padding(.top, 6)
             }
+            if let u = model.unused {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(L("«%@» è ancora su questo Mac ma non è più in uso: occupa %@. Puoi liberare lo spazio (se un giorno lo rivorrai andrà scaricato di nuovo) oppure tenerlo, per tornare a usarlo senza scaricare niente.", u.title, installSize(u.bytes)))
+                        .fixedSize(horizontal: false, vertical: true)
+                    Button("Libera spazio") { model.freeUnused() }
+                }
+                .padding(12).frame(maxWidth: .infinity, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: 10).fill(Color.secondary.opacity(0.08))).padding(.top, 8)
+            }
+            if let f = model.freed { Text(verbatim: f).font(.callout).foregroundStyle(.secondary) }
         } buttons: {
             Spacer()
             Button("Apri SentiaVMS") { model.finished() }.keyboardShortcut(.defaultAction)

@@ -12,6 +12,12 @@
   mentre la sorveglianza continua, e cancella gli originali solo dopo aver verificato la copia.
 - **Conserva le registrazioni per (nuove telecamere)**: il valore di partenza per le telecamere che aggiungi.
 - **Tieni sempre liberi sul disco**: la riserva di spazio (di serie 20 GB).
+- **Modello**: quale modello controlla i rilevamenti e risponde in chat, **completo** (il più accurato, per Mac con
+  almeno 96 GB di memoria) o **leggero** (per Mac da 24 GB, meno accurato). Il riquadro «Il tuo Mac» dice quale è
+  consigliato. Il cambio vale subito, senza riavviare niente, e tutte le altre impostazioni restano uguali. Al cambio
+  SentiaVMS chiede se **liberare lo spazio** del modello che non usi più: se lo liberi, per riusarlo andrà scaricato di
+  nuovo; se lo tieni puoi tornare indietro quando vuoi. Un modello non ancora scaricato si scarica dall'assistente di
+  installazione, che poi passa da solo a quel modello.
 - **Resta attiva in background quando chiudi la finestra**, **Apri l'app all'accesso al Mac** e **Cerca gli
   aggiornamenti da sola** (capitolo «Installazione»).
 - **Località di casa**: il comune, per alba e tramonto (programmazioni notturne, simulazione di presenza, buio).

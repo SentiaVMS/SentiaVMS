@@ -5,9 +5,9 @@
 | | |
 |---|---|
 | Mac | with an Apple processor (M1 or later) |
-| Memory | **96 GB or more**: the model that checks every detection and answers in the chat takes up about 60 |
+| Memory | **24 GB or more** with the light model (32 GB to also use the assistant chat); **96 GB or more** with the full model, the most accurate one, which takes up about 60 |
 | macOS | 14 or later |
-| Disk space | about 70 GB for the models, plus the recordings |
+| Disk space | about 12 GB for the models with the light model, about 62 GB with the full one, plus the recordings |
 | Cameras | at least one camera that can be reached on your home network (Wi-Fi or cable) |
 
 Python, the libraries and ffmpeg are already inside the app: there is nothing else to install.
@@ -58,8 +58,17 @@ background). The assistant checks straight away that the permission works.
 > there. If later on you choose another folder, for example on the Desktop or on an external disk, macOS will ask for
 > permission for that one: press “Allow”.
 
-**What do you want to install.** The first two parts are always needed; the others add features and can be added or
-removed later.
+**What do you want to install.** First choose **which model to use**. The assistant looks at the memory, processor
+and graphics of your Mac and tells you which one it recommends:
+
+- **Full model**: the most accurate, it greatly reduces false alarms. It takes up about 60 GB of memory: it needs a
+  Mac that has at least 96.
+- **Light model**: for Macs with less memory (from 24 GB). It works well, but it is less accurate: it can mistake an
+  animal or an object for a person more often. With this model the assistant chat remembers less and needs a Mac with
+  at least 32 GB.
+
+You can change model whenever you like from **Settings › General** (chapter “System settings”). Recognition and the
+model you chose are always needed; the other parts add features and can be added or removed later.
 
 ![Choose the features: next to each one, the space it takes up](installazione_3.png){media}
 

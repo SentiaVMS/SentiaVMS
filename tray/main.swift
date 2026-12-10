@@ -886,6 +886,10 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if FileManager.default.fileExists(atPath: pdf.path) { NSWorkspace.shared.open(pdf) } else { NSSound.beep() }
     }
     @objc func openInstall() { install.show { [weak self] in self?.ensureService() } }
+    /// Dalle Impostazioni: scaricare l'altro modello (l'assistente si apre sulla scelta, gia' fatta).
+    func openInstallFor(choice: String) {
+        install.show(step: InstallModel.Step.features.rawValue, choice: choice) { [weak self] in self?.ensureService() }
+    }
     let browser = BrowserPageController()
     @objc func openBrowser() { browser.show() }
     let forensic = ForensicPageController()

@@ -1536,6 +1536,8 @@ def t_config(a, cfg):
                 raise ToolError("percorso vuoto")
             if segs[0] in PROTECTED_ROOT:
                 raise ToolError(f"«{segs[0]}»: {PROTECTED_ROOT[segs[0]]}")
+            if segs[:2] == ["generale", "modello"] or segs == ["generale"]:
+                raise ToolError("il modello di SentiaVMS si sceglie dall'app (Impostazioni › Generale)")
             act = m.get("azione") or "imposta"
             parent = c
             for s in segs[:-1]:

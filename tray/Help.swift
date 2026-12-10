@@ -49,6 +49,13 @@ Troppo a destra si rischia di perdere una persona lontana e immobile nella nebbi
         Spento: chiudere la finestra chiude tutto il programma, sorveglianza compresa, sempre dopo una conferma.
         Vale subito dopo «Salva».
         """),
+    "modello_scelta": L("""
+    SentiaVMS usa un modello di intelligenza artificiale per controllare ogni rilevamento prima di avvisarti (la «seconda verifica») e per l'assistente in chat.
+    Modello completo: il più accurato, riduce molto i falsi allarmi; occupa circa 60 GB di memoria e serve un Mac che ne abbia almeno 96.
+    Modello leggero: funziona bene anche su Mac con meno memoria (da 24 GB), ma sbaglia più spesso: può scambiare più facilmente un animale o un oggetto per una persona. Con questo modello l'assistente in chat ricorda meno e richiede un Mac con almeno 32 GB.
+    SentiaVMS guarda memoria, processore e grafica di questo Mac e ti dice quale ti consiglia.
+    Le regole, le soglie e tutte le altre impostazioni sono le stesse con i due modelli: puoi passare dall'uno all'altro quando vuoi, senza riavviare niente. Al cambio puoi liberare lo spazio del modello che non usi più (per riusarlo andrà scaricato di nuovo) oppure tenerlo.
+    """),
     "cerca_aggiornamenti": L("""
         Acceso: all'avvio e poi ogni ora l'app chiede al sito del progetto (GitHub) qual è l'ultima versione \
         pubblicata. La richiesta non contiene niente di tuo: né impostazioni, né nomi, né immagini.

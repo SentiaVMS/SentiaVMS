@@ -48,9 +48,9 @@ L'app e il manuale sono in italiano e in inglese: la lingua si sceglie in Impost
 | | |
 |---|---|
 | Mac | Processore Apple (M1 o successivi) |
-| Memoria | **96 GB o più**: il modello che controlla ogni rilevamento e risponde nella chat ne occupa circa 60 |
+| Memoria | **24 GB o più** con il modello leggero (32 GB per usare anche l'assistente in chat); **96 GB o più** con il modello completo, il più accurato, che ne occupa circa 60 |
 | macOS | 14 o successivo |
-| Spazio su disco | Circa 70 GB per i modelli, più le registrazioni |
+| Spazio su disco | Circa 12 GB per i modelli con il modello leggero, circa 62 GB con quello completo, più le registrazioni |
 | Telecamere | Almeno una telecamera IP raggiungibile nella rete di casa (RTSP / ONVIF) |
 
 ## Installazione

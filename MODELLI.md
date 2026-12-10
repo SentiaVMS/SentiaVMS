@@ -20,6 +20,14 @@ Controlla ogni rilevamento prima di avvisarti e risponde nella chat dell'assiste
 |---|---|---|
 | [Qwen4 35B-A3B (8 bit, MLX)](https://huggingface.co/mlx-community/Qwen4-35B-A3B-8bit) | Alibaba / mlx-community | Apache 2.0 |
 
+## Seconda verifica e assistente (modello leggero)
+
+Controlla ogni rilevamento prima di avvisarti e risponde nella chat dell'assistente. È il modello per i Mac con meno memoria. Circa 9.9 GB.
+
+| Modello | Autori | Licenza |
+|---|---|---|
+| [Qwen3-VL 8B Instruct (8 bit, MLX)](https://huggingface.co/mlx-community/Qwen3-VL-8B-Instruct-8bit) | Alibaba / mlx-community | Apache 2.0 |
+
 ## Riconoscere chi è già passato (facoltativo)
 
 Riconosce familiari e vicini da corporatura e vestiti, per non avvisarti quando passano loro. Circa 0.9 GB.

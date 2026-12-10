@@ -1072,6 +1072,7 @@ struct SettingsView: View {
                 Section { ForEach(model.generalFields.filter { !$0.key.hasPrefix("_") && !(advancedKeys["generale"] ?? []).contains($0.key)
                                                                && !["localita", "latitudine", "longitudine", "cartella_registrazioni",
                                                                     "output_dir", "cartella_analisi"].contains($0.key) }) { FieldView(node: $0, context: "") } }
+                ModelChoiceSection()                  // modello completo o leggero (config: generale › modello)
                 AppLifecycleSection()                 // avvio e chiusura dell'app (config: generale › app)
                 LocationPicker(section: model.root)   // localita' di casa: generale (presenza, programmazioni)
                 AdvancedFields(nodes: model.generalFields.filter { (advancedKeys["generale"] ?? []).contains($0.key) }, context: "")

@@ -122,7 +122,7 @@ def load_cfg() -> dict:
 
 def settings(cfg: dict) -> dict:
     s = cfg.get("assistente") if isinstance(cfg.get("assistente"), dict) else {}
-    return {"modello": str(s.get("modello") or MODELLO),
+    return {"modello": modello_condiviso.chosen(cfg)["modello"],     # il modello scelto dall'utente (generale.modello)
             "minuti_inattivita": float(s.get("minuti_inattivita") or MINUTI_INATTIVITA),
             "pensiero": s.get("pensiero", True) is not False}
 
@@ -161,17 +161,45 @@ class ModelServer:
             return False
         st = modello_condiviso.status()
         if st.get("pronto") and st.get("chiave"):
-            self.key, self.model_id = st["chiave"], st.get("percorso") or self.model_id
+            self._take(st)
             return True
         return False
+
+    def _take(self, st: dict):
+        """Chiave, modello e memoria di una richiesta del server acceso ora (il modello puo' cambiare a chat aperta)."""
+        global CONTESTO
+        self.key, self.model_id = st["chiave"], st.get("percorso") or self.model_id
+        if st.get("contesto"):
+            CONTESTO = int(st["contesto"])
+
+    def refresh(self, stop: threading.Event | None = None):
+        """Prima di ogni richiesta: se dalle Impostazioni e' stato scelto un altro modello il programma lo sta
+        cambiando; si aspetta che sia pronto e si continua con quello (la conversazione resta la stessa)."""
+        t0, said = time.monotonic(), False
+        while self.on and time.monotonic() - t0 < modello_condiviso.CARICAMENTO_MAX_S:
+            st = modello_condiviso.status()
+            if st.get("pronto") and st.get("chiave"):
+                self._take(st)
+                return
+            if st.get("errore") and not st.get("caricamento"):
+                raise RuntimeError(st["errore"])
+            if stop is not None and stop.is_set():
+                return
+            if not said:
+                emit(evento="stato", testo=t("Carico il modello (può volerci un minuto)…"))
+                said = True
+            time.sleep(0.5)
 
     def ensure(self, repo: str):
         with self.lock:
             self.last_use = time.monotonic()
             if self.alive():
                 return
+            no = modello_condiviso.chat_problem()
+            if no:
+                raise RuntimeError(no)
             if model_path(repo) is None:
-                raise RuntimeError(t("Il modello dell'assistente non è installato: si installa con l'aggiornamento dell'app."))
+                raise RuntimeError(t("Il modello scelto non è installato: scaricalo dall'icona › Avanzate › «Modelli di riconoscimento…»."))
             modello_condiviso.request()
             self.on = True
             t0, said = time.monotonic(), False
@@ -182,8 +210,8 @@ class ModelServer:
                         self.stop()
                         raise RuntimeError(t("La chat non può partire: il programma di SentiaVMS non risponde. Riapri l'app e riprova."))
                 elif st.get("pronto") and st.get("chiave"):
-                    self.key, self.repo = st["chiave"], repo
-                    self.model_id = st.get("percorso") or self.model_id
+                    self.repo = repo
+                    self._take(st)
                     return
                 elif st.get("errore") and not st.get("caricamento"):
                     self.stop()
@@ -619,6 +647,7 @@ class Turn:
                 max_tokens: int = MAX_TOKEN_RISPOSTA):
         """Una risposta del modello in streaming: (testo, pensiero, chiamate agli strumenti). self.usage = token della
         richiesta (domanda + risposta) contati dal server. quiet: niente eventi verso l'app (riassunto interno)."""
+        self.server.refresh(self.stop)
         body = {"model": self.server.model_id, "messages": messages, "stream": True,
                 "stream_options": {"include_usage": True},
                 "max_tokens": max_tokens, "temperature": 1.0, "top_p": 0.95, "top_k": 20,   # consigliati da Qwen4

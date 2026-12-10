@@ -5,9 +5,9 @@
 | | |
 |---|---|
 | Mac | con processore Apple (M1 o successivi) |
-| Memoria | **96 GB o più**: il modello che controlla ogni rilevamento e risponde nella chat ne occupa circa 60 |
+| Memoria | **24 GB o più** con il modello leggero (32 GB per usare anche l'assistente in chat); **96 GB o più** con il modello completo, il più accurato, che ne occupa circa 60 |
 | macOS | 14 o successivo |
-| Spazio su disco | circa 70 GB per i modelli, più le registrazioni |
+| Spazio su disco | circa 12 GB per i modelli con il modello leggero, circa 62 GB con quello completo, più le registrazioni |
 | Telecamere | almeno una telecamera raggiungibile nella rete di casa (Wi-Fi o cavo) |
 
 Python, le librerie e ffmpeg sono già dentro l'app: non serve installare altro.
@@ -56,7 +56,17 @@ subito che il permesso funzioni.
 > chiede niente. Se più avanti scegli un'altra cartella, per esempio sulla Scrivania o su un disco esterno, macOS
 > chiederà il permesso per quella: premi «Consenti».
 
-**Cosa vuoi installare.** Le prime due parti servono sempre; le altre aggiungono funzioni e si possono aggiungere o
+**Cosa vuoi installare.** Per prima cosa scegli **quale modello usare**. L'assistente guarda memoria, processore e
+grafica del Mac e ti dice quale ti consiglia:
+
+- **Modello completo**: il più accurato, riduce molto i falsi allarmi. Occupa circa 60 GB di memoria: serve un Mac che
+  ne abbia almeno 96.
+- **Modello leggero**: per i Mac con meno memoria (da 24 GB). Funziona bene, ma è meno accurato: può scambiare più
+  spesso un animale o un oggetto per una persona. Con questo modello l'assistente in chat ricorda meno e richiede un
+  Mac con almeno 32 GB.
+
+Puoi cambiare modello quando vuoi da **Impostazioni › Generale** (capitolo «Impostazioni di sistema»). Il
+riconoscimento e il modello scelto servono sempre; le altre parti aggiungono funzioni e si possono aggiungere o
 togliere più avanti.
 
 ![Scegli le funzioni: accanto a ognuna lo spazio che occupa](installazione_3.png){media}
