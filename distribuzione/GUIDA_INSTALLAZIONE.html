@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Installare SentiaVMS</title>
+<style>
+:root{--bg:#f5f5f7;--card:#fff;--ink:#1d1d1f;--mute:#6e6e73;--line:#d2d2d7;--accent:#0a84ff;--ok:#1f9d55;--warn:#b25000;--dlg:#ececec}
+@media (prefers-color-scheme:dark){:root{--bg:#161618;--card:#232326;--ink:#f5f5f7;--mute:#a1a1a6;--line:#3a3a3d;--accent:#3b9bff;--ok:#39c16c;--warn:#ffb340;--dlg:#2c2c2f}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,system-ui,sans-serif}
+main{max-width:760px;margin:0 auto;padding:28px 16px 60px}
+h1{font-size:30px;margin:8px 0 4px}p.lead{color:var(--mute);margin:0 0 22px}
+.step{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 18px 16px;margin:14px 0;display:grid;grid-template-columns:44px 1fr;gap:6px 14px}
+.n{width:36px;height:36px;border-radius:50%;background:var(--accent);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:18px}
+.step h2{font-size:19px;margin:4px 0 2px}.step p{margin:6px 0}.step .body{grid-column:2}
+.note{color:var(--mute);font-size:14.5px}.warn{color:var(--warn);font-weight:600}
+.mock{margin:12px 0 6px;display:flex;justify-content:center}
+.dlg{background:var(--dlg);border:1px solid var(--line);border-radius:14px;padding:16px;width:290px;text-align:center;box-shadow:0 6px 18px rgba(0,0,0,.18);font-size:13px}
+.dlg b{display:block;margin:6px 0 4px;font-size:13.5px}.dlg small{color:var(--mute);display:block;margin-bottom:10px}
+.btn{display:block;border-radius:7px;padding:6px 8px;margin:6px 0;background:rgba(127,127,127,.28);font-size:13px}
+.btn.go{background:var(--accent);color:#fff;font-weight:600;outline:3px solid var(--ok);outline-offset:3px}
+.btn.no{opacity:.55;text-decoration:line-through}
+.tag{display:inline-block;color:var(--ok);font-weight:700;font-size:13px;margin-top:4px}
+.drag{display:flex;align-items:center;justify-content:center;gap:18px;font-size:14px}
+.ico{width:74px;height:74px;border-radius:17px;background:linear-gradient(145deg,#1b2430,#0e141c);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;color:#5fd4ee;font-weight:800;font-size:34px}
+.fold{width:74px;height:60px;border-radius:9px;background:#5aa9f0;position:relative}.fold:before{content:"";position:absolute;top:-9px;left:6px;width:30px;height:12px;border-radius:5px 5px 0 0;background:#5aa9f0}
+.arrow{font-size:30px;color:var(--accent)}
+.row{background:var(--dlg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13.5px;width:100%;max-width:520px;text-align:left}
+a.big{display:inline-block;background:var(--accent);color:#fff;text-decoration:none;border-radius:9px;padding:9px 16px;font-weight:600;margin:6px 0}
+code{background:rgba(127,127,127,.18);padding:2px 6px;border-radius:5px;font-size:14px;word-break:break-all}
+details{margin-top:18px;color:var(--mute)}summary{cursor:pointer;color:var(--ink);font-weight:600}
+</style></head><body><main>
+<h1>Installare SentiaVMS</h1>
+<p class="lead">Cinque passi, circa cinque minuti. I passi 3 e 4 si fanno una volta sola: servono perché SentiaVMS è gratuita e non ha la firma a pagamento di Apple, quindi macOS chiede a te se fidarti.</p>
+
+<section class="step"><div class="n">1</div><h2>Trascina SentiaVMS nella cartella Applicazioni</h2><div class="body">
+<p>Nella finestra che si è aperta con il pacchetto, trascina l'icona di SentiaVMS sopra la cartella «Applications».</p>
+<div class="mock"><div class="drag"><div><div class="ico">S</div>SentiaVMS</div><div class="arrow">➜</div><div><div class="fold"></div>Applications</div></div></div>
+<p><span class="warn">Aspetta che la copia finisca</span> (circa mezzo minuto: i file sono tanti), poi chiudi quella finestra.</p>
+</div></section>
+
+<section class="step"><div class="n">2</div><h2>Apri SentiaVMS dalla cartella Applicazioni</h2><div class="body">
+<p>Apri il Finder, vai in <b>Applicazioni</b> e fai doppio clic su SentiaVMS. <span class="note">Non aprirla dalla finestra del pacchetto.</span></p>
+</div></section>
+
+<section class="step"><div class="n">3</div><h2>macOS la blocca: premi «Fine»</h2><div class="body">
+<p>Compare un messaggio come questo. È normale e non significa che ci sia un problema.</p>
+<div class="mock"><div class="dlg"><b>Impossibile aprire “SentiaVMS”</b><small>Apple non è in grado di verificare che “SentiaVMS” non contenga malware…</small>
+<span class="btn no">Sposta nel Cestino</span><span class="btn go">Fine</span><span class="tag">▲ premi «Fine»</span></div></div>
+<p class="note">Se riapri l'app adesso, il messaggio torna uguale: bisogna prima fare il passo 4.</p>
+</div></section>
+
+<section class="step"><div class="n">4</div><h2>Dai il via libera nelle Impostazioni di Sistema</h2><div class="body">
+<p>Apri <b>Impostazioni di Sistema › Privacy e sicurezza</b> con questo pulsante (oppure dal menu Apple in alto a sinistra):</p>
+<p><a class="big" href="x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Security">Apri Privacy e sicurezza</a></p>
+<p>Scorri <b>fino in fondo</b>, alla parte «Sicurezza». Trovi una riga come questa: premi <b>«Apri comunque»</b> e conferma con la password del Mac o con l'impronta.</p>
+<div class="mock"><div class="row"><span>L'uso di “SentiaVMS” è stato bloccato per proteggere il Mac.</span><span class="btn go" style="margin:0;white-space:nowrap">Apri comunque</span></div></div>
+<p class="note">La riga compare solo dopo aver provato ad aprire l'app (passi 2 e 3) e resta per circa un'ora.</p>
+</div></section>
+
+<section class="step"><div class="n">5</div><h2>Riapri SentiaVMS e premi «Apri»</h2><div class="body">
+<p>Torna in Applicazioni e fai di nuovo doppio clic su SentiaVMS. Questa volta macOS offre il pulsante <b>«Apri»</b>: premilo.</p>
+<p>Da qui in poi ti guida SentiaVMS: controlla il Mac, ti spiega l'unico permesso che macOS chiederà (vedere le telecamere sulla rete di casa: premi <b>«Consenti»</b>) e ti fa scaricare i modelli di riconoscimento.</p>
+</div></section>
+
+<details><summary>Preferisci il Terminale?</summary>
+<p>Dopo il passo 1, questo comando fa da solo i passi 3 e 4:</p><p><code>xattr -dr com.apple.quarantine /Applications/SentiaVMS.app</code></p></details>
+<details><summary>Aggiornare a una versione nuova</summary>
+<p>Chiudi SentiaVMS («Esci da SentiaVMS…» dall'icona nella barra dei menu), trascina la versione nuova in Applicazioni e scegli «Sostituisci». Impostazioni, registrazioni, analisi e modelli restano dove sono. macOS può chiedere di nuovo i passi 3 e 4.</p></details>
+<details><summary>Cosa serve</summary><p>Un Mac con processore Apple, 96 GB di memoria o più, macOS 14 o successivo, circa 70 GB liberi per i modelli.</p></details>
+</main></body></html>

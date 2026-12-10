@@ -1,0 +1,1986 @@
+{
+  "_nota": "Catalogo delle marche: modi di collegarsi in rete locale (RTSP), dalla documentazione dei produttori. «principale» vuoto = l'indirizzo lo scrive l'utente («esempio»).",
+  "marche": [
+    {
+      "id": "hikvision",
+      "nome": "Hikvision",
+      "sottotitolo": "Telecamere Hikvision e Hik-Connect",
+      "popolare": true,
+      "compatibile": true,
+      "motivo": "",
+      "alias": [
+        "hik-connect",
+        "hik connect"
+      ],
+      "produttori_onvif": [
+        "hikvision"
+      ],
+      "passi": [
+        "Attivare la telecamera (SADP, interfaccia web o app Hik-Connect) scegliendo la password dell'utente admin",
+        "RTSP è acceso di serie: basta usare utente e password del dispositivo",
+        "Per ONVIF: interfaccia web › Configuration › Network › Advanced Settings › Integration Protocol › spuntare «Enable ONVIF», salvare, poi «Add» per creare un utente ONVIF (su alcuni modelli: Maintenance › System Service › ONVIF)"
+      ],
+      "note": "Da firmware V5.5.0 ONVIF è spento di serie e richiede un utente ONVIF dedicato (max 32). PTZ via ONVIF solo sui modelli motorizzati.",
+      "ptz_onvif": "alcuni",
+      "porta_onvif": 80,
+      "modelli": [
+        {
+          "id": "hikvision.ip",
+          "nome": "Telecamera Hikvision",
+          "sottotitolo": "Quasi tutti i modelli",
+          "principale": "/Streaming/Channels/101",
+          "leggero": "/Streaming/Channels/102",
+          "password": "obbligatoria",
+          "porta": 554,
+          "utente": "admin"
+        },
+        {
+          "id": "hikvision.vecchie",
+          "nome": "Modelli più vecchi",
+          "sottotitolo": "Se il primo indirizzo non risponde",
+          "principale": "/h264/ch1/main/av_stream",
+          "leggero": "/h264/ch1/sub/av_stream",
+          "password": "obbligatoria",
+          "porta": 554,
+          "utente": "admin"
+        }
+      ],
+      "fonti": [
+        "https://supportusa.hikvision.com/support/solutions/articles/17000129022-do-you-have-an-example-showing-the-format-for-getting-a-rtsp-stream-from-a-camera-",
+        "https://us-legacy.hikvision.com/sites/default/files/tb/tb_rtsp_and_http_urls_120915us.pdf",
+        "https://www.hikvision.com/content/dam/hikvision/en/support/download/how-to/ipc/How%20to%20Enable%20ONVIF%20Protocol%20on%20IP%20Camera.pdf"
+      ]
+    },
+    {
+      "id": "dahua",
+      "nome": "Dahua",
+      "sottotitolo": "Telecamere Dahua e DMSS",
+      "popolare": true,
+      "compatibile": true,
+      "motivo": "",
+      "alias": [
+        "dmss"
+      ],
+      "produttori_onvif": [
+        "dahua"
+      ],
+      "passi": [
+        "Inizializzare la telecamera (interfaccia web, ConfigTool o app DMSS) scegliendo la password di admin",
+        "RTSP acceso di serie sulla porta 554",
+        "Per ONVIF: interfaccia web › Setting › Network › Access Platform (Platform Access) › ONVIF › attivare",
+        "Creare un utente ONVIF: Setting › System › Account › ONVIF User"
+      ],
+      "note": "Con HTTPS attivo alcuni client ONVIF non ricevono gli indirizzi dei flussi. Porta proprietaria Dahua 37777 (non serve).",
+      "ptz_onvif": "alcuni",
+      "porta_onvif": 80,
+      "modelli": [
+        {
+          "id": "dahua.ip",
+          "nome": "Telecamera Dahua",
+          "sottotitolo": "",
+          "principale": "/cam/realmonitor?channel=1&subtype=0",
+          "leggero": "/cam/realmonitor?channel=1&subtype=1",
+          "password": "obbligatoria",
+          "porta": 554,
+          "utente": "admin"
+        }
+      ],
+      "fonti": [
+        "https://riel.hu/en/support/knowledge/first-steps-2/dahua-rtsp-and-onvif-connect",
+        "https://www.smartrtsp.com/guides/dahua-nvr-rtsp-channel-subtype",
+        "https://help.videoexpertsgroup.com/kb/dahua-connecting-through-onvif"
+      ]
+    },
+    {
+      "id": "reolink",
+      "nome": "Reolink",
+      "sottotitolo": "Telecamere Reolink alimentate a filo o PoE",
+      "popolare": true,
+      "compatibile": true,
+      "motivo": "",
+      "alias": [],
+      "produttori_onvif": [
+        "reolink"
+      ],
+      "passi": [
+        "App Reolink › telecamera › ingranaggio › More Features (Altre funzioni) › Advanced Network Settings › Server Settings: attivare RTSP e ONVIF (su alcuni modelli sono spenti di serie)",
+        "In alternativa dall'interfaccia web: impostazioni di rete › porte (Port Settings)",
+        "Usare utente e password della telecamera"
+      ],
+      "note": "Senza RTSP/ONVIF diretti: telecamere a batteria (solo tramite Home Hub/NVR, sessioni di 5 min), telecamere dei kit NVR, E1, Lumus (dipende dalla versione), 4G. Su alcuni NVR i 4K solo in modalità fluida.",
+      "ptz_onvif": "alcuni",
+      "porta_onvif": 8000,
+      "modelli": [
+        {
+          "id": "reolink.ip",
+          "nome": "Telecamera Reolink",
+          "sottotitolo": "Quasi tutti i modelli",
+          "principale": "/Preview_01_main",
+          "leggero": "/Preview_01_sub",
+          "password": "obbligatoria",
+          "porta": 554,
+          "utente": "admin"
+        },
+        {
+          "id": "reolink.h264",
+          "nome": "Modelli più vecchi",
+          "sottotitolo": "Se il primo indirizzo non risponde",
+          "principale": "/h264Preview_01_main",
+          "leggero": "/h264Preview_01_sub",
+          "password": "obbligatoria",
+          "porta": 554,
+          "utente": "admin"
+        },
+        {
+          "id": "reolink.4k",
+          "nome": "Modelli 4K",
+          "sottotitolo": "Duo 2, 4K e oltre 1440p",
+          "principale": "/h265Preview_01_main",
+          "leggero": "/h264Preview_01_sub",
+          "password": "obbligatoria",
+          "porta": 554,
+          "utente": "admin"
+        }
+      ],
+      "fonti": [
+        "https://support.reolink.com/hc/en-us/articles/900000630706-Introduction-to-RTSP/",
+        "https://support.reolink.com/hc/en-us/articles/900000621783-How-to-Configure-Reolink-Ports-Settings",
+        "https://support.reolink.com/hc/en-us/articles/900000617826-Which-Reolink-Products-Support-CGI-RTSP-ONVIF"
+      ]
+    },
+    {
+      "id": "tapo",
+      "nome": "TP-Link Tapo",
+      "sottotitolo": "Telecamere che usi con l'app Tapo",
+      "popolare": true,
+      "compatibile": true,
+      "motivo": "",
+      "alias": [
+        "tp-link",
+        "tplink",
+        "tapo"
+      ],
+      "produttori_onvif": [
+        "tapo"
+      ],
+      "passi": [
+        "App Tapo › scheda della telecamera › Live View › icona impostazioni in alto a destra › Device Settings › Advanced Settings › Camera Account",
+        "Accettare l'avviso e creare utente e password (6-32 caratteri, meglio senza caratteri speciali)",
+        "Usare quell'account nell'indirizzo RTSP e per ONVIF"
+      ],
+      "note": "Utente e password sono quelli dell'«account telecamera» creato nell'app Tapo, non quelli dell'account TP-Link. Senza video in rete locale: molti modelli a batteria e i campanelli.",
+      "ptz_onvif": "alcuni",
+      "porta_onvif": 2020,
+      "modelli": [
+        {
+          "id": "tapo.ip",
+          "nome": "Telecamera Tapo",
+          "sottotitolo": "Un obiettivo; nei modelli a due, il grandangolo",
+          "principale": "/stream1",
+          "leggero": "/stream2",
+          "password": "obbligatoria",
+          "porta": 554,
+          "utente": ""
+        },
+        {
+          "id": "tapo.tele",
+          "nome": "Teleobiettivo (modelli a due obiettivi)",
+          "sottotitolo": "Es. C246D, C840",
+          "principale": "/stream6",
+          "leggero": "/stream7",
+          "password": "obbligatoria",
+          "porta": 554,
+          "utente": ""
+        }
+      ],
+      "fonti": [
+        "https://www.tapo.com/en/faqs/tapo-camera-onvif-and-rtsp-common-questions-answered",
+        "https://www.tapo.com/us/faqs/how-to-view-tapo-camera-on-pc-nas-or-nvr-using-rtsponvif"
+      ]
+    },
+    {
+      "id": "imou",
+      "nome": "Imou",
+      "sottotitolo": "Telecamere che usi con l'app Imou Life",
+      "popolare": true,
+      "compatibile": true,
+      "motivo": "",
+      "alias": [],
+      "produttori_onvif": [
+        "imou"
+      ],
+      "passi": [
+        "App Imou Life › telecamera › Impostazioni del dispositivo: su molti modelli recenti attivare RTSP/ONVIF (se l'app chiede una password ONVIF/RTSP, è quella da usare)",
+        "Sui modelli più vecchi RTSP risponde già con utente admin e il codice di sicurezza (Safety Code) dell'etichetta"
+      ],
+      "note": "Firmware Dahua: stessi percorsi. ONVIF solo parziale su alcuni modelli (PTZ via ONVIF spesso non funziona). Modelli a batteria in genere senza RTSP continuo. ONVIF dichiarato nelle specifiche ufficiali di Ranger 2 e Bullet 2E.",
+      "ptz_onvif": "alcuni",
+      "porta_onvif": 80,
+      "modelli": [
+        {
+          "id": "imou.ip",
+          "nome": "Telecamera Imou",
+          "sottotitolo": "",
+          "principale": "/cam/realmonitor?channel=1&subtype=0",
+          "leggero": "/cam/realmonitor?channel=1&subtype=1",
+          "utente_fisso": true,
+          "etichetta_password": "Codice di sicurezza o password",
+          "aiuto_password": "Il codice di sicurezza (Safety Code) sull'etichetta, oppure la password RTSP/ONVIF scelta nell'app Imou. Mai la password dell'account Imou.",
+          "password": "obbligatoria",
+          "porta": 554,
+          "utente": "admin"
+        }
+      ],
+      "fonti": [
+        "https://gladysassistant.com/docs/integrations/imou/",
+        "https://www.imou.com/en-GB/product/detail/ranger2",
+        "https://ipcamtalk.com/goto/post?id=502724"
+      ]
+    },
+    {
+      "id": "foscam",
+      "nome": "Foscam",
+      "sottotitolo": "Telecamere Foscam",
+      "popolare": true,
+      "compatibile": true,
+      "motivo": "",
+      "alias": [],
+      "produttori_onvif": [
+        "foscam"
+      ],
+      "passi": [
+        "RTSP attivo di serie sulle telecamere HD: non serve accenderlo",
+        "Accedi all'interfaccia web della telecamera (http://IP:88) o all'app Foscam e imposta un utente con password (al primo accesso la password va cambiata)",
+        "Controlla la porta RTSP in Impostazioni > Rete > Porta (su alcuni modelli diversa dalla porta HTTP)"
+      ],
+      "note": "Percorso audio solo: /audio. Le porte (HTTP 88, RTSP, ONVIF 888) si cambiano in Impostazioni > Rete > Porta. I firmware di sicurezza recenti tolgono l'account ONVIF anonimo.",
+      "ptz_onvif": "alcuni",
+      "porta_onvif": 888,
+      "modelli": [
+        {
+          "id": "foscam.ip",
+          "nome": "Telecamera Foscam",
+          "sottotitolo": "Porta 88 (la più comune)",
+          "principale": "/videoMain",
+          "leggero": "/videoSub",
+          "password": "obbligatoria",
+          "porta": 88,
+          "utente": "admin"
+        },
+        {
+          "id": "foscam.554",
+          "nome": "Modelli con la porta 554",
+          "sottotitolo": "C1, FI9800P, FI9816P, FI9821P V3 e simili",
+          "principale": "/videoMain",
+          "leggero": "/videoSub",
+          "porta": 554,
+          "password": "obbligatoria",
+          "utente": "admin"
+        }
+      ],
+      "fonti": [
+        "https://www.foscam.com/faqs/view.html?id=81",
+        "https://foscam.freshdesk.com/support/solutions/articles/43000472602-using-the-rtsp-and-https-settings-on-foscam-hd-cameras",
+        "https://www.foscam.com/Support/faqview/id/268.html?hideTit=1"
+      ]
+    },
+    {
+      "id": "hilook",
+      "nome": "HiLook",
+      "sottotitolo": "Marchio economico di Hikvision",
+      "popolare": false,
+      "compatibile": true,
+      "motivo": "",
+      "alias": [],
+      "produttori_onvif": [
+        "hilook"
+      ],
+      "passi": [
+        "Attivare la telecamera (SADP, interfaccia web o app Hik-Connect) scegliendo la password di admin",
+        "RTSP acceso di serie",
+        "Per ONVIF: interfaccia web › Configuration › Network › Advanced Settings › Integration Protocol › «Enable ONVIF» e creare un utente ONVIF"
+      ],
+      "note": "Stesso firmware e stessi percorsi di Hikvision (marchio economico di Hikvision).",
+      "ptz_onvif": "alcuni",
+      "porta_onvif": 80,
+      "modelli": [
+        {
+          "id": "hilook.ip",
+          "nome": "Telecamera HiLook",
+          "sottotitolo": "",
+          "principale": "/Streaming/Channels/101",
+          "leggero": "/Streaming/Channels/102",
+          "password": "obbligatoria",
+          "porta": 554,
+          "utente": "admin"
+        }
+      ],
+      "fonti": [
+        "https://www.smartrtsp.com/cameras/hilook",
+        "https://www.ispyconnect.com/camera/hilook",
+        "https://www.hikvision.com/content/dam/hikvision/en/support/download/how-to/ipc/How%20to%20Enable%20ONVIF%20Protocol%20on%20IP%20Camera.pdf"
+      ]
+    },
+    {
+      "id": "annke",
+      "nome": "Annke",
+      "sottotitolo": "Telecamere Annke (firmware di tipo Hikvision)",
+      "popolare": false,
+      "compatibile": true,
+      "motivo": "",
+      "alias": [],
+      "produttori_onvif": [
+        "annke"
+      ],
+      "passi": [
+        "Attivare la telecamera (interfaccia web, SADP o app Annke Vision) scegliendo la password di admin",
+        "RTSP acceso di serie (firmware di tipo Hikvision)",
+        "Per ONVIF: interfaccia web › Configuration › Network › Advanced Settings › Integration Protocol › attivare e creare un utente"
+      ],
+      "note": "OEM di Hikvision per la maggior parte dei modelli: stessi percorsi.",
+      "ptz_onvif": "alcuni",
+      "porta_onvif": 80,
+      "modelli": [
+        {
+          "id": "annke.ip",
+          "nome": "Telecamera Annke",
+          "sottotitolo": "",
+          "principale": "/Streaming/Channels/101",
+          "leggero": "/Streaming/Channels/102",
+          "password": "obbligatoria",
+          "porta": 554,
+          "utente": "admin"
+        },
+        {
+          "id": "annke.vecchie",
+          "nome": "Altri modelli",
+          "sottotitolo": "Se il primo indirizzo non risponde",
+          "principale": "/h264/ch1/main/av_stream",
+          "leggero": "/h264/ch1/sub/av_stream",
+          "password": "obbligatoria",
+          "porta": 554,
+          "utente": "admin"
+        }
+      ],
+      "fonti": [
+        "https://www.smartrtsp.com/cameras/annke",
+        "https://community.home-assistant.io/t/unable-to-get-annke-cameras-to-work-via-rtsp/336731",
+        "https://forums.zoneminder.com/viewtopic.php?p=118162"
+      ]
+    },
+    {
+      "id": "amcrest",
+      "nome": "Amcrest",
+      "sottotitolo": "Telecamere Amcrest (firmware di tipo Dahua)",
+      "popolare": false,
+      "compatibile": true,
+      "motivo": "",
+      "alias": [],
+      "produttori_onvif": [
+        "amcrest"
+      ],
+      "passi": [
+        "Telecamere IP: RTSP acceso di serie, si usano utente e password della telecamera",
+        "Prodotti «Smart Home» (app Amcrest Smart Home): solo alcuni supportano RTSP; utente e password sono quelli della TELECAMERA, non dell'account"
+      ],
+      "note": "Firmware di origine Dahua. I registratori Amcrest usano altri percorsi.",
+      "ptz_onvif": "alcuni",
+      "porta_onvif": 80,
+      "modelli": [
+        {
+          "id": "amcrest.ip",
+          "nome": "Telecamera IP Amcrest",
+          "sottotitolo": "",
+          "principale": "/cam/realmonitor?channel=1&subtype=0",
+          "leggero": "/cam/realmonitor?channel=1&subtype=1",
+          "password": "obbligatoria",
+          "porta": 554,
+          "utente": "admin"
+        },
+        {
+          "id": "amcrest.smart",
+          "nome": "Linea Smart Home",
+          "sottotitolo": "Telecamere dell'app Amcrest Smart Home",
+          "principale": "/cam/realmonitor?channel=1&subtype=0&authbasic=64",
+          "leggero": "/cam/realmonitor?channel=1&subtype=1&authbasic=64",
+          "password": "obbligatoria",
+          "porta": 554,
+          "utente": "admin"
+        }
+      ],
+      "fonti": [
+        "https://support.amcrest.com/hc/en-us/articles/360052688931-Accessing-Amcrest-Products-Using-RTSP",
+        "https://support.amcrest.com/hc/en-us/articles/360058619531-Accessing-Amcrest-Smart-Home-Products-Using-RTSP"
+      ]
+    },
+    {
+      "id": "lorex",
+      "nome": "Lorex",
+      "sottotitolo": "Telecamere IP Lorex (solo alcuni modelli)",
+      "popolare": false,
+      "compatibile": true,
+      "motivo": "",
+      "alias": [],
+      "produttori_onvif": [
+        "lorex"
+      ],
+      "passi": [
+        "Di solito si legge il flusso dal registratore Lorex (DVR/NVR): indirizzo del registratore e numero del canale",
+        "Credenziali del registratore (vedi manuale del modello)",
+        "Alcuni modelli Wi-Fi recenti mostrano l'indirizzo RTSP nell'app Lorex (non confermato ufficialmente)"
+      ],
+      "note": "Lorex dà il video in rete locale solo su alcuni modelli; molte telecamere Wi-Fi e a batteria funzionano solo con l'app Lorex.",
+      "ptz_onvif": "alcuni",
+      "porta_onvif": 80,
+      "modelli": [
+        {
+          "id": "lorex.ip",
+          "nome": "Telecamera IP Lorex",
+          "sottotitolo": "",
+          "principale": "/cam/realmonitor?channel=1&subtype=0",
+          "leggero": "/cam/realmonitor?channel=1&subtype=1",
+          "password": "obbligatoria",
+          "porta": 554,
+          "utente": "admin"
+        }
+      ],
+      "fonti": [
+        "https://www.lorex.com/en-au/blogs/help/ip-cameras-using-real-time-streaming-protocol-rtsp-with-your-dvr-nvr",
+        "https://pro.lorex.com/collections/onvif-security-cameras"
+      ]
+    },
+    {
+      "id": "uniview",
+      "nome": "Uniview (UNV)",
+      "sottotitolo": "Telecamere Uniview",
+      "popolare": false,
+      "compatibile": true,
+      "motivo": "",
+      "alias": [
+        "unv"
+      ],
+      "produttori_onvif": [
+        "uniview",
+        "unv"
+      ],
+      "passi": [
+        "Attivare la telecamera (interfaccia web o EZTools) con la password di admin",
+        "RTSP acceso di serie; l'autenticazione RTSP si regola in Setup › Security › Authentication",
+        "ONVIF: Setting › Network › Access Platform › ONVIF (lì anche l'autenticazione ONVIF)"
+      ],
+      "note": "Guida ufficiale anche per flussi PTZ (/media/video4-7) e panoramico (/media/video8) su modelli particolari.",
+      "ptz_onvif": "alcuni",
+      "porta_onvif": 80,
+      "modelli": [
+        {
+          "id": "uniview.ip",
+          "nome": "Telecamera Uniview",
+          "sottotitolo": "",
+          "principale": "/media/video1",
+          "leggero": "/media/video2",
+          "password": "obbligatoria",
+          "porta": 554,
+          "utente": "admin"
+        },
+        {
+          "id": "uniview.secondo",
+          "nome": "Secondo obiettivo",
+          "sottotitolo": "Modelli a due obiettivi",
+          "principale": "/media2/video1",
+          "leggero": "/media2/video2",
+          "password": "obbligatoria",
+          "porta": 554,
+          "utente": "admin"
+        }
+      ],
+      "fonti": [
+        "https://www.uniview.com/res/202310/26/20231026_1890310_How to Get a Uniview Camera's RTSP Stream_974039_168459_0.pdf",
+        "https://www.uniview.com/res/202310/26/20231026_1890323_How to Get the URLs for Uniview IPC and NVR_975509_168459_0.pdf",
+        "https://www.uniview.com/res/202310/27/20231027_1890340_How%20to%20Add%20Third-party%20Cameras%20to%20a%20Uniview%20NVR_975831_168459_0.pdf"
+      ]
+    },
+    {
+      "id": "vigi",
+      "nome": "TP-Link VIGI",
+      "sottotitolo": "Telecamere professionali TP-Link VIGI",
+      "popolare": false,
+      "compatibile": true,
+      "motivo": "",
+      "alias": [
+        "tp-link",
+        "tplink"
+      ],
+      "produttori_onvif": [
+        "vigi"
+      ],
+      "passi": [
+        "Configurare la telecamera con l'app VIGI o l'interfaccia web (indirizzo IP nel browser) creando utente e password",
+        "RTSP disponibile con quelle credenziali",
+        "ONVIF: interfaccia web › Settings › Network Settings › Advanced › ONVIF › attivare «Open Network Video Interface»"
+      ],
+      "note": "Firmware vecchi: ONVIF sulla porta 2020; dopo l'aggiornamento la predefinita è 80 ma 2020 resta aperta.",
+      "ptz_onvif": "alcuni",
+      "porta_onvif": 80,
+      "modelli": [
+        {
+          "id": "vigi.ip",
+          "nome": "Telecamera VIGI",
+          "sottotitolo": "",
+          "principale": "/stream1",
+          "leggero": "/stream2",
+          "password": "obbligatoria",
+          "porta": 554,
+          "utente": ""
+        }
+      ],
+      "fonti": [
+        "https://www.tp-link.com/support/faq/3718/",
+        "https://www.tp-link.com/support/faq/4201/"
+      ]
+    },
+    {
+      "id": "aqara",
+      "nome": "Aqara",
+      "sottotitolo": "Solo alcuni modelli recenti (es. G5 Pro)",
+      "popolare": false,
+      "compatibile": true,
+      "motivo": "",
+      "alias": [],
+      "produttori_onvif": [
+        "aqara"
+      ],
+      "passi": [
+        "Solo modelli recenti (Camera Hub G5 Pro; secondo fonti terze anche G100, G350, G400, G410 alimentato a filo)",
+        "App Aqara Home › telecamera › impostazioni › RTSP: attivare e copiare indirizzo e credenziali mostrati (RTSP spento di serie)"
+      ],
+      "note": "Camera Hub G2, G2H Pro e G3 non hanno il video in rete locale.",
+      "ptz_onvif": "no",
+      "porta_onvif": 80,
+      "modelli": [
+        {
+          "id": "aqara.indirizzo",
+          "nome": "Telecamera Aqara con RTSP",
+          "sottotitolo": "Indirizzo e password li mostra l'app Aqara Home",
+          "principale": "",
+          "esempio": "rtsp://utente:password@IP:8554/1520p",
+          "password": "obbligatoria",
+          "porta": 554,
+          "utente": "admin"
+        }
+      ],
+      "fonti": [
+        "https://forum.aqara.com/t/rtsp-stream-on-aqara-g3-and-g2h-pro/859",
+        "https://smarthomescene.com/reviews/aqara-g5-pro-camera-review-and-frigate-setup",
+        "https://www.smartrtsp.com/cameras/aqara"
+      ]
+    },
+    {
+      "id": "axis",
+      "nome": "Axis",
+      "sottotitolo": "Telecamere professionali Axis",
+      "popolare": false,
+      "compatibile": true,
+      "motivo": "",
+      "alias": [],
+      "produttori_onvif": [
+        "axis"
+      ],
+      "passi": [
+        "RTSP è attivo di serie: basta creare l'utente al primo accesso all'interfaccia web",
+        "Facoltativo: profili di flusso in Impostazioni > Flusso > Profili di flusso (si richiamano con ?streamprofile=NOME)"
+      ],
+      "note": "Nessun flusso secondario fisso: il leggero si ottiene chiedendo una risoluzione più bassa o un profilo di flusso. L'MJPEG via RTSP è limitato a 2040x2040. PTZ solo sui modelli PTZ.",
+      "ptz_onvif": "alcuni",
+      "porta_onvif": 80,
+      "modelli": [
+        {
+          "id": "axis.ip",
+          "nome": "Telecamera Axis",
+          "sottotitolo": "",
+          "principale": "/axis-media/media.amp",
+          "leggero": "/axis-media/media.amp?resolution=640x360",
+          "password": "obbligatoria",
+          "porta": 554,
+          "utente": ""
+        }
+      ],
+      "fonti": [
+        "https://www.developer.axis.com/vapix/network-video/video-streaming/",
+        "https://developer.axis.com/video-streaming-and-recording/video-streaming/reference/rtsp-endpoints/",
+        "https://developer.axis.com/video-streaming-and-recording/video-streaming/getting-started/"
+      ]
+    },
+    {
+      "id": "hanwha",
+      "nome": "Hanwha Vision (Wisenet)",
+      "sottotitolo": "Telecamere Wisenet, ex Samsung",
+      "popolare": false,
+      "compatibile": true,
+      "motivo": "",
+      "alias": [
+        "wisenet",
+        "samsung",
+        "hanwha techwin"
+      ],
+      "produttori_onvif": [
+        "hanwha",
+        "wisenet",
+        "samsung"
+      ],
+      "passi": [
+        "Al primo accesso (browser, Wisenet Device Manager o NVR) impostare la password dell'utente admin: finché non c'è, SUNAPI e ONVIF restano chiusi",
+        "Controllare in Video e audio > Profilo video quali profili sono attivi e con che codec/risoluzione"
+      ],
+      "note": "Profilo 1 di solito MJPEG, 2 H.264 a piena risoluzione, 3 H.265; i profili bassi (es. MOBILE / PLUGINFREE) hanno numero variabile. Meglio chiedere l'indirizzo via ONVIF GetStreamUri o leggerlo dalla pagina dei profili.",
+      "ptz_onvif": "alcuni",
+      "porta_onvif": 80,
+      "modelli": [
+        {
+          "id": "hanwha.h264",
+          "nome": "Telecamera Wisenet (H.264)",
+          "sottotitolo": "Profilo 2: il più comune",
+          "principale": "/profile2/media.smp",
+          "password": "obbligatoria",
+          "porta": 554,
+          "utente": "admin"
+        },
+        {
+          "id": "hanwha.h265",
+          "nome": "Telecamera Wisenet (H.265)",
+          "sottotitolo": "Profilo 3",
+          "principale": "/profile3/media.smp",
+          "password": "obbligatoria",
+          "porta": 554,
+          "utente": "admin"
+        }
+      ],
+      "fonti": [
+        "https://support.hanwhavision.com/hc/en-001/articles/47257361792659-What-are-the-RTSP-URLs-of-Hanwha-Devices",
+        "https://support.hanwhavision.com/hc/en-us/articles/47256874514195-How-to-use-Wisenet-cameras-with-exacqVision",
+        "https://www.hanwhavision.com/wp-content/uploads/2021/10/IPCameraNetwork_Hardening_Guide_En_20230418.pdf"
+      ]
+    },
+    {
+      "id": "bosch",
+      "nome": "Bosch",
+      "sottotitolo": "Telecamere professionali Bosch",
+      "popolare": false,
+      "compatibile": true,
+      "motivo": "",
+      "alias": [],
+      "produttori_onvif": [
+        "bosch"
+      ],
+      "passi": [
+        "Al primo accesso impostare la password dell'utente service (poi eventualmente user e live)",
+        "RTSP risponde sulla porta 554 senza pagine web nel percorso",
+        "Facoltativo: in Configurazione > Rete verificare che il rilevamento ONVIF sia attivo"
+      ],
+      "note": "Tre livelli di utente: service (configura), user (vede e muove il PTZ), live (solo diretta). Per la lettura basta live; per PTZ serve almeno user.",
+      "ptz_onvif": "alcuni",
+      "porta_onvif": 80,
+      "modelli": [
+        {
+          "id": "bosch.ip",
+          "nome": "Telecamera Bosch",
+          "sottotitolo": "",
+          "principale": "/?inst=1",
+          "leggero": "/?inst=2",
+          "password": "obbligatoria",
+          "porta": 554,
+          "utente": "service"
+        }
+      ],
+      "fonti": [
+        "https://knowledge.keenfinity-group.com/video-systems/article/how-is-rtsp-usage-supported-with-bosch-vip-devices",
+        "https://knowledge.keenfinity-group.com/video-systems/article/is-there-a-default-password-for-inteox-cameras",
+        "https://player.ipcamlive.com/bosch"
+      ]
+    },
+    {
+      "id": "ipro",
+      "nome": "i-PRO (ex Panasonic)",
+      "sottotitolo": "Telecamere i-PRO e Panasonic",
+      "popolare": false,
+      "compatibile": true,
+      "motivo": "",
+      "alias": [
+        "panasonic"
+      ],
+      "produttori_onvif": [
+        "i-pro",
+        "panasonic"
+      ],
+      "passi": [
+        "Al primo accesso all'interfaccia web creare l'utente amministratore e la password",
+        "Verificare in Impostazioni > Immagine/Audio che il flusso (stream 1/2) sia attivo"
+      ],
+      "note": "Alcuni modelli hanno solo stream 1 e 2 (altri fino a 4). Il codec segue l'impostazione del flusso (H.264 o H.265) senza cambiare percorso.",
+      "ptz_onvif": "alcuni",
+      "porta_onvif": 80,
+      "modelli": [
+        {
+          "id": "ipro.ip",
+          "nome": "Telecamera i-PRO",
+          "sottotitolo": "",
+          "principale": "/MediaInput/stream_1",
+          "leggero": "/MediaInput/stream_2",
+          "password": "obbligatoria",
+          "porta": 554,
+          "utente": ""
+        },
+        {
+          "id": "ipro.h264",
+          "nome": "Modelli Panasonic più vecchi",
+          "sottotitolo": "",
+          "principale": "/MediaInput/h264/stream_1",
+          "leggero": "/MediaInput/h264/stream_2",
+          "password": "obbligatoria",
+          "porta": 554,
+          "utente": ""
+        }
+      ],
+      "fonti": [
+        "https://i-pro.com/products_and_solutions/en/media/documentation_file/command-interface-i-pro_h265models",
+        "https://www.eizoglobal.com/support/db/faq/231?page=1"
+      ]
+    },
+    {
+      "id": "sony",
+      "nome": "Sony",
+      "sottotitolo": "Telecamere Sony SNC (fuori produzione)",
+      "popolare": false,
+      "compatibile": true,
+      "motivo": "",
+      "alias": [],
+      "produttori_onvif": [
+        "sony"
+      ],
+      "passi": [
+        "RTSP attivo di serie; impostare la password dell'utente admin dall'interfaccia web",
+        "Controllare in Impostazioni > Video/Streaming quali flussi (video1, video2, video3) sono attivi"
+      ],
+      "note": "Sony ha lasciato il mercato delle telecamere di sicurezza (le SNC non sono più prodotte): utile solo per impianti esistenti.",
+      "ptz_onvif": "alcuni",
+      "porta_onvif": 80,
+      "modelli": [
+        {
+          "id": "sony.ip",
+          "nome": "Telecamera Sony SNC",
+          "sottotitolo": "",
+          "principale": "/media/video1",
+          "leggero": "/media/video2",
+          "password": "obbligatoria",
+          "porta": 554,
+          "utente": "admin"
+        }
+      ],
+      "fonti": [
+        "https://helpguide.sony.net/ilc/2240/v1/en/contents/TP1000759523.html",
+        "https://camlytics.com/camera/sony/5",
+        "https://ipvm.com/forums/video-surveillance/topics/sony-snc-vm630"
+      ]
+    },
+    {
+      "id": "vivotek",
+      "nome": "Vivotek",
+      "sottotitolo": "Telecamere Vivotek",
+      "popolare": false,
+      "compatibile": true,
+      "motivo": "",
+      "alias": [],
+      "produttori_onvif": [
+        "vivotek"
+      ],
+      "passi": [
+        "RTSP attivo di serie; al primo accesso impostare la password di root",
+        "In Configurazione > Streaming/Rete > RTSP si leggono (o cambiano) i nomi di accesso dei flussi e l'autenticazione RTSP"
+      ],
+      "note": "I nomi di accesso sono modificabili: un errore 404 di solito vuol dire che il nome non è live.sdp.",
+      "ptz_onvif": "alcuni",
+      "porta_onvif": 80,
+      "modelli": [
+        {
+          "id": "vivotek.ip",
+          "nome": "Telecamera Vivotek",
+          "sottotitolo": "",
+          "principale": "/live.sdp",
+          "leggero": "/live2.sdp",
+          "password": "obbligatoria",
+          "porta": 554,
+          "utente": "root"
+        }
+      ],
+      "fonti": [
+        "https://www.manualslib.com/manual/533625/Vivotek-Ip8130.html?page=19",
+        "https://manualsonline.com/manuals/mfg/vivotek/ib8354c.html?p=137",
+        "https://www.smartrtsp.com/cameras/vivotek"
+      ]
+    },
+    {
+      "id": "mobotix",
+      "nome": "Mobotix",
+      "sottotitolo": "Telecamere Mobotix (con il server RTP acceso)",
+      "popolare": false,
+      "compatibile": true,
+      "motivo": "",
+      "alias": [],
+      "produttori_onvif": [
+        "mobotix"
+      ],
+      "passi": [
+        "Menu di amministrazione > Amministrazione della telecamera > Protocolli di integrazione",
+        "Attivare il server RTP (e, se serve, l'integrazione ONVIF creando un utente ONVIF)",
+        "Premere Imposta e poi salvare la configurazione in modo permanente"
+      ],
+      "note": "H.264 disponibile sulle Mx6/7 e successive; serve firmware recente per il server RTP. Nessun flusso leggero standard documentato.",
+      "ptz_onvif": "alcuni",
+      "porta_onvif": 80,
+      "modelli": [
+        {
+          "id": "mobotix.ip",
+          "nome": "Telecamera Mobotix",
+          "sottotitolo": "",
+          "principale": "/mobotix.h264",
+          "password": "obbligatoria",
+          "porta": 554,
+          "utente": "admin"
+        }
+      ],
+      "fonti": [
+        "https://community.mobotix.com/t/rtsp-streaming-with-mobotix-cameras/4912",
+        "https://community.mobotix.com/t/how-to-access-a-live-stream-with-a-video-client-e-g-vlc/202",
+        "https://intercom.help/tether-io/en/articles/4687006-mobotix-camera-setup-guide"
+      ]
+    },
+    {
+      "id": "avigilon",
+      "nome": "Avigilon",
+      "sottotitolo": "Telecamere Avigilon",
+      "popolare": false,
+      "compatibile": true,
+      "motivo": "",
+      "alias": [],
+      "produttori_onvif": [
+        "avigilon"
+      ],
+      "passi": [
+        "Al primo accesso creare l'utente amministratore (nessuna credenziale di fabbrica)",
+        "Impostazioni > Compressione e frequenza immagini > Genera RTSP Stream URI (su alcuni firmware è generato da solo), scegliere Unicast",
+        "Porte in Rete > Porte di controllo (RTSP 554)"
+      ],
+      "note": "Porta di riproduzione RTSP 555. Gli eventi di movimento ONVIF vanno accesi a parte (Abilita evento ONVIF MotionAlarm).",
+      "ptz_onvif": "alcuni",
+      "porta_onvif": 80,
+      "modelli": [
+        {
+          "id": "avigilon.ip",
+          "nome": "Telecamera Avigilon",
+          "sottotitolo": "",
+          "principale": "/defaultPrimary?streamType=u",
+          "leggero": "/defaultSecondary?streamType=u",
+          "password": "obbligatoria",
+          "porta": 554,
+          "utente": ""
+        }
+      ],
+      "fonti": [
+        "https://www.avigilon.com/fs/documents/avigilon-general-camera-web-interface-user-guide-en.pdf",
+        "https://ipcamlive.com/avigilon"
+      ]
+    },
+    {
+      "id": "milesight",
+      "nome": "Milesight",
+      "sottotitolo": "Telecamere Milesight",
+      "popolare": false,
+      "compatibile": true,
+      "motivo": "",
+      "alias": [],
+      "produttori_onvif": [
+        "milesight"
+      ],
+      "passi": [
+        "Firmware recenti: attivare la telecamera al primo accesso impostando la password di admin",
+        "Impostazioni > Rete > Base > RTSP: porta e opzioni (riavvio per applicare)"
+      ],
+      "note": "Porta di riproduzione 555. Fisheye, doppio sensore e multidirezionali hanno percorsi propri (vedi il manuale del modello).",
+      "ptz_onvif": "alcuni",
+      "porta_onvif": 80,
+      "modelli": [
+        {
+          "id": "milesight.ip",
+          "nome": "Telecamera Milesight",
+          "sottotitolo": "",
+          "principale": "/main",
+          "leggero": "/sub",
+          "password": "obbligatoria",
+          "porta": 554,
+          "utente": "admin"
+        }
+      ],
+      "fonti": [
+        "https://www.milesight.com/support/download/document-center/ipc-series/ndaa/en/user-manual/rtsp.html",
+        "https://support.milesight.com/support/solutions/articles/69000797899-how-to-activate-and-set-the-security-question-for-milesight-devices",
+        "https://milesight.com/support/download/document-center/ipc-series/fisheye/en/user-manual/rtsp.html"
+      ]
+    },
+    {
+      "id": "grandstream",
+      "nome": "Grandstream",
+      "sottotitolo": "Telecamere Grandstream GSC e GXV",
+      "popolare": false,
+      "compatibile": true,
+      "motivo": "",
+      "alias": [],
+      "produttori_onvif": [
+        "grandstream"
+      ],
+      "passi": [
+        "Accesso web in HTTPS con utente admin e la password casuale stampata sull'etichetta della telecamera",
+        "Porta RTSP in Sistema/Rete > Impostazioni di accesso (predefinita 554)"
+      ],
+      "note": "Se la password contiene @ va scritta %40 nell'indirizzo RTSP. ONVIF Profile S dichiarato.",
+      "ptz_onvif": "alcuni",
+      "porta_onvif": 80,
+      "modelli": [
+        {
+          "id": "grandstream.ip",
+          "nome": "Telecamera Grandstream",
+          "sottotitolo": "",
+          "principale": "/0",
+          "leggero": "/4",
+          "utente_fisso": true,
+          "etichetta_password": "Password",
+          "aiuto_password": "Sui modelli recenti la password iniziale è stampata sull'etichetta della telecamera.",
+          "password": "obbligatoria",
+          "porta": 554,
+          "utente": "admin"
+        }
+      ],
+      "fonti": [
+        "https://documentation.grandstream.com/knowledge-base/gsc36xx-user-manual/",
+        "https://www.manualsdir.com/manuals/770300/grandstream-wavestore.html?page=8"
+      ]
+    },
+    {
+      "id": "geovision",
+      "nome": "GeoVision",
+      "sottotitolo": "Telecamere GeoVision",
+      "popolare": false,
+      "compatibile": true,
+      "motivo": "",
+      "alias": [],
+      "produttori_onvif": [
+        "geovision"
+      ],
+      "passi": [
+        "Interfaccia web > Rete > impostazioni RTSP/ONVIF: verificare che RTSP sia attivo e la porta"
+      ],
+      "note": "Porta e percorso cambiano fra generazioni: meglio leggere l'indirizzo via ONVIF GetStreamUri.",
+      "ptz_onvif": "alcuni",
+      "porta_onvif": 80,
+      "modelli": [
+        {
+          "id": "geovision.recenti",
+          "nome": "Modelli recenti",
+          "sottotitolo": "Serie GBLF, GDRF, GEBF",
+          "principale": "/profile1",
+          "leggero": "/profile2",
+          "password": "obbligatoria",
+          "porta": 554,
+          "utente": "admin"
+        },
+        {
+          "id": "geovision.vecchie",
+          "nome": "Modelli più vecchi",
+          "sottotitolo": "Porta 8554",
+          "principale": "/CH001.sdp",
+          "leggero": "/CH001b.sdp",
+          "porta": 8554,
+          "password": "obbligatoria",
+          "utente": "admin"
+        }
+      ],
+      "fonti": [
+        "https://www.smartrtsp.com/cameras/geovision",
+        "https://wiki.zoneminder.com/Geovision"
+      ]
+    },
+    {
+      "id": "acti",
+      "nome": "ACTi",
+      "sottotitolo": "Telecamere ACTi",
+      "popolare": false,
+      "compatibile": true,
+      "motivo": "",
+      "alias": [],
+      "produttori_onvif": [
+        "acti"
+      ],
+      "passi": [
+        "Interfaccia web > Rete: verificare la porta RTSP (di fabbrica 7070) e il nome di accesso dei flussi"
+      ],
+      "note": "Porta non standard (7070); alcuni modelli usano 554.",
+      "ptz_onvif": "alcuni",
+      "porta_onvif": 80,
+      "modelli": [
+        {
+          "id": "acti.ip",
+          "nome": "Telecamera ACTi",
+          "sottotitolo": "Porta 7070",
+          "principale": "/stream1",
+          "leggero": "/stream2",
+          "password": "obbligatoria",
+          "porta": 7070,
+          "utente": "Admin"
+        }
+      ],
+      "fonti": [
+        "https://wiki.zoneminder.com/ACTi",
+        "https://camlytics.com/camera/acti",
+        "https://exacq-cms.johnsoncontrols.com/tag/593"
+      ]
+    },
+    {
+      "id": "provision",
+      "nome": "Provision-ISR",
+      "sottotitolo": "Telecamere Provision-ISR",
+      "popolare": false,
+      "compatibile": true,
+      "motivo": "",
+      "alias": [
+        "provision isr"
+      ],
+      "produttori_onvif": [
+        "provision"
+      ],
+      "passi": [
+        "Nessun passo documentato trovato: RTSP risulta attivo con le credenziali dell'interfaccia web"
+      ],
+      "note": "Molti modelli sono OEM: leggere l'indirizzo via ONVIF GetStreamUri quando c'è.",
+      "ptz_onvif": "alcuni",
+      "porta_onvif": 80,
+      "modelli": [
+        {
+          "id": "provision.ip",
+          "nome": "Telecamera Provision-ISR",
+          "sottotitolo": "",
+          "principale": "/profile1",
+          "leggero": "/profile2",
+          "password": "obbligatoria",
+          "porta": 554,
+          "utente": "admin"
+        },
+        {
+          "id": "provision.vecchie",
+          "nome": "Modelli più vecchi",
+          "sottotitolo": "",
+          "principale": "/tcp/av0_0",
+          "leggero": "/tcp/av0_1",
+          "password": "obbligatoria",
+          "porta": 554,
+          "utente": "admin"
+        }
+      ],
+      "fonti": [
+        "https://community.home-assistant.io/t/provision-isr-camera-di-340ipe-video-stream/585232",
+        "https://www.ispyconnect.com/camera/provision"
+      ]
+    },
+    {
+      "id": "honeywell",
+      "nome": "Honeywell",
+      "sottotitolo": "Telecamere Honeywell (percorsi diversi per serie)",
+      "popolare": false,
+      "compatibile": true,
+      "motivo": "",
+      "alias": [],
+      "produttori_onvif": [
+        "honeywell"
+      ],
+      "passi": [
+        "Interfaccia web: impostare la password al primo accesso",
+        "Configurazione > Rete > RTSP: leggere i nomi di accesso dei flussi 1-3 e la porta"
+      ],
+      "note": "Le serie (30, 35, 60, equIP) sono OEM diversi con percorsi diversi: per una telecamera Honeywell conviene chiedere l'indirizzo via ONVIF.",
+      "ptz_onvif": "alcuni",
+      "porta_onvif": 80,
+      "modelli": [
+        {
+          "id": "honeywell.35",
+          "nome": "Serie 35",
+          "sottotitolo": "",
+          "principale": "/live/1/1",
+          "leggero": "/live/1/2",
+          "password": "obbligatoria",
+          "porta": 554,
+          "utente": "admin"
+        },
+        {
+          "id": "honeywell.30",
+          "nome": "Serie 30",
+          "sottotitolo": "",
+          "principale": "/live.sdp",
+          "password": "obbligatoria",
+          "porta": 554,
+          "utente": "admin"
+        },
+        {
+          "id": "honeywell.indirizzo",
+          "nome": "Altre serie",
+          "sottotitolo": "Indirizzo letto dalla pagina RTSP della telecamera",
+          "principale": "",
+          "esempio": "rtsp://utente:password@IP:554/…",
+          "password": "obbligatoria",
+          "porta": 554,
+          "utente": "admin"
+        }
+      ],
+      "fonti": [
+        "https://manualslib.com/manual/2910997/Honeywell-30-Series.html?page=59",
+        "https://manualslib.com/manual/2615714/Honeywell-35-Series.html?page=41",
+        "https://prod-edam.honeywell.com/content/dam/honeywell-edam/hbt/en-us/documents/manuals-and-guides/user-manuals/30Series_Cameras_User_Guide%2520pdf.pdf"
+      ]
+    },
+    {
+      "id": "unifi",
+      "nome": "Ubiquiti UniFi",
+      "sottotitolo": "Telecamere UniFi Protect (video dalla console UniFi)",
+      "popolare": false,
+      "compatibile": true,
+      "motivo": "",
+      "alias": [
+        "ubiquiti",
+        "unifi protect",
+        "uvc"
+      ],
+      "produttori_onvif": [
+        "ubiquiti"
+      ],
+      "passi": [
+        "App/web UniFi Protect > telecamera > Impostazioni > Avanzate",
+        "Accendere RTSP per la qualità voluta (Alta, Media, Bassa): ognuna dà un indirizzo con un codice proprio",
+        "Copiare l'indirizzo generato (rtsps sulla porta 7441)"
+      ],
+      "note": "Il video esce dalla console UniFi (UDM, Cloud Key, NVR), non dalla telecamera. Usa l'indirizzo «rtsp://…:7447/…»; se Protect mostra «rtsps://…:7441/…?enableSrtp», scrivi rtsp al posto di rtsps, 7447 al posto di 7441 e togli «?enableSrtp».",
+      "ptz_onvif": "no",
+      "porta_onvif": 80,
+      "modelli": [
+        {
+          "id": "unifi.indirizzo",
+          "nome": "Telecamera UniFi Protect",
+          "sottotitolo": "Indirizzo copiato da UniFi Protect",
+          "principale": "",
+          "esempio": "rtsp://IP_DELLA_CONSOLE:7447/codice",
+          "password": "nessuna",
+          "porta": 554
+        }
+      ],
+      "fonti": [
+        "https://community.ui.com/questions/How-to-view-RTSPS-stream-in-arbitrary-client/a8b33b7c-fab5-412a-abd5-6bf8f6fa7fb8",
+        "https://www.visioforge.com/help/docs/dotnet/camera-brands/ubiquiti/",
+        "https://help.ui.com/hc/en-us/articles/26301104828439"
+      ]
+    },
+    {
+      "id": "synology",
+      "nome": "Synology",
+      "sottotitolo": "Telecamere Synology BC500 e TC500",
+      "popolare": false,
+      "compatibile": true,
+      "motivo": "",
+      "alias": [],
+      "produttori_onvif": [
+        "synology"
+      ],
+      "passi": [
+        "Inizializzare la telecamera dalla sua interfaccia web, da Synology Camera Tool o da Surveillance Station (crea utente e password)",
+        "Per l'uso con altri programmi: interfaccia web della telecamera > Generale > Avanzate > modalità ONVIF (firmware 1.1.0 e successivi)"
+      ],
+      "note": "IP di fabbrica 192.168.0.50 senza DHCP. ONVIF Profile S dal firmware 1.1.0-0320. Le BC510/TC510 più nuove richiedono una licenza e supportano ONVIF.",
+      "ptz_onvif": "no",
+      "porta_onvif": 80,
+      "modelli": [
+        {
+          "id": "synology.ip",
+          "nome": "Telecamera Synology",
+          "sottotitolo": "",
+          "principale": "/1",
+          "leggero": "/2",
+          "password": "obbligatoria",
+          "porta": 554,
+          "utente": ""
+        }
+      ],
+      "fonti": [
+        "https://kb.synology.com/en-sg/HIGs/BC500_HIG/3",
+        "https://www.synology.com/releaseNote/BC500",
+        "https://www.synology.com/en-us/store/BC500"
+      ]
+    },
+    {
+      "id": "swann",
+      "nome": "Swann",
+      "sottotitolo": "Solo alcuni modelli e registratori Swann",
+      "popolare": false,
+      "compatibile": true,
+      "motivo": "",
+      "alias": [],
+      "produttori_onvif": [
+        "swann"
+      ],
+      "passi": [
+        "Controlla nel manuale del tuo modello che RTSP sia citato: se non c'e', Swann dice che non e' supportato",
+        "Sui registratori (NVR/DVR) RTSP e' di solito attivo: verifica la porta RTSP in Menu > Rete del registratore",
+        "Usa le credenziali del registratore (utente admin e la password scelta alla prima accensione)"
+      ],
+      "note": "RTSP solo su prodotti selezionati, soprattutto sui registratori: le telecamere Wi-Fi a batteria (SWIFI, ecc.) non sono sorgenti RTSP autonome. Swann non da' assistenza su RTSP.",
+      "ptz_onvif": "alcuni",
+      "porta_onvif": 80,
+      "modelli": [
+        {
+          "id": "swann.recenti",
+          "nome": "Modelli recenti",
+          "sottotitolo": "",
+          "principale": "/Streaming/Channels/101",
+          "leggero": "/Streaming/Channels/102",
+          "password": "obbligatoria",
+          "porta": 554,
+          "utente": "admin"
+        },
+        {
+          "id": "swann.dvr",
+          "nome": "Serie DVR8, 4575, 5680",
+          "sottotitolo": "",
+          "principale": "/ch01/0",
+          "leggero": "/ch01/1",
+          "password": "obbligatoria",
+          "porta": 554,
+          "utente": "admin"
+        },
+        {
+          "id": "swann.vecchie",
+          "nome": "Modelli più vecchi",
+          "sottotitolo": "",
+          "principale": "/cam/realmonitor?channel=1&subtype=0",
+          "leggero": "/cam/realmonitor?channel=1&subtype=1",
+          "password": "obbligatoria",
+          "porta": 554,
+          "utente": "admin"
+        }
+      ],
+      "fonti": [
+        "https://support.swann.com/hc/en-us/articles/60259789314713-Access-Your-Swann-Camera-Using-RTSP",
+        "https://community.home-assistant.io/t/swann-dvr-cctv-systems-and-ha/239349?page=3",
+        "https://www.ispyconnect.com/camera/swann"
+      ]
+    },
+    {
+      "id": "eufy",
+      "nome": "Eufy",
+      "sottotitolo": "Solo alcuni modelli (funzione «NAS (RTSP)» nell'app)",
+      "popolare": false,
+      "compatibile": true,
+      "motivo": "",
+      "alias": [
+        "anker",
+        "eufy security"
+      ],
+      "produttori_onvif": [
+        "eufy",
+        "anker"
+      ],
+      "passi": [
+        "Apri l'app eufy Security e scegli la telecamera",
+        "Impostazioni > Archiviazione > NAS (RTSP) (su alcune versioni: Generale > Archiviazione > RTSP/NAS)",
+        "Accendi 'NAS RTSP Stream', scegli la modalita' (Evento o Continua)",
+        "Annota l'indirizzo RTSP generato dall'app (utente e password generati a caso, modificabili)",
+        "Assegna un IP fisso alla telecamera nel router (se l'IP cambia cambia l'indirizzo)"
+      ],
+      "note": "Le telecamere a batteria trasmettono solo quando si svegliano: non adatte alla sorveglianza continua.",
+      "ptz_onvif": "no",
+      "porta_onvif": 80,
+      "modelli": [
+        {
+          "id": "eufy.ip",
+          "nome": "Telecamera Eufy",
+          "sottotitolo": "Utente e password generati dall'app",
+          "principale": "/live0",
+          "password": "obbligatoria",
+          "porta": 554,
+          "utente": ""
+        }
+      ],
+      "fonti": [
+        "https://service.eufy.com/article-description/Device-NAS-RTSP-Configuration-Guide",
+        "https://service.eufy.com/article-description/About-NAS-RTSP",
+        "https://community.anker.com/t/how-to-setup-rtsp-on-eufycam-to-stream-video-to-your-compatible-nas/64833"
+      ]
+    },
+    {
+      "id": "wyze",
+      "nome": "Wyze",
+      "sottotitolo": "Solo con il firmware RTSP di Wyze",
+      "popolare": false,
+      "compatibile": true,
+      "motivo": "",
+      "alias": [],
+      "produttori_onvif": [
+        "wyze"
+      ],
+      "passi": [
+        "Serve un firmware RTSP apposito di Wyze (scaricato dal sito di supporto e installato da microSD), non il firmware normale",
+        "App Wyze > telecamera > Impostazioni > Impostazioni avanzate > RTSP",
+        "Accendi RTSP, scegli utente e password, premi 'Generate URL' e annota l'indirizzo"
+      ],
+      "note": "Firmware RTSP solo per alcuni modelli; per la Cam v4 in beta da fine luglio 2026 (4.52.17.10). Wyze avverte che con il firmware RTSP alcune funzioni cloud possono essere instabili. Nessun ONVIF.",
+      "ptz_onvif": "no",
+      "porta_onvif": 80,
+      "modelli": [
+        {
+          "id": "wyze.indirizzo",
+          "nome": "Telecamera Wyze con firmware RTSP",
+          "sottotitolo": "Indirizzo generato dall'app Wyze",
+          "principale": "",
+          "esempio": "rtsp://utente:password@IP/live",
+          "password": "obbligatoria",
+          "porta": 554
+        }
+      ],
+      "fonti": [
+        "https://support.wyze.com/hc/en-us/articles/360026245231-Wyze-Cam-RTSP",
+        "https://support.wyze.com/hc/en-us/articles/360051619871-Does-the-v3-support-RTSP-",
+        "https://forums.wyze.com/t/v4-cam-rtsp-update/340672"
+      ]
+    },
+    {
+      "id": "dlink",
+      "nome": "D-Link",
+      "sottotitolo": "Solo alcuni modelli D-Link (DCS)",
+      "popolare": false,
+      "compatibile": true,
+      "motivo": "",
+      "alias": [
+        "mydlink"
+      ],
+      "produttori_onvif": [
+        "d-link",
+        "dlink"
+      ],
+      "passi": [
+        "Modelli DCS vecchi con interfaccia web: RTSP attivo, porta in Impostazioni > Rete (RTSP port)",
+        "Modelli mydlink recenti 'LH' (DCS-8000LHv2, DCS-8330LH, DCS-8325LH, DCS-8526LH, DCS-8630LH e successivi): accendi ONVIF nell'app mydlink sulla telecamera",
+        "Per i modelli mydlink l'utente e' admin e la password e' il codice PIN della telecamera (etichetta)",
+        "Aggiungi la telecamera con la ricerca ONVIF (WS-Discovery) e leggi da li' l'indirizzo RTSP"
+      ],
+      "note": "DCS-8000LH e DCS-8300LH originali (v1): niente RTSP ne' ONVIF. Sui mydlink cambiare impostazioni via ONVIF (non solo la password, es. risoluzione) puo' scollegare la telecamera dal cloud mydlink e richiedere un reset; 2-3 flussi contemporanei in tutto.",
+      "ptz_onvif": "alcuni",
+      "porta_onvif": 80,
+      "modelli": [
+        {
+          "id": "dlink.web",
+          "nome": "Modelli DCS con interfaccia web",
+          "sottotitolo": "",
+          "principale": "/live1.sdp",
+          "leggero": "/live2.sdp",
+          "password": "obbligatoria",
+          "porta": 554,
+          "utente": "admin"
+        },
+        {
+          "id": "dlink.play",
+          "nome": "Altri modelli DCS",
+          "sottotitolo": "",
+          "principale": "/play1.sdp",
+          "leggero": "/play2.sdp",
+          "password": "obbligatoria",
+          "porta": 554,
+          "utente": "admin"
+        },
+        {
+          "id": "dlink.indirizzo",
+          "nome": "Modelli mydlink con ONVIF",
+          "sottotitolo": "Es. DCS-8000LHv2: indirizzo dalla ricerca ONVIF",
+          "principale": "",
+          "esempio": "rtsp://admin:PIN@IP:554/…",
+          "password": "obbligatoria",
+          "porta": 554,
+          "utente": "admin"
+        }
+      ],
+      "fonti": [
+        "https://dlink.com/en/support/faq/cameras-and-surveillance/dcs-series/onvif-support-for-new-mydlink-cameras",
+        "https://ipcamlive.com/d-link",
+        "https://marine.manualsonline.com/manuals/mfg/dlink_systems/dcs5222l.html?p=39"
+      ]
+    },
+    {
+      "id": "trendnet",
+      "nome": "TRENDnet",
+      "sottotitolo": "Telecamere TRENDnet",
+      "popolare": false,
+      "compatibile": true,
+      "motivo": "",
+      "alias": [],
+      "produttori_onvif": [
+        "trendnet"
+      ],
+      "passi": [
+        "Accedi all'interfaccia web della telecamera (utente admin, password dell'etichetta o scelta alla prima configurazione)",
+        "Impostazioni di rete > RTSP: verifica che il server RTSP sia acceso (senza, niente video neanche via ONVIF)",
+        "Facoltativo: accendi l'autenticazione RTSP/ONVIF perche' utente e password siano richiesti"
+      ],
+      "note": "Molte TV-IP...PI sono derivate da firmware in stile Hikvision. Porte UDP RTSP 5000-9000 di serie.",
+      "ptz_onvif": "alcuni",
+      "porta_onvif": 80,
+      "modelli": [
+        {
+          "id": "trendnet.ip",
+          "nome": "Telecamera TRENDnet",
+          "sottotitolo": "",
+          "principale": "/Streaming/Channels/1",
+          "password": "obbligatoria",
+          "porta": 554,
+          "utente": "admin"
+        }
+      ],
+      "fonti": [
+        "https://download.trendnet.com/TV-IP345PI_v1_1/manual/UG_TV-IP345PI(V1.1R).pdf",
+        "https://downloads.trendnet.com/TV-IP320PI2K/manual/UG_TV-IP320PI(v1.0R).pdf",
+        "https://www.ispyconnect.com/camera/trendnet"
+      ]
+    },
+    {
+      "id": "vstarcam",
+      "nome": "Vstarcam",
+      "sottotitolo": "Telecamere Vstarcam (app Eye4)",
+      "popolare": false,
+      "compatibile": true,
+      "motivo": "",
+      "alias": [
+        "eye4"
+      ],
+      "produttori_onvif": [
+        "vstarcam"
+      ],
+      "passi": [
+        "RTSP attivo di serie",
+        "Imposta o cambia la password admin dall'app Eye4/Vstarcam (Impostazioni > Password) o dall'interfaccia web",
+        "Collegati in RTSP su TCP (in UDP spesso l'immagine si rovina)"
+      ],
+      "note": "Porta RTSP non standard (10554), su alcune telecamere cambiata a 554 dall'interfaccia web.",
+      "ptz_onvif": "alcuni",
+      "porta_onvif": 10080,
+      "modelli": [
+        {
+          "id": "vstarcam.ip",
+          "nome": "Telecamera Vstarcam",
+          "sottotitolo": "Porta 10554",
+          "principale": "/tcp/av0_0",
+          "leggero": "/tcp/av0_1",
+          "password": "obbligatoria",
+          "porta": 10554,
+          "utente": "admin"
+        }
+      ],
+      "fonti": [
+        "https://wiki.zoneminder.com/Vstarcam_CS662",
+        "https://camlytics.com/camera/vstarcam/2",
+        "https://community.netcamstudio.com/t/help-connecting-vstarcam-c29s/2738"
+      ]
+    },
+    {
+      "id": "sricam",
+      "nome": "Sricam",
+      "sottotitolo": "Telecamere Sricam",
+      "popolare": false,
+      "compatibile": true,
+      "motivo": "",
+      "alias": [],
+      "produttori_onvif": [
+        "sricam"
+      ],
+      "passi": [
+        "RTSP attivo di serie sulla maggior parte dei modelli (SP005, SP009, SP011, SP019, SP028...)",
+        "Imposta la password del dispositivo dall'app Sricam (Impostazioni del dispositivo > Password)",
+        "Prova il percorso /onvif1; se non va, /11"
+      ],
+      "note": "Firmware OEM (spesso famiglia 'onvif1'/'onvif2'). La ricerca ONVIF non sempre funziona (timeout su SP009 segnalati).",
+      "ptz_onvif": "alcuni",
+      "porta_onvif": 80,
+      "modelli": [
+        {
+          "id": "sricam.onvif1",
+          "nome": "Telecamera Sricam",
+          "sottotitolo": "",
+          "principale": "/onvif1",
+          "password": "obbligatoria",
+          "porta": 554,
+          "utente": "admin"
+        },
+        {
+          "id": "sricam.11",
+          "nome": "Altri modelli",
+          "sottotitolo": "",
+          "principale": "/11",
+          "leggero": "/12",
+          "password": "obbligatoria",
+          "porta": 554,
+          "utente": "admin"
+        }
+      ],
+      "fonti": [
+        "https://camlytics.com/camera/sricam/5",
+        "https://www.ispyconnect.com/camera/sricam",
+        "https://community.home-assistant.io/t/support-for-onvif-standard-for-ip-cameras-etc/531/22"
+      ]
+    },
+    {
+      "id": "sonoff",
+      "nome": "Sonoff",
+      "sottotitolo": "Telecamere Sonoff con ONVIF/RTSP (app eWeLink)",
+      "popolare": false,
+      "compatibile": true,
+      "motivo": "",
+      "alias": [
+        "ewelink"
+      ],
+      "produttori_onvif": [
+        "sonoff"
+      ],
+      "passi": [
+        "App eWeLink > telecamera > Impostazioni del dispositivo > Altre impostazioni > ONVIF/RTSP",
+        "Accendi ONVIF/RTSP e annota IP, porta ONVIF, utente e password (modificabili)",
+        "Stesse credenziali per RTSP e ONVIF"
+      ],
+      "note": "CAM-PT2 e' il primo modello Sonoff con ONVIF; i modelli vecchi (GK-200MP2-B, CAM Slim prima versione) di solito senza RTSP locale.",
+      "ptz_onvif": "alcuni",
+      "porta_onvif": 80,
+      "modelli": [
+        {
+          "id": "sonoff.ip",
+          "nome": "Telecamera Sonoff",
+          "sottotitolo": "",
+          "principale": "/av_stream/ch0",
+          "password": "obbligatoria",
+          "porta": 554,
+          "utente": "admin"
+        }
+      ],
+      "fonti": [
+        "https://sonoff.tech/blogs/news/how-to-integrate-sonoff-cam-pt2-into-scrypted",
+        "https://www.cnx-software.com/2025/08/31/sonoff-cam-pt2-indoor-security-camera-review-ewelink-onvif-nvr-home-assistant/",
+        "https://www.cnx-software.com/2024/12/04/sonoff-cam-slim-gen2-review-tiny-indoor-security-camera-ewelink-home-assistant/"
+      ]
+    },
+    {
+      "id": "wansview",
+      "nome": "Wansview",
+      "sottotitolo": "Telecamere Wansview (solo alcuni modelli)",
+      "popolare": false,
+      "compatibile": true,
+      "motivo": "",
+      "alias": [],
+      "produttori_onvif": [
+        "wansview"
+      ],
+      "passi": [
+        "Registra prima la telecamera nell'app Wansview (su alcuni modelli serve per accendere RTSP)",
+        "Nell'interfaccia web o nell'app: Rete > RTSP (porta di serie 554, autenticazione RTSP disattivabile)",
+        "Rete > Impostazioni ONVIF per accendere ONVIF sui modelli che lo hanno"
+      ],
+      "note": "Manuale ufficiale K2: /live/ch0, /live/ch1, /live/ch2. Q5 e serie W: RTSP/ONVIF dichiarati ma spesso dopo registrazione nell'app.",
+      "ptz_onvif": "alcuni",
+      "porta_onvif": 80,
+      "modelli": [
+        {
+          "id": "wansview.ip",
+          "nome": "Telecamera Wansview",
+          "sottotitolo": "",
+          "principale": "/live/ch0",
+          "leggero": "/live/ch1",
+          "password": "obbligatoria",
+          "porta": 554,
+          "utente": "admin"
+        }
+      ],
+      "fonti": [
+        "https://www.manualslib.com/manual/1209095/Wansview-K2.html?page=29",
+        "https://www.manualslib.com/manual/2199955/Wansview-Q5.html?page=15",
+        "https://camlytics.com/camera/wansview/2"
+      ]
+    },
+    {
+      "id": "xiongmai",
+      "nome": "XMEye / iCSee (Xiongmai)",
+      "sottotitolo": "Telecamere generiche e lampadine con telecamera (app XMEye o iCSee)",
+      "popolare": false,
+      "compatibile": true,
+      "motivo": "",
+      "alias": [
+        "xmeye",
+        "icsee",
+        "xiongmai",
+        "lampadina"
+      ],
+      "produttori_onvif": [
+        "xiongmai",
+        "xm"
+      ],
+      "passi": [
+        "RTSP attivo di serie",
+        "Cambia subito la password admin (di fabbrica vuota) dall'app XMEye/iCSee o dal programma CMS/interfaccia web",
+        "Porta RTSP in Impostazioni di sistema > Rete (di serie 554)"
+      ],
+      "note": "Hardware rivenduto con moltissimi marchi. Cambia la password admin (di fabbrica è vuota) e tieni queste telecamere in una rete separata se puoi.",
+      "ptz_onvif": "alcuni",
+      "porta_onvif": 8899,
+      "modelli": [
+        {
+          "id": "xiongmai.stream1",
+          "nome": "Firmware recenti e lampadine",
+          "sottotitolo": "",
+          "principale": "/stream1",
+          "leggero": "/stream2",
+          "password": "obbligatoria",
+          "porta": 554,
+          "utente": "admin"
+        },
+        {
+          "id": "xiongmai.onvif1",
+          "nome": "Altri firmware",
+          "sottotitolo": "",
+          "principale": "/onvif1",
+          "leggero": "/onvif2",
+          "password": "obbligatoria",
+          "porta": 554,
+          "utente": "admin"
+        }
+      ],
+      "fonti": [
+        "https://camlytics.com/camera/xiongmai_dvr",
+        "https://sec-consult.com/en/blog/advisories/vulnerabilities-xiongmai-ip-cameras-nvrs-dvrs-cve-2018-17915-cve-2018-17917-cve-2018-17919",
+        "https://nvd.nist.gov/vuln/detail/CVE-2025-65857"
+      ]
+    },
+    {
+      "id": "escam",
+      "nome": "Escam",
+      "sottotitolo": "Telecamere Escam",
+      "popolare": false,
+      "compatibile": true,
+      "motivo": "",
+      "alias": [],
+      "produttori_onvif": [
+        "escam"
+      ],
+      "passi": [
+        "RTSP attivo di serie",
+        "Imposta la password admin dall'app del produttore o dall'interfaccia web",
+        "Trova il percorso con la ricerca ONVIF se quelli comuni non vanno"
+      ],
+      "note": "Marchio che rivende hardware OEM (spesso Xiongmai): il percorso dipende dal firmware.",
+      "ptz_onvif": "alcuni",
+      "porta_onvif": 80,
+      "modelli": [
+        {
+          "id": "escam.onvif1",
+          "nome": "Telecamera Escam",
+          "sottotitolo": "",
+          "principale": "/onvif1",
+          "password": "obbligatoria",
+          "porta": 554,
+          "utente": "admin"
+        },
+        {
+          "id": "escam.11",
+          "nome": "QD900 e simili",
+          "sottotitolo": "",
+          "principale": "/11",
+          "leggero": "/12",
+          "password": "obbligatoria",
+          "porta": 554,
+          "utente": "admin"
+        }
+      ],
+      "fonti": [
+        "https://www.ispyconnect.com/camera/escam",
+        "https://camlytics.com/camera/escam/3"
+      ]
+    },
+    {
+      "id": "ctronics",
+      "nome": "Ctronics",
+      "sottotitolo": "Telecamere Ctronics",
+      "popolare": false,
+      "compatibile": true,
+      "motivo": "",
+      "alias": [],
+      "produttori_onvif": [
+        "ctronics"
+      ],
+      "passi": [
+        "RTSP attivo di serie (secondo le fonti della comunita')",
+        "Imposta la password admin dall'app del produttore o dall'interfaccia web",
+        "Verifica porta e percorso con la ricerca ONVIF"
+      ],
+      "note": "Percorso /11 confermato dalla comunita' per il modello 1024.",
+      "ptz_onvif": "alcuni",
+      "porta_onvif": 80,
+      "modelli": [
+        {
+          "id": "ctronics.ip",
+          "nome": "Telecamera Ctronics",
+          "sottotitolo": "",
+          "principale": "/11",
+          "password": "obbligatoria",
+          "porta": 554,
+          "utente": "admin"
+        }
+      ],
+      "fonti": [
+        "https://www.ispyconnect.com/camera/ctronics"
+      ]
+    },
+    {
+      "id": "hiseeu",
+      "nome": "Hiseeu",
+      "sottotitolo": "Telecamere Hiseeu",
+      "popolare": false,
+      "compatibile": true,
+      "motivo": "",
+      "alias": [],
+      "produttori_onvif": [
+        "hiseeu"
+      ],
+      "passi": [
+        "RTSP attivo di serie (telecamere e kit NVR)",
+        "Imposta la password admin dall'app del produttore o dal registratore",
+        "Usa la ricerca ONVIF per il percorso esatto"
+      ],
+      "note": "Marchio con hardware OEM di diverse famiglie: meglio la ricerca ONVIF che un percorso fisso.",
+      "ptz_onvif": "alcuni",
+      "porta_onvif": 80,
+      "modelli": [
+        {
+          "id": "hiseeu.indirizzo",
+          "nome": "Telecamera Hiseeu",
+          "sottotitolo": "Indirizzo dalla ricerca ONVIF o dal manuale",
+          "principale": "",
+          "esempio": "rtsp://admin:password@IP:554/…",
+          "password": "obbligatoria",
+          "porta": 554,
+          "utente": "admin"
+        }
+      ],
+      "fonti": [
+        "https://www.ispyconnect.com/camera/hiseeu"
+      ]
+    },
+    {
+      "id": "jooan",
+      "nome": "Jooan",
+      "sottotitolo": "Telecamere Jooan (app Cam720)",
+      "popolare": false,
+      "compatibile": true,
+      "motivo": "",
+      "alias": [
+        "cam720"
+      ],
+      "produttori_onvif": [
+        "jooan"
+      ],
+      "passi": [
+        "RTSP attivo di serie su molti modelli",
+        "App Cam720 (o app Jooan) > telecamera > Informazioni dispositivo > Sicurezza: cambia o annota la password",
+        "Usa la ricerca ONVIF o il percorso con utente e password dentro"
+      ],
+      "note": "Firmware simile a Xiongmai (percorso con utente/password nel percorso).",
+      "ptz_onvif": "alcuni",
+      "porta_onvif": 80,
+      "modelli": [
+        {
+          "id": "jooan.indirizzo",
+          "nome": "Telecamera Jooan",
+          "sottotitolo": "Utente e password vanno dentro l'indirizzo",
+          "principale": "",
+          "esempio": "rtsp://IP:554/user=admin_password=PASSWORD_channel=1_stream=0.sdp",
+          "password": "nessuna",
+          "porta": 554,
+          "utente": "admin"
+        }
+      ],
+      "fonti": [
+        "https://www.ispyconnect.com/camera/jooan",
+        "https://community.home-assistant.io/t/connecting-lenovo-ipcam-to-home-assistant/425506",
+        "https://community.home-assistant.io/t/jooan-ip-ptz-camera-integration/789234"
+      ]
+    },
+    {
+      "id": "xiaomi",
+      "nome": "Xiaomi / Mi Home",
+      "sottotitolo": "",
+      "popolare": false,
+      "compatibile": false,
+      "motivo": "le telecamere Xiaomi non danno il video in rete locale (né RTSP né ONVIF).",
+      "alias": [
+        "mi home",
+        "mijia"
+      ],
+      "produttori_onvif": [],
+      "passi": [
+        "Nessun modo ufficiale: le telecamere Xiaomi (Mi Home / Xiaomi Home) non offrono RTSP né ONVIF",
+        "RTSP solo con firmware non ufficiali della comunità (sconsigliati, possono rompere l'app e la garanzia)"
+      ],
+      "note": "Xiaomi conferma che la Smart Camera C300 non supporta ONVIF né RTSP; la funzione «NAS» di C200/C300 copia solo le registrazioni della scheda SD.",
+      "ptz_onvif": "no",
+      "porta_onvif": 80,
+      "modelli": [],
+      "fonti": [
+        "https://www.mi.com/uk/support/faq/details/KA-515565/",
+        "https://www.smartrtsp.com/cameras/xiaomi"
+      ]
+    },
+    {
+      "id": "yi",
+      "nome": "YI / Kami",
+      "sottotitolo": "",
+      "popolare": false,
+      "compatibile": false,
+      "motivo": "Manda il video solo al cloud del produttore: non c'è un flusso in rete locale (RTSP) da leggere.",
+      "alias": [
+        "kami"
+      ],
+      "produttori_onvif": [],
+      "passi": [
+        "Nessun modo ufficiale: le telecamere YI / Kami funzionano solo con l'app e il cloud del produttore",
+        "RTSP solo con firmware non ufficiali (yi-hack), che possono disattivare l'app YI"
+      ],
+      "note": "Da non proporre come compatibili; al massimo avvisare che servono firmware modificati.",
+      "ptz_onvif": "no",
+      "porta_onvif": 80,
+      "modelli": [],
+      "fonti": [
+        "https://www.home-assistant.io/integrations/yi",
+        "https://scos.co.uk/troubleshooting/yi/yi-third-party-app-issues"
+      ]
+    },
+    {
+      "id": "netatmo",
+      "nome": "Netatmo",
+      "sottotitolo": "",
+      "popolare": false,
+      "compatibile": false,
+      "motivo": "Manda il video solo al cloud del produttore: non c'è un flusso in rete locale (RTSP) da leggere.",
+      "alias": [],
+      "produttori_onvif": [],
+      "passi": [],
+      "note": "Niente RTSP ne' ONVIF. Welcome, Presence e successive danno solo un flusso HLS (index.m3u8) con indirizzo ottenuto dall'API cloud Netatmo (vpn_url che scade dopo 3 ore); serve l'account e il cloud anche per il percorso locale. Non compatibili con un'app solo in rete locale.",
+      "ptz_onvif": "no",
+      "porta_onvif": 80,
+      "modelli": [],
+      "fonti": [
+        "https://dev.netatmo.com/resources/technical/reference/security",
+        "https://community.home-assistant.io/t/netatmo-live-stream-presence-welcome/44067"
+      ]
+    },
+    {
+      "id": "arlo",
+      "nome": "Arlo",
+      "sottotitolo": "",
+      "popolare": false,
+      "compatibile": false,
+      "motivo": "Manda il video solo al cloud del produttore: non c'è un flusso in rete locale (RTSP) da leggere.",
+      "alias": [],
+      "produttori_onvif": [],
+      "passi": [],
+      "note": "Flusso proprietario e cifrato verso il cloud Arlo (con base/SmartHub); nessun RTSP o ONVIF per software di terzi. Integrazioni solo con Google Home, HomeKit, Alexa. Non compatibili.",
+      "ptz_onvif": "no",
+      "porta_onvif": 80,
+      "modelli": [],
+      "fonti": [
+        "https://community.arlo.com/t5/Arlo-Ultra-2/RTSP-or-direct-http-stream-support-when/td-p/2429432",
+        "https://community.arlo.com/t5/Partner-Integrations/RTSP-Streams-access-thru-3rd-Party-App-VLC-Media-Player/m-p/2465060"
+      ]
+    },
+    {
+      "id": "ring",
+      "nome": "Ring",
+      "sottotitolo": "",
+      "popolare": false,
+      "compatibile": false,
+      "motivo": "Manda il video solo al cloud del produttore: non c'è un flusso in rete locale (RTSP) da leggere.",
+      "alias": [],
+      "produttori_onvif": [],
+      "passi": [],
+      "note": "Solo cloud Ring (Amazon): nessun RTSP locale ne' ONVIF sulle telecamere e i campanelli Ring. Ring Edge/Alarm Pro fa il contrario (porta telecamere ONVIF di altre marche nell'app Ring, solo USA). Non compatibili.",
+      "ptz_onvif": "no",
+      "porta_onvif": 80,
+      "modelli": [],
+      "fonti": [
+        "https://community.ring.com/t/rtsp-protocol-for-ring-devices/992",
+        "https://ring.com/support/articles/snp6q/Using-Your-ONVIF-Compatible-Camera-with-Ring-Edge"
+      ]
+    },
+    {
+      "id": "nest",
+      "nome": "Google Nest",
+      "sottotitolo": "",
+      "popolare": false,
+      "compatibile": false,
+      "motivo": "Manda il video solo al cloud del produttore: non c'è un flusso in rete locale (RTSP) da leggere.",
+      "alias": [
+        "google",
+        "nest"
+      ],
+      "produttori_onvif": [],
+      "passi": [],
+      "note": "Nessun RTSP locale. L'API cloud Smart Device Access (registrazione sviluppatore) da' un indirizzo RTSP sui server Google valido 5 minuti da rinnovare, solo per alcune telecamere cablate; quelle a batteria solo WebRTC. Passa dal cloud: non compatibile con un'app solo LAN.",
+      "ptz_onvif": "no",
+      "porta_onvif": 80,
+      "modelli": [],
+      "fonti": [
+        "https://developers.google.com/nest/device-access/traits/device/camera-live-stream",
+        "https://developers.google.com/nest/device-access/api/camera"
+      ]
+    },
+    {
+      "id": "blink",
+      "nome": "Blink",
+      "sottotitolo": "",
+      "popolare": false,
+      "compatibile": false,
+      "motivo": "Manda il video solo al cloud del produttore: non c'è un flusso in rete locale (RTSP) da leggere.",
+      "alias": [],
+      "produttori_onvif": [],
+      "passi": [],
+      "note": "Telecamere (Amazon) solo cloud, a batteria che si svegliano sul movimento; nessun RTSP ne' ONVIF. I ponti RTSP della comunita' passano dal cloud. Non compatibili.",
+      "ptz_onvif": "no",
+      "porta_onvif": 80,
+      "modelli": [],
+      "fonti": [
+        "https://www.smartrtsp.com/cameras/blink",
+        "https://community.home-assistant.io/t/blink-camera-rtsp-bridge-for-frigate-etc/812616"
+      ]
+    },
+    {
+      "id": "simplisafe",
+      "nome": "SimpliSafe",
+      "sottotitolo": "",
+      "popolare": false,
+      "compatibile": false,
+      "motivo": "Manda il video solo al cloud del produttore: non c'è un flusso in rete locale (RTSP) da leggere.",
+      "alias": [],
+      "produttori_onvif": [],
+      "passi": [],
+      "note": "Telecamere pensate solo per il sistema SimpliSafe e il suo cloud; RTSP e' una richiesta aperta degli utenti sul sito di supporto, non una funzione. Non compatibili.",
+      "ptz_onvif": "no",
+      "porta_onvif": 80,
+      "modelli": [],
+      "fonti": [
+        "https://support.simplisafe.com/conversations/product-requests-and-suggestions/expose-cameras-to-real-time-streaming-protocol-rtsp/624763b3385d98640adcb954"
+      ]
+    }
+  ]
+}

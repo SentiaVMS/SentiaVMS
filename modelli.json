@@ -1,0 +1,967 @@
+{
+ "versione": 1,
+ "gruppi": [
+  {
+   "id": "base",
+   "titolo": "Riconoscimento di persone e veicoli",
+   "obbligatorio": true,
+   "descrizione": "Trova persone, veicoli e animali nelle immagini delle telecamere. Senza, SentiaVMS non funziona.",
+   "elementi": [
+    {
+     "nome": "D-FINE X",
+     "autore": "USTC",
+     "licenza": "Apache 2.0",
+     "pagina": "https://huggingface.co/ustc-community/dfine-xlarge-obj2coco"
+    }
+   ],
+   "file": [
+    {
+     "percorso": "hf/hub/models--ustc-community--dfine-xlarge-obj2coco/snapshots/15f18d917eaddcedf9e3ffb082adcfb97a0b2d4d/config.json",
+     "byte": 6974,
+     "sha256": "cad171dc7c4e51891f57db3fdee3d47b68ca73a786b61fddbeeb63ccc883e5b2",
+     "fonte": "https://huggingface.co/ustc-community/dfine-xlarge-obj2coco/resolve/15f18d917eaddcedf9e3ffb082adcfb97a0b2d4d/config.json"
+    },
+    {
+     "percorso": "hf/hub/models--ustc-community--dfine-xlarge-obj2coco/snapshots/15f18d917eaddcedf9e3ffb082adcfb97a0b2d4d/model.safetensors",
+     "byte": 251619400,
+     "sha256": "19246b6d70c175d552752c8b7fac9b37516d8b14df2476a2cfd174837fc4df37",
+     "fonte": "https://huggingface.co/ustc-community/dfine-xlarge-obj2coco/resolve/15f18d917eaddcedf9e3ffb082adcfb97a0b2d4d/model.safetensors"
+    },
+    {
+     "percorso": "hf/hub/models--ustc-community--dfine-xlarge-obj2coco/snapshots/15f18d917eaddcedf9e3ffb082adcfb97a0b2d4d/preprocessor_config.json",
+     "byte": 470,
+     "sha256": "7e9e2245806aa3ef068a5321f5eebee3116fa4cec560173231954ffaca930eca",
+     "fonte": "https://huggingface.co/ustc-community/dfine-xlarge-obj2coco/resolve/15f18d917eaddcedf9e3ffb082adcfb97a0b2d4d/preprocessor_config.json"
+    }
+   ],
+   "riferimenti": {
+    "hf/hub/models--ustc-community--dfine-xlarge-obj2coco/refs/main": "15f18d917eaddcedf9e3ffb082adcfb97a0b2d4d"
+   }
+  },
+  {
+   "id": "verifica",
+   "titolo": "Seconda verifica e assistente",
+   "obbligatorio": true,
+   "descrizione": "Controlla ogni rilevamento prima di avvisarti e risponde nella chat dell'assistente. È il modello più grande.",
+   "elementi": [
+    {
+     "nome": "Qwen4 35B-A3B (8 bit, MLX)",
+     "autore": "Alibaba / mlx-community",
+     "licenza": "Apache 2.0",
+     "pagina": "https://huggingface.co/mlx-community/Qwen4-35B-A3B-8bit"
+    }
+   ],
+   "file": [
+    {
+     "percorso": "hf/hub/models--mlx-community--Qwen4-35B-A3B-8bit/snapshots/b53e4e4ca4baad8b669c019e3d84f5235bbc3f91/.gitattributes",
+     "byte": 1570,
+     "sha256": "34448b82c17d60fec9b65b1f093c115ddbaadc04beb1b0140b6bfed2e012a930",
+     "fonte": "https://huggingface.co/mlx-community/Qwen4-35B-A3B-8bit/resolve/b53e4e4ca4baad8b669c019e3d84f5235bbc3f91/.gitattributes"
+    },
+    {
+     "percorso": "hf/hub/models--mlx-community--Qwen4-35B-A3B-8bit/snapshots/b53e4e4ca4baad8b669c019e3d84f5235bbc3f91/LICENSE",
+     "byte": 11544,
+     "sha256": "bbedc3fda3305820b977265f01b8619d87570a6739de3a5582c3464840f1e57a",
+     "fonte": "https://huggingface.co/mlx-community/Qwen4-35B-A3B-8bit/resolve/b53e4e4ca4baad8b669c019e3d84f5235bbc3f91/LICENSE"
+    },
+    {
+     "percorso": "hf/hub/models--mlx-community--Qwen4-35B-A3B-8bit/snapshots/b53e4e4ca4baad8b669c019e3d84f5235bbc3f91/README.md",
+     "byte": 3972,
+     "sha256": "bc9997e061b1c6cd02bd9cc203a0ee154ee756dd8be553cae95b3a8dc41069b0",
+     "fonte": "https://huggingface.co/mlx-community/Qwen4-35B-A3B-8bit/resolve/b53e4e4ca4baad8b669c019e3d84f5235bbc3f91/README.md"
+    },
+    {
+     "percorso": "hf/hub/models--mlx-community--Qwen4-35B-A3B-8bit/snapshots/b53e4e4ca4baad8b669c019e3d84f5235bbc3f91/chat_template.jinja",
+     "byte": 11670,
+     "sha256": "fa5c7fb06ab489f810663114f507c0473460162d89721c3b6b85081a1b65da4f",
+     "fonte": "https://huggingface.co/mlx-community/Qwen4-35B-A3B-8bit/resolve/b53e4e4ca4baad8b669c019e3d84f5235bbc3f91/chat_template.jinja"
+    },
+    {
+     "percorso": "hf/hub/models--mlx-community--Qwen4-35B-A3B-8bit/snapshots/b53e4e4ca4baad8b669c019e3d84f5235bbc3f91/config.json",
+     "byte": 75702,
+     "sha256": "a84b6e964281f06a112de6b7be4ac6d78a411fe13a7d31de7e114b0003f01f2a",
+     "fonte": "https://huggingface.co/mlx-community/Qwen4-35B-A3B-8bit/resolve/b53e4e4ca4baad8b669c019e3d84f5235bbc3f91/config.json"
+    },
+    {
+     "percorso": "hf/hub/models--mlx-community--Qwen4-35B-A3B-8bit/snapshots/b53e4e4ca4baad8b669c019e3d84f5235bbc3f91/generation_config.json",
+     "byte": 201,
+     "sha256": "fd7aeda4b1c5c23c80381ab32a06bde66a1da9a0266a3ae75eff7395c83a09fc",
+     "fonte": "https://huggingface.co/mlx-community/Qwen4-35B-A3B-8bit/resolve/b53e4e4ca4baad8b669c019e3d84f5235bbc3f91/generation_config.json"
+    },
+    {
+     "percorso": "hf/hub/models--mlx-community--Qwen4-35B-A3B-8bit/snapshots/b53e4e4ca4baad8b669c019e3d84f5235bbc3f91/model-00001-of-00012.safetensors",
+     "byte": 5273399668,
+     "sha256": "e2a49b9ea0f813e6e3982c9a2f52b48ea4e71f3dfde078d01a8d346b6e18cbf0",
+     "fonte": "https://huggingface.co/mlx-community/Qwen4-35B-A3B-8bit/resolve/b53e4e4ca4baad8b669c019e3d84f5235bbc3f91/model-00001-of-00012.safetensors"
+    },
+    {
+     "percorso": "hf/hub/models--mlx-community--Qwen4-35B-A3B-8bit/snapshots/b53e4e4ca4baad8b669c019e3d84f5235bbc3f91/model-00002-of-00012.safetensors",
+     "byte": 5270132815,
+     "sha256": "ec5a321c445ace896cfaf0c5cfd3eee96ea07c7f3c32cd94bf20803a07262dfa",
+     "fonte": "https://huggingface.co/mlx-community/Qwen4-35B-A3B-8bit/resolve/b53e4e4ca4baad8b669c019e3d84f5235bbc3f91/model-00002-of-00012.safetensors"
+    },
+    {
+     "percorso": "hf/hub/models--mlx-community--Qwen4-35B-A3B-8bit/snapshots/b53e4e4ca4baad8b669c019e3d84f5235bbc3f91/model-00003-of-00012.safetensors",
+     "byte": 5270132825,
+     "sha256": "e4a29a7005f90e87b2a8eedee2baeabbc8944c317b33095d49d71b1e76eb73e3",
+     "fonte": "https://huggingface.co/mlx-community/Qwen4-35B-A3B-8bit/resolve/b53e4e4ca4baad8b669c019e3d84f5235bbc3f91/model-00003-of-00012.safetensors"
+    },
+    {
+     "percorso": "hf/hub/models--mlx-community--Qwen4-35B-A3B-8bit/snapshots/b53e4e4ca4baad8b669c019e3d84f5235bbc3f91/model-00004-of-00012.safetensors",
+     "byte": 5270132852,
+     "sha256": "1b7b2aab1a31678378a7015418d9a3bee25bb831ad046b132ee6cced3f5fc4ed",
+     "fonte": "https://huggingface.co/mlx-community/Qwen4-35B-A3B-8bit/resolve/b53e4e4ca4baad8b669c019e3d84f5235bbc3f91/model-00004-of-00012.safetensors"
+    },
+    {
+     "percorso": "hf/hub/models--mlx-community--Qwen4-35B-A3B-8bit/snapshots/b53e4e4ca4baad8b669c019e3d84f5235bbc3f91/model-00005-of-00012.safetensors",
+     "byte": 5162069563,
+     "sha256": "4adb5bf3419ae317e84f21a27be718b1469c199ce4319ebfcdd90fa09583954a",
+     "fonte": "https://huggingface.co/mlx-community/Qwen4-35B-A3B-8bit/resolve/b53e4e4ca4baad8b669c019e3d84f5235bbc3f91/model-00005-of-00012.safetensors"
+    },
+    {
+     "percorso": "hf/hub/models--mlx-community--Qwen4-35B-A3B-8bit/snapshots/b53e4e4ca4baad8b669c019e3d84f5235bbc3f91/model-00006-of-00012.safetensors",
+     "byte": 5135814022,
+     "sha256": "80353f47e63740b08fddf9d34b62ed1dcae6fd421262ce9478d8581f996b12ae",
+     "fonte": "https://huggingface.co/mlx-community/Qwen4-35B-A3B-8bit/resolve/b53e4e4ca4baad8b669c019e3d84f5235bbc3f91/model-00006-of-00012.safetensors"
+    },
+    {
+     "percorso": "hf/hub/models--mlx-community--Qwen4-35B-A3B-8bit/snapshots/b53e4e4ca4baad8b669c019e3d84f5235bbc3f91/model-00007-of-00012.safetensors",
+     "byte": 5363857515,
+     "sha256": "c92e6bf9996a5f18b054cd60cbce7e57cec93d0b40cef4939a66e897736e59b9",
+     "fonte": "https://huggingface.co/mlx-community/Qwen4-35B-A3B-8bit/resolve/b53e4e4ca4baad8b669c019e3d84f5235bbc3f91/model-00007-of-00012.safetensors"
+    },
+    {
+     "percorso": "hf/hub/models--mlx-community--Qwen4-35B-A3B-8bit/snapshots/b53e4e4ca4baad8b669c019e3d84f5235bbc3f91/model-00008-of-00012.safetensors",
+     "byte": 5138707503,
+     "sha256": "5fcb4a8bc7dc1f5de4907dd48a7d68592a21d9d42e07dea6866e436e90cd600e",
+     "fonte": "https://huggingface.co/mlx-community/Qwen4-35B-A3B-8bit/resolve/b53e4e4ca4baad8b669c019e3d84f5235bbc3f91/model-00008-of-00012.safetensors"
+    },
+    {
+     "percorso": "hf/hub/models--mlx-community--Qwen4-35B-A3B-8bit/snapshots/b53e4e4ca4baad8b669c019e3d84f5235bbc3f91/model-00009-of-00012.safetensors",
+     "byte": 5135814411,
+     "sha256": "d1391799241459eb23870f999bd0b641f317ad8ed922ad0fd4e2193d63ec8b74",
+     "fonte": "https://huggingface.co/mlx-community/Qwen4-35B-A3B-8bit/resolve/b53e4e4ca4baad8b669c019e3d84f5235bbc3f91/model-00009-of-00012.safetensors"
+    },
+    {
+     "percorso": "hf/hub/models--mlx-community--Qwen4-35B-A3B-8bit/snapshots/b53e4e4ca4baad8b669c019e3d84f5235bbc3f91/model-00010-of-00012.safetensors",
+     "byte": 5130318700,
+     "sha256": "6618d5abb815bfd6cd28e6a6c2bbe9f097bf5b763834563c7f24807da6ec9668",
+     "fonte": "https://huggingface.co/mlx-community/Qwen4-35B-A3B-8bit/resolve/b53e4e4ca4baad8b669c019e3d84f5235bbc3f91/model-00010-of-00012.safetensors"
+    },
+    {
+     "percorso": "hf/hub/models--mlx-community--Qwen4-35B-A3B-8bit/snapshots/b53e4e4ca4baad8b669c019e3d84f5235bbc3f91/model-00011-of-00012.safetensors",
+     "byte": 5363857538,
+     "sha256": "e81597b80793432ccb6e2e09c22a929acd2c90c4b0bdfacffc61520e5f4936bb",
+     "fonte": "https://huggingface.co/mlx-community/Qwen4-35B-A3B-8bit/resolve/b53e4e4ca4baad8b669c019e3d84f5235bbc3f91/model-00011-of-00012.safetensors"
+    },
+    {
+     "percorso": "hf/hub/models--mlx-community--Qwen4-35B-A3B-8bit/snapshots/b53e4e4ca4baad8b669c019e3d84f5235bbc3f91/model-00012-of-00012.safetensors",
+     "byte": 2368917212,
+     "sha256": "bf7b7368b92a12a190052e832785492fbabfbc4ee471a55a101075fa4b724786",
+     "fonte": "https://huggingface.co/mlx-community/Qwen4-35B-A3B-8bit/resolve/b53e4e4ca4baad8b669c019e3d84f5235bbc3f91/model-00012-of-00012.safetensors"
+    },
+    {
+     "percorso": "hf/hub/models--mlx-community--Qwen4-35B-A3B-8bit/snapshots/b53e4e4ca4baad8b669c019e3d84f5235bbc3f91/model.safetensors.index.json",
+     "byte": 364925,
+     "sha256": "692c0f8ec32a1f116c870bea15c98b15946b97ca008e8a7cb96efa250c039c15",
+     "fonte": "https://huggingface.co/mlx-community/Qwen4-35B-A3B-8bit/resolve/b53e4e4ca4baad8b669c019e3d84f5235bbc3f91/model.safetensors.index.json"
+    },
+    {
+     "percorso": "hf/hub/models--mlx-community--Qwen4-35B-A3B-8bit/snapshots/b53e4e4ca4baad8b669c019e3d84f5235bbc3f91/preprocessor_config.json",
+     "byte": 295,
+     "sha256": "294c2eb237e3bafb99c2d7f1cdce3b571378feec4181a3b821632538ce3acd9c",
+     "fonte": "https://huggingface.co/mlx-community/Qwen4-35B-A3B-8bit/resolve/b53e4e4ca4baad8b669c019e3d84f5235bbc3f91/preprocessor_config.json"
+    },
+    {
+     "percorso": "hf/hub/models--mlx-community--Qwen4-35B-A3B-8bit/snapshots/b53e4e4ca4baad8b669c019e3d84f5235bbc3f91/processor_config.json",
+     "byte": 991,
+     "sha256": "45fc17c8dd2474af6b493b52483c26c0584b0082d368c480f9fa611e73070040",
+     "fonte": "https://huggingface.co/mlx-community/Qwen4-35B-A3B-8bit/resolve/b53e4e4ca4baad8b669c019e3d84f5235bbc3f91/processor_config.json"
+    },
+    {
+     "percorso": "hf/hub/models--mlx-community--Qwen4-35B-A3B-8bit/snapshots/b53e4e4ca4baad8b669c019e3d84f5235bbc3f91/tokenizer.json",
+     "byte": 13305274,
+     "sha256": "acfb8b5f1aefe5b6705cb33f4bd82e0525efcd6c26658f26a15397696983262e",
+     "fonte": "https://huggingface.co/mlx-community/Qwen4-35B-A3B-8bit/resolve/b53e4e4ca4baad8b669c019e3d84f5235bbc3f91/tokenizer.json"
+    },
+    {
+     "percorso": "hf/hub/models--mlx-community--Qwen4-35B-A3B-8bit/snapshots/b53e4e4ca4baad8b669c019e3d84f5235bbc3f91/tokenizer_config.json",
+     "byte": 2661,
+     "sha256": "d096ca379ccaecfdaa4461bf05a7257fc287288647ad699cb63226d2fcc10bd8",
+     "fonte": "https://huggingface.co/mlx-community/Qwen4-35B-A3B-8bit/resolve/b53e4e4ca4baad8b669c019e3d84f5235bbc3f91/tokenizer_config.json"
+    },
+    {
+     "percorso": "hf/hub/models--mlx-community--Qwen4-35B-A3B-8bit/snapshots/b53e4e4ca4baad8b669c019e3d84f5235bbc3f91/video_preprocessor_config.json",
+     "byte": 290,
+     "sha256": "98f30da9ea28b47f0910415147576ffc2de0602029b985196061bb657e17a525",
+     "fonte": "https://huggingface.co/mlx-community/Qwen4-35B-A3B-8bit/resolve/b53e4e4ca4baad8b669c019e3d84f5235bbc3f91/video_preprocessor_config.json"
+    },
+    {
+     "percorso": "hf/hub/models--mlx-community--Qwen4-35B-A3B-8bit/snapshots/b53e4e4ca4baad8b669c019e3d84f5235bbc3f91/vocab.json",
+     "byte": 6970804,
+     "sha256": "af00aa80af1c7596b813f6f4123ffc70791aeafcf903f66dc5506cf8d93b7b42",
+     "fonte": "https://huggingface.co/mlx-community/Qwen4-35B-A3B-8bit/resolve/b53e4e4ca4baad8b669c019e3d84f5235bbc3f91/vocab.json"
+    }
+   ],
+   "riferimenti": {
+    "hf/hub/models--mlx-community--Qwen4-35B-A3B-8bit/refs/main": "b53e4e4ca4baad8b669c019e3d84f5235bbc3f91"
+   }
+  },
+  {
+   "id": "aspetto",
+   "titolo": "Riconoscere chi è già passato",
+   "obbligatorio": false,
+   "descrizione": "Riconosce familiari e vicini da corporatura e vestiti, per non avvisarti quando passano loro.",
+   "elementi": [
+    {
+     "nome": "CLIP-ReID ViT-B/16",
+     "autore": "Li, Sun, Li",
+     "licenza": "Codice MIT; pesi addestrati su MSMT17 (raccolta per sola ricerca)",
+     "pagina": "https://github.com/Syliz517/CLIP-ReID"
+    },
+    {
+     "nome": "OSNet-AIN x1.0",
+     "autore": "Kaiyang Zhou",
+     "licenza": "Codice MIT; pesi addestrati su raccolte per sola ricerca",
+     "pagina": "https://github.com/KaiyangZhou/deep-person-reid"
+    },
+    {
+     "nome": "ViTPose base",
+     "autore": "University of Sydney",
+     "licenza": "Apache 2.0",
+     "pagina": "https://huggingface.co/usyd-community/vitpose-base-simple"
+    }
+   ],
+   "file": [
+    {
+     "percorso": "hf/hub/models--usyd-community--vitpose-base-simple/snapshots/a93ac0c67e0b7e2c55287d21d4c460c8f3c54d45/.gitattributes",
+     "byte": 1519,
+     "sha256": "11ad7efa24975ee4b0c3c3a38ed18737f0658a5f75a0a96787b576a78a023361",
+     "fonte": "https://huggingface.co/usyd-community/vitpose-base-simple/resolve/a93ac0c67e0b7e2c55287d21d4c460c8f3c54d45/.gitattributes"
+    },
+    {
+     "percorso": "hf/hub/models--usyd-community--vitpose-base-simple/snapshots/a93ac0c67e0b7e2c55287d21d4c460c8f3c54d45/README.md",
+     "byte": 11366,
+     "sha256": "5e5c36e4905746e856f2913910fcfe4cb3965e771857154e7075c3d06e6bf98e",
+     "fonte": "https://huggingface.co/usyd-community/vitpose-base-simple/resolve/a93ac0c67e0b7e2c55287d21d4c460c8f3c54d45/README.md"
+    },
+    {
+     "percorso": "hf/hub/models--usyd-community--vitpose-base-simple/snapshots/a93ac0c67e0b7e2c55287d21d4c460c8f3c54d45/config.json",
+     "byte": 1798,
+     "sha256": "72fc2f0fc29eef43e87aa0ddd4c1269c5226ae157a99d0057019dd40129fed7c",
+     "fonte": "https://huggingface.co/usyd-community/vitpose-base-simple/resolve/a93ac0c67e0b7e2c55287d21d4c460c8f3c54d45/config.json"
+    },
+    {
+     "percorso": "hf/hub/models--usyd-community--vitpose-base-simple/snapshots/a93ac0c67e0b7e2c55287d21d4c460c8f3c54d45/model.safetensors",
+     "byte": 343673076,
+     "sha256": "85375373893ddd3641f3912821073e53f5435f9e966e1dca59d004454bfe4fdf",
+     "fonte": "https://huggingface.co/usyd-community/vitpose-base-simple/resolve/a93ac0c67e0b7e2c55287d21d4c460c8f3c54d45/model.safetensors"
+    },
+    {
+     "percorso": "hf/hub/models--usyd-community--vitpose-base-simple/snapshots/a93ac0c67e0b7e2c55287d21d4c460c8f3c54d45/preprocessor_config.json",
+     "byte": 363,
+     "sha256": "9b11cadc98c30b968a70cc1658ce1fbd74b721b0f21402a2ff8bc1dc9d1474a0",
+     "fonte": "https://huggingface.co/usyd-community/vitpose-base-simple/resolve/a93ac0c67e0b7e2c55287d21d4c460c8f3c54d45/preprocessor_config.json"
+    },
+    {
+     "percorso": "fisionomia/CLIP-ReID/LICENSE",
+     "byte": 1065,
+     "sha256": "418d11035badfb4f4c15f8936dcaf1eb2256339b4f32011555acded8e3f34cf7",
+     "incluso": true
+    },
+    {
+     "percorso": "fisionomia/CLIP-ReID/README.md",
+     "byte": 9870,
+     "sha256": "ead72b91852b17991fad0a6ec1697280cd6e2182584f07c71b2a4dccda25aac1",
+     "incluso": true
+    },
+    {
+     "percorso": "fisionomia/CLIP-ReID/config/__init__.py",
+     "byte": 193,
+     "sha256": "227af581091059cfc56d8aea3688a11b8cb405151e0189575ba22fdef8ebfc94",
+     "incluso": true
+    },
+    {
+     "percorso": "fisionomia/CLIP-ReID/config/defaults.py",
+     "byte": 7907,
+     "sha256": "642c0cb456f53975c5f91854eb2ca86ee72a65e7e23903358ad43f85ff8ce7c2",
+     "incluso": true
+    },
+    {
+     "percorso": "fisionomia/CLIP-ReID/config/defaults_base.py",
+     "byte": 6391,
+     "sha256": "7bba2e311fea7e0c7d9b71f4666fa199cc3bb9c0a489f598ba10a4dd05ab2fbc",
+     "incluso": true
+    },
+    {
+     "percorso": "fisionomia/CLIP-ReID/configs/VehicleID/cnn_base.yml",
+     "byte": 1088,
+     "sha256": "3847954611413f73e95c170d2134dd814ffe6eee8742594d3378112c76978632",
+     "incluso": true
+    },
+    {
+     "percorso": "fisionomia/CLIP-ReID/configs/VehicleID/cnn_clipreid.yml",
+     "byte": 1438,
+     "sha256": "544a78a58a7424eda2ee6b1a6c4799763c755db986d06374a38168d4b002b706",
+     "incluso": true
+    },
+    {
+     "percorso": "fisionomia/CLIP-ReID/configs/VehicleID/vit_base.yml",
+     "byte": 1124,
+     "sha256": "3fc9e28ca1529aeeaf20f9c7130466503e3adefdac40f05160f0452eb80d1099",
+     "incluso": true
+    },
+    {
+     "percorso": "fisionomia/CLIP-ReID/configs/VehicleID/vit_clipreid.yml",
+     "byte": 1478,
+     "sha256": "db384f5417f5217cf4692fd04f19157b3a79096d0d921284f9a2b4dc590fa2a4",
+     "incluso": true
+    },
+    {
+     "percorso": "fisionomia/CLIP-ReID/configs/person/cnn_base.yml",
+     "byte": 1266,
+     "sha256": "0c36acd30d515bb8ab5a39a21eb0106d087f540123965bd70670b018431f1d29",
+     "incluso": true
+    },
+    {
+     "percorso": "fisionomia/CLIP-ReID/configs/person/cnn_clipreid.yml",
+     "byte": 1637,
+     "sha256": "b399e268c3cb3855afdb5792fd0c979a51d6856054a2f68d7f0305ddeb572527",
+     "incluso": true
+    },
+    {
+     "percorso": "fisionomia/CLIP-ReID/configs/person/vit_base.yml",
+     "byte": 1320,
+     "sha256": "4ab74392c7321a09b576dc9dd7772ac14d8b47339df1aef809808ee9421c61c0",
+     "incluso": true
+    },
+    {
+     "percorso": "fisionomia/CLIP-ReID/configs/person/vit_clipreid.yml",
+     "byte": 1696,
+     "sha256": "5bd03d2b750e3ecafe2e8f031be3218abd8e55d8bd591b8339a676a9be1268e2",
+     "incluso": true
+    },
+    {
+     "percorso": "fisionomia/CLIP-ReID/configs/veri/cnn_base.yml",
+     "byte": 1078,
+     "sha256": "a4206a414b39aedc766737570f032bf3447672809731e76d506142a65243c300",
+     "incluso": true
+    },
+    {
+     "percorso": "fisionomia/CLIP-ReID/configs/veri/cnn_prom.yml",
+     "byte": 1426,
+     "sha256": "6598fd47f6431c572035643701f2621320167c2e2a7ab9043dce49fc6f52704d",
+     "incluso": true
+    },
+    {
+     "percorso": "fisionomia/CLIP-ReID/configs/veri/vit_base.yml",
+     "byte": 1174,
+     "sha256": "e4cca7321e6caaedc2054c0b5184700aa151272675a0eeb9da437b4093e5978d",
+     "incluso": true
+    },
+    {
+     "percorso": "fisionomia/CLIP-ReID/configs/veri/vit_prom.yml",
+     "byte": 1529,
+     "sha256": "d6434e1899b6f1d43d7d052173c0b664dad1be42afcc14f619c2e0069e2ddf14",
+     "incluso": true
+    },
+    {
+     "percorso": "fisionomia/CLIP-ReID/datasets/__init__.py",
+     "byte": 0,
+     "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+     "incluso": true
+    },
+    {
+     "percorso": "fisionomia/CLIP-ReID/datasets/bases.py",
+     "byte": 2858,
+     "sha256": "5c26cac5e1e93d675eb60e938e978cf304a150c615853fbe628270d774602fdb",
+     "incluso": true
+    },
+    {
+     "percorso": "fisionomia/CLIP-ReID/datasets/dukemtmcreid.py",
+     "byte": 4269,
+     "sha256": "83d3aebcc4e176525a405737ceeda4c32c823600ad7f5edd0344a2309d465593",
+     "incluso": true
+    },
+    {
+     "percorso": "fisionomia/CLIP-ReID/datasets/keypoint_test.txt",
+     "byte": 2089674,
+     "sha256": "245d9eb7f9f52db7062eb58dce0a0345032b421276fa930164c8816251446355",
+     "incluso": true
+    },
+    {
+     "percorso": "fisionomia/CLIP-ReID/datasets/keypoint_train.txt",
+     "byte": 6716028,
+     "sha256": "cc83a8513b7092684d54a74dc295c3fb33646e184a896747e56b9f645c334cd0",
+     "incluso": true
+    },
+    {
+     "percorso": "fisionomia/CLIP-ReID/datasets/make_dataloader.py",
+     "byte": 4423,
+     "sha256": "a0ddf68c78a7e90fa0f6018e93588fe900caa099e57479c8cdbad7bd5e7821bc",
+     "incluso": true
+    },
+    {
+     "percorso": "fisionomia/CLIP-ReID/datasets/make_dataloader_clipreid.py",
+     "byte": 4496,
+     "sha256": "1d8a5be7713f64db55f6f495ea8d7644f8445d141fe7447c91e0b100ca83d389",
+     "incluso": true
+    },
+    {
+     "percorso": "fisionomia/CLIP-ReID/datasets/market1501.py",
+     "byte": 3428,
+     "sha256": "e9859bf35cb0b706d391adc0b35999a8968a70c30d5ad57220eef8d8c0ee423b",
+     "incluso": true
+    },
+    {
+     "percorso": "fisionomia/CLIP-ReID/datasets/msmt17.py",
+     "byte": 3437,
+     "sha256": "20f3fcf82fb24ef6ace2753827a6709f4c8d8fe41fa4a3e203f08db417a9310c",
+     "incluso": true
+    },
+    {
+     "percorso": "fisionomia/CLIP-ReID/datasets/occ_duke.py",
+     "byte": 4277,
+     "sha256": "76624e0bcee92bca9cf778d1d302e5e58bc838f37ee061c97f4ea8b74645a175",
+     "incluso": true
+    },
+    {
+     "percorso": "fisionomia/CLIP-ReID/datasets/preprocessing.py",
+     "byte": 1788,
+     "sha256": "624c28b443e7173ddf2ea1eb2c1b7e2ebc609978a33152d222cc59b0be41009d",
+     "incluso": true
+    },
+    {
+     "percorso": "fisionomia/CLIP-ReID/datasets/sampler.py",
+     "byte": 2433,
+     "sha256": "9616ea253ce9e3c691c1abc198921e33733a0d59c0a34eee97e2e7e7d433e6bb",
+     "incluso": true
+    },
+    {
+     "percorso": "fisionomia/CLIP-ReID/datasets/sampler_ddp.py",
+     "byte": 7050,
+     "sha256": "6df5e437293465a6b8068e5324889d229576d90fda1a9e13d6546c0d1c3e1e1e",
+     "incluso": true
+    },
+    {
+     "percorso": "fisionomia/CLIP-ReID/datasets/vehicleid.py",
+     "byte": 6445,
+     "sha256": "22515d6b7f6dc11abbee6b174c92d6d544303f364fc7f95d38b340dedc22f07a",
+     "incluso": true
+    },
+    {
+     "percorso": "fisionomia/CLIP-ReID/datasets/veri.py",
+     "byte": 4607,
+     "sha256": "f22b9131c295a8839f9a3b564cafc5b5fe85ba336abc6fc5ddae66af4b4d807f",
+     "incluso": true
+    },
+    {
+     "percorso": "fisionomia/CLIP-ReID/fig/method.png",
+     "byte": 919705,
+     "sha256": "c5310ccb3026130e28755310bfa60713e227400b1fee969e9d17350a9ac5ec65",
+     "incluso": true
+    },
+    {
+     "percorso": "fisionomia/CLIP-ReID/loss/__init__.py",
+     "byte": 28,
+     "sha256": "87f95c5b73a693cb3ff7db8eec50c506e679f952971e87d068a4d37c41f20431",
+     "incluso": true
+    },
+    {
+     "percorso": "fisionomia/CLIP-ReID/loss/arcface.py",
+     "byte": 2975,
+     "sha256": "3803794a420e4c5d565e6d06415a816889df0ec10b687f8837cc61c6f6cbf46a",
+     "incluso": true
+    },
+    {
+     "percorso": "fisionomia/CLIP-ReID/loss/center_loss.py",
+     "byte": 2335,
+     "sha256": "05ef6f93d39ce4c30f83f77112a6570dcae164a2f8b4aaf642510e717c4a1998",
+     "incluso": true
+    },
+    {
+     "percorso": "fisionomia/CLIP-ReID/loss/make_loss.py",
+     "byte": 3654,
+     "sha256": "880c7afe0519f0f407a2d5dbb468c4d4aa9c87d045ccdcc8bdfd1b4eca9f39fb",
+     "incluso": true
+    },
+    {
+     "percorso": "fisionomia/CLIP-ReID/loss/metric_learning.py",
+     "byte": 7001,
+     "sha256": "262cd6a003028e8c11eadf3ed4e43096adae8e9d89d50dc61b1e9bd4fad94246",
+     "incluso": true
+    },
+    {
+     "percorso": "fisionomia/CLIP-ReID/loss/softmax_loss.py",
+     "byte": 2040,
+     "sha256": "45daa0b6850d1220a9d3ac7eb720489a02e27184724c6a61898a54c7ef2b263a",
+     "incluso": true
+    },
+    {
+     "percorso": "fisionomia/CLIP-ReID/loss/supcontrast.py",
+     "byte": 1127,
+     "sha256": "bc21c9763cc795b623089894b711aedaf0cde0c01fd8a1c5d641982513b10f6b",
+     "incluso": true
+    },
+    {
+     "percorso": "fisionomia/CLIP-ReID/loss/triplet_loss.py",
+     "byte": 4783,
+     "sha256": "e94a73f22301ab1f641c3a941d45a0971b5560abecf586c9b1a6f37ac9dd1e98",
+     "incluso": true
+    },
+    {
+     "percorso": "fisionomia/CLIP-ReID/model/clip/__init__.py",
+     "byte": 20,
+     "sha256": "d7930eb290ebed432116795c91473200d098451a94c0aedd4ae0f934f97955e8",
+     "incluso": true
+    },
+    {
+     "percorso": "fisionomia/CLIP-ReID/model/clip/bpe_simple_vocab_16e6.txt.gz",
+     "byte": 1356917,
+     "sha256": "924691ac288e54409236115652ad4aa250f48203de50a9e4722a6ecd48d6804a",
+     "incluso": true
+    },
+    {
+     "percorso": "fisionomia/CLIP-ReID/model/clip/clip.py",
+     "byte": 8359,
+     "sha256": "4898d0e683126fbc83d450465593042159ca7162de3199c5e9e89e0e0d1d5d3d",
+     "incluso": true
+    },
+    {
+     "percorso": "fisionomia/CLIP-ReID/model/clip/model.py",
+     "byte": 19154,
+     "sha256": "31990f19a71d646b9d807d95f0a0398ddeebef985b1207e8c4cf8c6b735e59ad",
+     "incluso": true
+    },
+    {
+     "percorso": "fisionomia/CLIP-ReID/model/clip/simple_tokenizer.py",
+     "byte": 4632,
+     "sha256": "d1b09f10ed3d1e2c343619cb98cbfacb92363dd8607526a43aa7fe2d60d15bad",
+     "incluso": true
+    },
+    {
+     "percorso": "fisionomia/CLIP-ReID/model/make_model.py",
+     "byte": 6507,
+     "sha256": "7f866062290e7bc0b48d12d0d69320bc01d685c0aaf39b858b5de9f0afd01ff6",
+     "incluso": true
+    },
+    {
+     "percorso": "fisionomia/CLIP-ReID/model/make_model_clipreid.py",
+     "byte": 9999,
+     "sha256": "b854c08c3f4c4c51f778158f6ae13edeb443f70e0e87b6b14840296d5d11b17b",
+     "incluso": true
+    },
+    {
+     "percorso": "fisionomia/CLIP-ReID/processor/__init__.py",
+     "byte": 0,
+     "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+     "incluso": true
+    },
+    {
+     "percorso": "fisionomia/CLIP-ReID/processor/processor.py",
+     "byte": 8008,
+     "sha256": "edfe4ccd34beea6aff8bbe4ab5979cd79cab4bdcd8d8331ae8153c9bbfd052eb",
+     "incluso": true
+    },
+    {
+     "percorso": "fisionomia/CLIP-ReID/processor/processor_clipreid_stage1.py",
+     "byte": 3861,
+     "sha256": "f6061a40e547647e9d4e43b87d94e0c8858d51f7e6a6c248d941513cec05a4ee",
+     "incluso": true
+    },
+    {
+     "percorso": "fisionomia/CLIP-ReID/processor/processor_clipreid_stage2.py",
+     "byte": 8914,
+     "sha256": "6660037c3af8cd8a1cbbff7162d9746cb77d6168e71635078845ca2e427ca4dd",
+     "incluso": true
+    },
+    {
+     "percorso": "fisionomia/CLIP-ReID/solver/__init__.py",
+     "byte": 0,
+     "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+     "incluso": true
+    },
+    {
+     "percorso": "fisionomia/CLIP-ReID/solver/cosine_lr.py",
+     "byte": 3958,
+     "sha256": "d3db6e30c1666c5af71200086f33c644d476310b6c5dc7ed98097cc989bdad4d",
+     "incluso": true
+    },
+    {
+     "percorso": "fisionomia/CLIP-ReID/solver/lr_scheduler.py",
+     "byte": 1861,
+     "sha256": "6b7ea85e2c66ab5fb76560ba55b12bd0f2b3ab6eca2a6c9603e45648bfffbeba",
+     "incluso": true
+    },
+    {
+     "percorso": "fisionomia/CLIP-ReID/solver/make_optimizer.py",
+     "byte": 1213,
+     "sha256": "ddc20b18a3b1ebede6713379f7e5b70465782f11b4335deb52f8edf08ecb95d8",
+     "incluso": true
+    },
+    {
+     "percorso": "fisionomia/CLIP-ReID/solver/make_optimizer_prompt.py",
+     "byte": 2384,
+     "sha256": "e357c64c5b54992cbcab36117d7048cb2904769eb872650a3719b204f08b1a20",
+     "incluso": true
+    },
+    {
+     "percorso": "fisionomia/CLIP-ReID/solver/scheduler.py",
+     "byte": 4750,
+     "sha256": "b7517bb0f79a3334e2a3ac5ecb14bdcf69cb28c62dd3c734c4e3d212d0955228",
+     "incluso": true
+    },
+    {
+     "percorso": "fisionomia/CLIP-ReID/solver/scheduler_factory.py",
+     "byte": 680,
+     "sha256": "8c18fd8c468205ed929ee6c841f88e43647ad9d9bc068b5b9c3f313648284b2b",
+     "incluso": true
+    },
+    {
+     "percorso": "fisionomia/CLIP-ReID/test.py",
+     "byte": 2580,
+     "sha256": "ef05ad08ab73252dcd702ee49f611bd16552ee482920b19f95146aa15bfa69a0",
+     "incluso": true
+    },
+    {
+     "percorso": "fisionomia/CLIP-ReID/test_clipreid.py",
+     "byte": 2606,
+     "sha256": "ac3e3f13a81aef0ed19497032f398ba2419960cf6b08a0c651c54495b836c182",
+     "incluso": true
+    },
+    {
+     "percorso": "fisionomia/CLIP-ReID/train.py",
+     "byte": 2928,
+     "sha256": "0cf1335cdc95bf35beaee6fbe6a1cbcd3c0da79755e709695f600b8df80e309a",
+     "incluso": true
+    },
+    {
+     "percorso": "fisionomia/CLIP-ReID/train_clipreid.py",
+     "byte": 3661,
+     "sha256": "27e8d136995a0bf71c42232351ad2c7ad17cf2b288f3d16c29bc538cdde37d9d",
+     "incluso": true
+    },
+    {
+     "percorso": "fisionomia/CLIP-ReID/utils/__init__.py",
+     "byte": 0,
+     "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+     "incluso": true
+    },
+    {
+     "percorso": "fisionomia/CLIP-ReID/utils/iotools.py",
+     "byte": 775,
+     "sha256": "05e59eac76140ec28c87f606283baae9cdc260b250d3088d9624e08e3cacf3d7",
+     "incluso": true
+    },
+    {
+     "percorso": "fisionomia/CLIP-ReID/utils/logger.py",
+     "byte": 815,
+     "sha256": "a0bc2f0cb7e2499eb4f82873cb0236545e1028552d8cc3b6d31e7b2630b7b94c",
+     "incluso": true
+    },
+    {
+     "percorso": "fisionomia/CLIP-ReID/utils/meter.py",
+     "byte": 455,
+     "sha256": "0245aa40c9a6ade9a9ac0a0f882d1a1d7b06260c667ea43e2ecb3ba846311796",
+     "incluso": true
+    },
+    {
+     "percorso": "fisionomia/CLIP-ReID/utils/metrics.py",
+     "byte": 4677,
+     "sha256": "60c67732b652a7b748d67d7e7ed772eec471f6fc654111a9f2a2f16d54289bc9",
+     "incluso": true
+    },
+    {
+     "percorso": "fisionomia/CLIP-ReID/utils/reranking.py",
+     "byte": 4397,
+     "sha256": "ceb4b664ca0842c53ab60a91a760cc1fdfa32b601f13f322c1ee3277f10efa7a",
+     "incluso": true
+    },
+    {
+     "percorso": "fisionomia/clipreid_vitb16_msmt17.pth",
+     "byte": 511251513,
+     "sha256": "9974ef57c418e8c88e59581f66f3f53fbe02f879311f7438009f84fd150b1c63",
+     "fonte": "https://drive.usercontent.google.com/download?id=1BVaZo93kOksYLjFNH3Gf7JxIbPlWSkcO&export=download&confirm=t",
+     "pagina": "https://drive.google.com/file/d/1BVaZo93kOksYLjFNH3Gf7JxIbPlWSkcO/view"
+    },
+    {
+     "percorso": "fisionomia/osnet_ain.py",
+     "byte": 17731,
+     "sha256": "a43b495866a4b1645cd134a30c3011592e8c6826ba4781955a135588cf46cd25",
+     "incluso": true
+    },
+    {
+     "percorso": "fisionomia/osnet_ain_x1_0_ms_d_c.pth",
+     "byte": 55926164,
+     "sha256": "2f38acc25e28cb29407635db2be315edc08d5457a904b72a9a11e427f41f3242",
+     "fonte": "https://drive.usercontent.google.com/download?id=1nIrszJVYSHf3Ej8-j6DTFdWz8EnO42PB&export=download&confirm=t",
+     "pagina": "https://drive.google.com/file/d/1nIrszJVYSHf3Ej8-j6DTFdWz8EnO42PB/view"
+    }
+   ],
+   "riferimenti": {
+    "hf/hub/models--usyd-community--vitpose-base-simple/refs/main": "a93ac0c67e0b7e2c55287d21d4c460c8f3c54d45"
+   }
+  },
+  {
+   "id": "veicoli",
+   "titolo": "Veicoli e targhe",
+   "obbligatorio": false,
+   "descrizione": "Riconosce i veicoli che tornano e legge le targhe quando sono abbastanza vicine.",
+   "elementi": [
+    {
+     "nome": "Rilevatore e lettore di targhe",
+     "autore": "ankandrew (open-image-models, fast-plate-ocr)",
+     "licenza": "MIT",
+     "pagina": "https://github.com/ankandrew/fast-alpr"
+    },
+    {
+     "nome": "DINOv2 small",
+     "autore": "Meta",
+     "licenza": "Apache 2.0",
+     "pagina": "https://huggingface.co/facebook/dinov2-small"
+    }
+   ],
+   "file": [
+    {
+     "percorso": "hf/hub/models--facebook--dinov2-small/snapshots/ed25f3a31f01632728cabb09d1542f84ab7b0056/config.json",
+     "byte": 547,
+     "sha256": "1809f83e3bdb1609a501a610ad4a742f4fd8ae44d72ca4aa0df52d1f2ac8628d",
+     "fonte": "https://huggingface.co/facebook/dinov2-small/resolve/ed25f3a31f01632728cabb09d1542f84ab7b0056/config.json"
+    },
+    {
+     "percorso": "hf/hub/models--facebook--dinov2-small/snapshots/ed25f3a31f01632728cabb09d1542f84ab7b0056/model.safetensors",
+     "byte": 88249960,
+     "sha256": "ae1e99fcefd534ed978cdeb8326f08030c96e28b7a81ffcbc98a857c84d14be1",
+     "fonte": "https://huggingface.co/facebook/dinov2-small/resolve/ed25f3a31f01632728cabb09d1542f84ab7b0056/model.safetensors"
+    },
+    {
+     "percorso": "hf/hub/models--facebook--dinov2-small/snapshots/ed25f3a31f01632728cabb09d1542f84ab7b0056/preprocessor_config.json",
+     "byte": 436,
+     "sha256": "14e780d86fa1861f8751f868d7f45425b5feb55c38ca26f152ca5097ab30f828",
+     "fonte": "https://huggingface.co/facebook/dinov2-small/resolve/ed25f3a31f01632728cabb09d1542f84ab7b0056/preprocessor_config.json"
+    },
+    {
+     "percorso": "targhe/detector/yolo-v9-s-608-license-plate-end2end/yolo-v9-s-608-license-plates-end2end.onnx",
+     "byte": 28612350,
+     "sha256": "2b878b38d9aa07b6ddc3ea75c4ffcb39869bc5c218e0a14002f60ab2f7b0be9a",
+     "fonte": "https://github.com/ankandrew/open-image-models/releases/download/assets/yolo-v9-s-608-license-plates-end2end.onnx"
+    },
+    {
+     "percorso": "targhe/ocr/cct-s-v2-global-model/cct_s_v2_global.onnx",
+     "byte": 5262230,
+     "sha256": "384bbbd2cea3ef54761d3df70822ef3a349ee1a112aeafddbe0e3ba06bc6e47b",
+     "fonte": "https://github.com/ankandrew/fast-plate-ocr/releases/download/arg-plates/cct_s_v2_global.onnx"
+    },
+    {
+     "percorso": "targhe/ocr/cct-s-v2-global-model/cct_s_v2_global_plate_config.yaml",
+     "byte": 1725,
+     "sha256": "0335c74a305173bb6f393efed0fde03cadeaa0b649ed8e19f431016d8232d0a6",
+     "incluso": true
+    },
+    {
+     "percorso": "targhe/ocr/european-plates-mobile-vit-v2-model/european_mobile_vit_v2_ocr.onnx",
+     "byte": 4985005,
+     "sha256": "5f388f57ddec318d38d17e420d292f5a049595bec93f111838903f6617f6943f",
+     "fonte": "https://github.com/ankandrew/fast-plate-ocr/releases/download/arg-plates/european_mobile_vit_v2_ocr.onnx"
+    },
+    {
+     "percorso": "targhe/ocr/european-plates-mobile-vit-v2-model/european_mobile_vit_v2_ocr_config.yaml",
+     "byte": 507,
+     "sha256": "202b90f2a1f3a0d486b8f1fbd5cdc2f19f4f4881a094f086b983976ed3108aaf",
+     "incluso": true
+    }
+   ],
+   "riferimenti": {
+    "hf/hub/models--facebook--dinov2-small/refs/main": "ed25f3a31f01632728cabb09d1542f84ab7b0056"
+   }
+  },
+  {
+   "id": "volto",
+   "titolo": "Riconoscimento del volto",
+   "obbligatorio": false,
+   "descrizione": "Riconosce le persone dal volto quando la telecamera è abbastanza vicina.",
+   "avviso": "Questi modelli sono concessi dai loro autori solo per ricerca e uso non commerciale. Scaricandoli accetti le loro condizioni.",
+   "elementi": [
+    {
+     "nome": "AdaFace IR-101",
+     "autore": "Minchul Kim",
+     "licenza": "Codice MIT; pesi addestrati su WebFace12M (solo ricerca, non commerciale)",
+     "pagina": "https://huggingface.co/minchul/cvlface_adaface_ir101_webface12m"
+    },
+    {
+     "nome": "ArcFace R100 (antelopev2)",
+     "autore": "InsightFace",
+     "licenza": "Solo ricerca non commerciale",
+     "pagina": "https://github.com/deepinsight/insightface/tree/master/model_zoo"
+    },
+    {
+     "nome": "YuNet ed eDifFIQA",
+     "autore": "OpenCV Zoo",
+     "licenza": "MIT e CC BY 4.0",
+     "pagina": "https://github.com/opencv/opencv_zoo"
+    }
+   ],
+   "file": [
+    {
+     "percorso": "volto/adaface_ir101/README.md",
+     "byte": 2780,
+     "sha256": "8968dda62e80dc9036ec32cb34f9be166e3e183323188535f2d3e0fdfc83cfcb",
+     "incluso": true
+    },
+    {
+     "percorso": "volto/adaface_ir101/config.json",
+     "byte": 479,
+     "sha256": "6311d95b23368f06932e6c04b52431c29857e1fcbf5e1d41a2e05f5e4b946d10",
+     "incluso": true
+    },
+    {
+     "percorso": "volto/adaface_ir101/files.txt",
+     "byte": 350,
+     "sha256": "1327f13e74b7306aee60fae49242d50150fbd7cf2f408fc111e6a3f4aa6917c1",
+     "incluso": true
+    },
+    {
+     "percorso": "volto/adaface_ir101/model.safetensors",
+     "byte": 260980552,
+     "sha256": "2ea535a43877bd3de8091903935c783ce335be66a9f8917fae9a7a18ae4bbf56",
+     "fonte": "https://huggingface.co/minchul/cvlface_adaface_ir101_webface12m/resolve/54f602a0737bd1ee4a4e7e9fd089a485f397fefd/model.safetensors"
+    },
+    {
+     "percorso": "volto/adaface_ir101/models/__init__.py",
+     "byte": 2002,
+     "sha256": "dda1747063e80c8309221e0169d58d0ce75e3b7ca35c97c511688ca7b4645975",
+     "incluso": true
+    },
+    {
+     "percorso": "volto/adaface_ir101/models/base/__init__.py",
+     "byte": 5390,
+     "sha256": "2d038b0a87d752b1ca646b5fcad78f756133d1eaf83e359b0cbe9114e834eeb8",
+     "incluso": true
+    },
+    {
+     "percorso": "volto/adaface_ir101/models/base/configs/example.yaml",
+     "byte": 98,
+     "sha256": "1895b0bb4e4461ab2e6e5cfc9f6b884c99667f283e135c1d21699af2fb1879f7",
+     "incluso": true
+    },
+    {
+     "percorso": "volto/adaface_ir101/models/base/utils.py",
+     "byte": 3122,
+     "sha256": "eb31982bdc79a059f088e43d1410b000cd9ca7fe802086c80b863ad1e4a51ead",
+     "incluso": true
+    },
+    {
+     "percorso": "volto/adaface_ir101/models/iresnet/__init__.py",
+     "byte": 1794,
+     "sha256": "f87644c32110878c67e91dcfd82e2af394a019c204a17bf80511806044ac77f1",
+     "incluso": true
+    },
+    {
+     "percorso": "volto/adaface_ir101/models/iresnet/configs/v1_ir101.yaml",
+     "byte": 103,
+     "sha256": "0d771ed0c2a399bd5207a070e11a6bf9d3d941077de94b472b5d3376cccbcf7a",
+     "incluso": true
+    },
+    {
+     "percorso": "volto/adaface_ir101/models/iresnet/configs/v1_ir18.yaml",
+     "byte": 102,
+     "sha256": "5e00c3002546cdb363c3d01bc2ed7b6e8b261afcd5a67e6a876ff4af5fb8fbbc",
+     "incluso": true
+    },
+    {
+     "percorso": "volto/adaface_ir101/models/iresnet/configs/v1_ir50.yaml",
+     "byte": 102,
+     "sha256": "a3c4ef1133e56e5248c8303ec4640ffb8e09894ba95a5c23508426763456e0fd",
+     "incluso": true
+    },
+    {
+     "percorso": "volto/adaface_ir101/models/iresnet/model.py",
+     "byte": 10912,
+     "sha256": "e31be55c60b538c15151887e911b7535e2f0e1114a13427ba06483e1cd2a63f9",
+     "incluso": true
+    },
+    {
+     "percorso": "volto/adaface_ir101/pretrained_model/config.yaml",
+     "byte": 54,
+     "sha256": "de70ea65dbb7d0149f9e5e38476a029362fb474b78168225a2b94b6af36363e6",
+     "incluso": true
+    },
+    {
+     "percorso": "volto/adaface_ir101/pretrained_model/model.yaml",
+     "byte": 150,
+     "sha256": "29b9eb57d3e6364421b34312ec1cb44cfd3e2b7a3e4fb06c72d322ddeb338dae",
+     "incluso": true
+    },
+    {
+     "percorso": "volto/adaface_ir101/wrapper.py",
+     "byte": 766,
+     "sha256": "8676246c47090203367d757bd610ced89e002a59eaef29cd4be39e19b7d5181e",
+     "incluso": true
+    },
+    {
+     "percorso": "volto/insightface/glintr100.onnx",
+     "byte": 260665334,
+     "sha256": "4ab1d6435d639628a6f3e5008dd4f929edf4c4124b1a7169e1048f9fef534cdf",
+     "fonte": "https://github.com/deepinsight/insightface/releases/download/v0.7/antelopev2.zip",
+     "archivio": {
+      "sha256": "8e182f14fc6e80b3bfa375b33eb6cff7ee05d8ef7633e738d1c89021dcf0c5c5",
+      "byte": 360662982,
+      "estrai": "glintr100.onnx"
+     }
+    },
+    {
+     "percorso": "volto/opencv_zoo/models/face_detection_yunet/LICENSE",
+     "byte": 1085,
+     "sha256": "c83b8120c50ccbd4c4f96edf53141bdd566ebb8f8e9227e415326aa1b1aba958",
+     "incluso": true
+    },
+    {
+     "percorso": "volto/opencv_zoo/models/face_detection_yunet/face_detection_yunet_2023mar.onnx",
+     "byte": 232589,
+     "sha256": "8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4",
+     "fonte": "https://huggingface.co/opencv/face_detection_yunet/resolve/3cc26e7f1014a5ee5d74a42acee58bafc9d0a310/face_detection_yunet_2023mar.onnx"
+    },
+    {
+     "percorso": "volto/opencv_zoo/models/face_image_quality_assessment_ediffiqa/LICENSE",
+     "byte": 18656,
+     "sha256": "9e5f1b3c610b9c2da5c313bf81d577a7d1acec686bdb0384edefa6df0f90cd94",
+     "incluso": true
+    },
+    {
+     "percorso": "volto/opencv_zoo/models/face_image_quality_assessment_ediffiqa/ediffiqa.py",
+     "byte": 1357,
+     "sha256": "7c294180a3241e2774bc14eb2cf4a09e54afa73c5da8c565917f7dec311a5ec4",
+     "incluso": true
+    },
+    {
+     "percorso": "volto/opencv_zoo/models/face_image_quality_assessment_ediffiqa/ediffiqa_tiny_jun2024.onnx",
+     "byte": 7272678,
+     "sha256": "9426c899cc0f01665240cb7d9e7f98e18e24e456c178326c771a43da289bfc6a",
+     "fonte": "https://huggingface.co/opencv/face_image_quality_assessment_ediffiqa/resolve/4fce5f6a5438b55a9f996a4e02164b63b849c587/ediffiqa_tiny_jun2024.onnx"
+    }
+   ]
+  },
+  {
+   "id": "ingrandimento",
+   "titolo": "Ingrandimento delle immagini",
+   "obbligatorio": false,
+   "descrizione": "Permette all'assistente di ingrandire un particolare di una foto o di un filmato.",
+   "elementi": [
+    {
+     "nome": "Real-ESRGAN x4plus",
+     "autore": "Xintao Wang",
+     "licenza": "BSD 3-Clause",
+     "pagina": "https://github.com/xinntao/Real-ESRGAN"
+    }
+   ],
+   "file": [
+    {
+     "percorso": "ingrandimento/RealESRGAN_x4plus.pth",
+     "byte": 67040989,
+     "sha256": "4fa0d38905f75ac06eb49a7951b426670021be3018265fd191d2125df9d682f1",
+     "fonte": "https://github.com/xinntao/Real-ESRGAN/releases/download/v0.1.0/RealESRGAN_x4plus.pth"
+    }
+   ]
+  }
+ ]
+}

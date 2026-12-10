@@ -1,0 +1,181 @@
+{
+  "_nota": "Modello per una nuova installazione: copialo in config.json (chmod 600) e completa i valori INSERISCI_... Le telecamere si aggiungono dall'app (Impostazioni › Aggiungi telecamera). Inviano notifiche solo due eventi, «Estraneo nella proprietà» e «Telecamera accecata o oscurata» (eventi.notifiche); i canali (Telegram, Alexa, Allarme, Automazioni) si scelgono per telecamera. giorni_conservazione: 1 = si tengono oggi e ieri.",
+  "eventi": {
+    "_nota": "spezzone in EVENTS (.mp4 + foto .jpg) quando il modello riconosce una persona: parte secondi_prima_rilevamento prima del primo rilevamento e finisce secondi_dopo_fine_rilevamento dopo l'ultimo. Conferma: fotogrammi_conferma rilevamenti entro finestra_conferma_secondi. altezza_minima_persona_px riferita allo stream 2880x1616. notifiche: i due eventi che avvisano, con la pausa fra due notifiche dello stesso evento e telecamera.",
+    "secondi_prima_rilevamento": 5,
+    "secondi_dopo_fine_rilevamento": 10,
+    "soglia_confidenza": 0.5,
+    "fotogrammi_conferma": 3,
+    "finestra_conferma_secondi": 2.0,
+    "fotogrammi_al_secondo_analisi": 5,
+    "altezza_minima_persona_px": 60,
+    "durata_massima_secondi": 600,
+    "log_rilevamenti": false
+  },
+  "riconoscimento": {
+    "_nota": "modello D-FINE-X (Apache 2.0), scaricato in CODE/models. tasselli [2,2]: oltre all'immagine intera analizza 4 tasselli sovrapposti per le persone lontane ([1,1] = solo intera). tasselli_ogni_fotogrammi 2: tasselli un fotogramma si' e uno no (l'immagine intera sempre), per reggere due camere sulla GPU.",
+    "modello": "ustc-community/dfine-xlarge-obj2coco",
+    "dispositivo": "mps",
+    "tasselli": [
+      2,
+      2
+    ],
+    "tasselli_ogni_fotogrammi": 2,
+    "sovrapposizione_tasselli": 0.15
+  },
+  "verifica_vlm": {
+    "_nota": "seconda verifica con Qwen3-VL 8B (Apache 2.0, MLX, in CODE/models): vota 'persona/animale/altro' su fotogrammi diversi dell'evento; PERSONA se almeno voti_persona_minimi; un evento che inizia entro eredita_conferma_secondi dalla fine di uno PERSONA eredita la conferma (stesso incidente). Per ora solo in prova: il verdetto finisce nel log e nel nome dello spezzone (_PERSONA / _NON_CONFERMATO), non scarta eventi.",
+    "attiva": true,
+    "modello": "mlx-community/Qwen3-VL-8B-Instruct-8bit",
+    "fotogrammi_max": 6,
+    "voti_persona_minimi": 2,
+    "intervallo_secondi": 0.5,
+    "eredita_conferma_secondi": 60
+  },
+  "oggetto_fisso": {
+    "_nota": "evento il cui riquadro principale non si sposta mai (sovrapposizione con il primo >= sovrapposizione_minima) e con punteggio sempre sotto punteggio_massimo = oggetto fermo (es. telo bianco sulla casetta): il voto del VLM non conta (resta valida solo la conferma ereditata da un evento PERSONA entro eredita_conferma_secondi, es. persona che si ferma).",
+    "attivo": true,
+    "punteggio_massimo": 0.65,
+    "sovrapposizione_minima": 0.6
+  },
+  "filtro_sfocati": {
+    "_nota": "scarta i rilevamenti grandi e del tutto sfocati: insetti, falene e ragnatele davanti all'obiettivo, illuminati dall'IR (moscerini del 18/11). Riquadro alto almeno altezza_minima_px (riferita allo stream 2880x1616) con nitidezza sotto nitidezza_minima = scartato prima di contare per l'evento. Misurato: moscerini 14-93, persone mai sotto 207.",
+    "attivo": true,
+    "altezza_minima_px": 225,
+    "nitidezza_minima": 130
+  },
+  "persone_note": {
+    "attiva": false,
+    "probabilita_minima": 0.9,
+    "passaggi_simili_minimi": 2,
+    "secondi_osservazione": 6,
+    "anche_col_buio": false,
+    "mai_con_centrale_armata": true,
+    "anche_allarme_e_automazioni": false
+  },
+  "veicoli": {
+    "attiva": true,
+    "soglia": 0.5,
+    "secondi_prima": 5,
+    "secondi_quiete": 8,
+    "durata_massima_secondi": 180,
+    "lettura_targhe": true,
+    "confidenza_minima_targa": 0.9
+  },
+  "indagine": {
+    "attiva": false,
+    "telecamere": [],
+    "ora_elaborazione": "09:30",
+    "notte_fonda": [
+      "00:30",
+      "05:30"
+    ],
+    "soglia_raccolta": 0.3
+  },
+  "notifiche_telegram": {
+    "_nota": "bot creato con @BotFather: token qui; in 'utenti' i nomi Telegram (@nome), ognuno apre il bot e preme Avvia una volta. Riceve gli avvisi dei due eventi che notificano; scrivendo al bot si accendono e spengono le telecamere. Spento finché il bot non è configurato.",
+    "bot_token": "INSERISCI_TOKEN_BOT",
+    "utenti": [
+      "@INSERISCI_UTENTE_TELEGRAM"
+    ]
+  },
+  "notifiche_alexa": {
+    "_nota": "annunci sugli Echo dei due eventi che notificano, con la foto sugli Echo Show (Voice Monkey + Cloudflare R2). frasi: cosa dice Alexa per ogni evento ({camera} = nome della telecamera, {ora} = ora dell'evento); frase: ripiego per gli annunci di prova. Ogni account Alexa e' un blocco in 'account', aggiunto dalla procedura guidata.",
+    "frase": "Persona vista da {camera} alle {ora}",
+    "frasi": {
+      "estraneo": "Attenzione: estraneo nella proprietà, {camera}, alle {ora}",
+      "accecamento": "Attenzione: telecamera {camera} accecata alle {ora}"
+    },
+    "mostra_foto": true,
+    "secondi_a_schermo": 60,
+    "intervallo_minimo_secondi": 60,
+    "minuti_link": 15,
+    "minuti_conservazione_foto": 60,
+    "account": []
+  },
+  "allarme_tuya": {
+    "_nota": "allarme quando scatta uno dei due eventi che notificano su una telecamera con il canale «Allarme» acceso. Solo se centrale armata: scatta solo se la centrale e' Armata o Armata in casa. Conferma da Telegram: scatta solo se un destinatario preme 'Suona allarme' nel messaggio (a prescindere dallo stato della centrale). Altrimenti: messaggio Telegram con conto alla rovescia (ritardo_secondi) annullabile con 'Annulla' o disarmando la centrale, poi SOS. Modalita' prova: tutto come sopra ma l'SOS NON viene inviato (solo log e Telegram).",
+    "modalita_prova": true,
+    "solo_se_centrale_armata": true,
+    "conferma_da_telegram": false,
+    "ritardo_secondi": 45,
+    "intervallo_minimo_minuti": 10,
+    "device_id": "INSERISCI_ID_CENTRALE",
+    "ip": "INSERISCI_IP_CENTRALE",
+    "local_key": "INSERISCI_LOCAL_KEY",
+    "versione_protocollo": "3.3",
+    "_nota_tecnica": "centrale d'allarme Tuya in rete locale (device_id, ip, local_key letti una volta dal cloud). DP 101 mode: 1 armato, 2 disarmato, 3 armato in casa, 4 SOS."
+  },
+  "azioni_tuya": {
+    "_nota": "automazioni: interruttori Tuya (rete locale) o Shelly (cloud) comandati quando scatta uno dei due eventi che notificano su una telecamera con il canale «Automazioni» acceso. Con Telegram ('Annulla da Telegram'): arriva un messaggio con 'Annulla e ripristina' e ogni dispositivo torna allo stato finale dopo la sua 'durata con Telegram' (0 = solo quando qualcuno preme il pulsante). Senza Telegram: torna allo stato finale dopo la sua durata dall'ultimo rilevamento. Le azioni si aggiungono dall'app (dispositivi dall'elenco del cloud).",
+    "annulla_da_telegram": true,
+    "pausa_dopo_annulla_minuti": 10,
+    "azioni": []
+  },
+  "tuya": {
+    "endpoint": "https://openapi.tuyaeu.com",
+    "client_id": "INSERISCI_ACCESS_ID",
+    "secret": "INSERISCI_ACCESS_SECRET"
+  },
+  "smart_life": {
+    "_nota": "Canale delle notifiche dell'app Smart Life (SDK ufficiale Tuya, come Home Assistant): eventi delle camere in tempo reale, senza progetto sviluppatore e senza costi. Codice utente: app Smart Life -> Io -> ingranaggio in alto a destra -> Codice utente; salva, poi \"Collega con QR code\" qui sotto e inquadralo con l'app.",
+    "codice_utente": "INSERISCI_CODICE_UTENTE"
+  },
+  "cartella_registrazioni": "~/Movies/SentiaVMS",
+  "giorni_conservazione_predefiniti": 1,
+  "spazio_libero_minimo_gb": 20,
+  "localita": "",
+  "latitudine": 0.0,
+  "longitudine": 0.0,
+  "log": {
+    "_nota": "recorder.log ruota ogni ora; si conservano le ultime ore_conservazione ore, i file piu' vecchi vengono eliminati da soli.",
+    "ore_conservazione": 24
+  },
+  "server_mcp": {
+    "attivo": false,
+    "accesso": "locale",
+    "porta": 47812,
+    "permessi": "lettura",
+    "consenti_allarme_e_automazioni": false,
+    "token": ""
+  },
+  "assistente": {
+    "minuti_inattivita": 10
+  },
+  "shelly": {
+    "_nota": "Chiave dall'app Shelly Smart Control: Impostazioni utente -> Chiave di autorizzazione cloud (chiave e indirizzo del server). Cambia se cambi la password dell'account.",
+    "auth_key": "INSERISCI_CHIAVE_SHELLY",
+    "server_uri": "INSERISCI_SERVER_SHELLY"
+  },
+  "simulazione_presenza": {
+    "_nota": "Luci e prese Shelly accese e spente come se in casa ci fosse qualcuno; si attiva anche dal bot Telegram (Presenza ON/OFF).",
+    "attiva": false,
+    "programmazione": {
+      "modo": "ogni_giorno",
+      "giorni": [
+        "lun",
+        "mar",
+        "mer",
+        "gio",
+        "ven",
+        "sab",
+        "dom"
+      ],
+      "periodi": []
+    },
+    "inizio": "tramonto",
+    "minuti_dopo_tramonto": 15,
+    "fine": "23:30",
+    "variazione_casuale_minuti": 25,
+    "mattina": false,
+    "mattina_inizio": "06:45",
+    "mattina_fine": "07:45",
+    "massimo_accese_insieme": 3,
+    "luci_su_intrusione": true,
+    "minuti_luci_intrusione": 5,
+    "dispositivi": []
+  },
+  "telecamere": [],
+  "programmazioni": [],
+  "versione_impostazioni": 2
+}

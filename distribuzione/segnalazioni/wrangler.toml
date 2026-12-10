@@ -1,0 +1,12 @@
+name = "sentiavms-segnalazioni"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+REPO = "adamsmalaj/SentiaVMS-segnalazioni"
+
+# al massimo 3 segnalazioni al minuto per indirizzo
+[[ratelimits]]
+name = "LIMITE"
+namespace_id = "1001"
+simple = { limit = 3, period = 60 }

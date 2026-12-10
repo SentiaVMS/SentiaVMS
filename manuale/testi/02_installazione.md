@@ -1,0 +1,96 @@
+# Installazione
+
+## Cosa serve
+
+| | |
+|---|---|
+| Mac | con processore Apple (M1 o successivi) |
+| Memoria | **96 GB o più**: il modello che controlla ogni rilevamento e risponde nella chat ne occupa circa 60 |
+| macOS | 14 o successivo |
+| Spazio su disco | circa 70 GB per i modelli, più le registrazioni |
+| Telecamere | almeno una telecamera raggiungibile nella rete di casa (Wi-Fi o cavo) |
+
+Python, le librerie e ffmpeg sono già dentro l'app: non serve installare altro.
+
+## 1. Copia l'app in Applicazioni
+
+Apri `SentiaVMS.dmg`. Nella finestra del disco trovi i passi a vista: trascina l'icona di SentiaVMS sulla cartella
+Applicazioni e aspetta che la copia finisca (circa mezzo minuto). Accanto c'è anche «Inizia da qui», una guida
+illustrata degli stessi passi da aprire nel browser.
+
+![La finestra del disco: trascina SentiaVMS nella cartella Applicazioni](finestra_disco.png){media}
+
+## 2. Il primo avvio: «Apri comunque»
+
+SentiaVMS è gratuita e non ha la firma a pagamento di Apple, quindi **la prima volta macOS la blocca**. Si sblocca una
+volta sola:
+
+1. Apri SentiaVMS dalla cartella Applicazioni. Compare un messaggio che dice che non è stato possibile verificarla:
+   premi **Fine**.
+2. Apri **Impostazioni di Sistema › Privacy e sicurezza**, scorri fino a «Sicurezza» e premi **Apri comunque**
+   accanto a «SentiaVMS è stata bloccata…».
+3. Riapri SentiaVMS e premi **Apri**.
+
+> [!attenzione] Finché non premi «Apri comunque», riaprire l'app ripropone solo lo stesso messaggio: non serve
+> riprovare.
+
+> [!suggerimento] Chi usa il Terminale può saltare questi passi con un solo comando, dopo aver copiato l'app:
+> `xattr -dr com.apple.quarantine /Applications/SentiaVMS.app`
+
+## 3. L'assistente di installazione
+
+Al primo avvio si apre l'assistente di installazione. Ti guida in pochi passi, e torna da solo se manca qualcosa.
+
+![Il primo passo: SentiaVMS controlla che il Mac sia adatto](installazione_1.png){media}
+
+**Benvenuto.** L'assistente controlla il processore, la memoria e lo spazio libero e ti dice se il Mac va bene.
+
+**Permessi di macOS.** A SentiaVMS serve un solo permesso: vedere le telecamere sulla rete di casa. Premi **Chiedi il
+permesso adesso**: macOS mostra una finestra «"SentiaVMS" vorrebbe trovare dispositivi sulle reti locali». Premi
+**Consenti** (può comparire due volte, una per l'app e una per la sorveglianza in sottofondo). L'assistente verifica
+subito che il permesso funzioni.
+
+![Il permesso «Rete locale» spiegato prima che macOS lo chieda](installazione_2.png){media}
+
+> [!nota] Le registrazioni vanno di serie nella cartella **Filmati** (`~/Movies/SentiaVMS`): per scriverci macOS non
+> chiede niente. Se più avanti scegli un'altra cartella, per esempio sulla Scrivania o su un disco esterno, macOS
+> chiederà il permesso per quella: premi «Consenti».
+
+**Cosa vuoi installare.** Le prime due parti servono sempre; le altre aggiungono funzioni e si possono aggiungere o
+togliere più avanti.
+
+![Scegli le funzioni: accanto a ognuna lo spazio che occupa](installazione_3.png){media}
+
+| Funzione | A cosa serve |
+|---|---|
+| Riconoscimento di persone e veicoli | trova persone, veicoli e animali nelle immagini (sempre) |
+| Seconda verifica e assistente | controlla ogni rilevamento prima di avvisarti e risponde nella chat (sempre) |
+| Riconoscere chi è già passato | riconosce familiari e vicini da corporatura e vestiti |
+| Veicoli e targhe | riconosce i veicoli che tornano e legge le targhe abbastanza vicine |
+| Riconoscimento del volto | riconosce le persone dal volto quando la telecamera è abbastanza vicina |
+| Ingrandimento delle immagini | permette all'assistente di ingrandire un particolare di una foto o di un filmato |
+
+**Da dove arrivano i modelli.** I modelli di riconoscimento non sono di SentiaVMS: ognuno ha i suoi autori e le sue
+condizioni d'uso, mostrati con il link alla pagina del modello. Per continuare le accetti.
+
+![Autori e licenze dei modelli](installazione_4.png){media}
+
+**Scarico i modelli.** Il Mac li scarica direttamente dai loro distributori (in tutto circa 62 GB). Puoi continuare a
+usare il Mac; se chiudi o si interrompe il collegamento, la volta dopo riprende da dove era arrivato.
+
+**Tutto pronto.** L'app si apre sulla pagina «Per iniziare».
+
+![Fine dell'installazione](installazione_6.png){media}
+
+> [!suggerimento] Per aggiungere o togliere una funzione più avanti: icona di SentiaVMS nella barra dei menu ›
+> **Avanzate › Modelli di riconoscimento…**
+
+## Aggiornare e disinstallare
+
+Per **aggiornare** basta sostituire l'app in Applicazioni con quella nuova: impostazioni, registrazioni, analisi e
+modelli restano dove sono. Se un aggiornamento ha bisogno di un permesso o di una configurazione in più, l'assistente
+di installazione si riapre da solo.
+
+Per **disinstallare** chiudi SentiaVMS (icona › **Esci da SentiaVMS…**) e sposta l'app nel Cestino. I dati restano in
+`~/Library/Application Support/SentiaVMS` e le registrazioni nella loro cartella: cancellali a mano se non ti servono
+più.

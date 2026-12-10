@@ -1,0 +1,91 @@
+/* Aspetto del manuale utente di SentiaVMS (stampato in PDF da Chrome: crea_manuale.py). */
+@page {
+  size: A4;
+  margin: 20mm 19mm 22mm 19mm;
+  @bottom-left { content: "SentiaVMS · Manuale utente"; font: 8.5pt -apple-system, "Helvetica Neue", sans-serif; color: #9aa1ab; }
+  @bottom-right { content: counter(page); font: 600 9pt -apple-system, "Helvetica Neue", sans-serif; color: #e8762b; }
+}
+@page :first { @bottom-left { content: none; } @bottom-right { content: none; } }
+
+:root { --arancio: #e8762b; --inchiostro: #1f242b; --secondario: #5b6470; --linea: #e4e0da; --carta: #f7f5f2; }
+* { box-sizing: border-box; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { font: 10.4pt/1.55 -apple-system, "SF Pro Text", "Helvetica Neue", sans-serif; color: var(--inchiostro); margin: 0;
+       hyphens: auto; text-rendering: optimizeLegibility; }
+
+/* segni per trovare la pagina dei titoli (solo nel primo giro di stampa) */
+.segno { position: absolute; font-size: 4pt; color: #fff; }
+
+/* copertina */
+.copertina { height: 250mm; display: flex; flex-direction: column; align-items: center; justify-content: center;
+             text-align: center; break-after: page; position: relative; }
+.copertina::before { content: ""; position: absolute; inset: -20mm -19mm -22mm -19mm;
+                     background: radial-gradient(ellipse at 50% 38%, #2b313b 0%, #171a1f 70%); z-index: -1; }
+.copertina .icona { width: 62mm; height: 62mm; border-radius: 14mm; box-shadow: 0 6mm 16mm rgba(0,0,0,.45); }
+.copertina .titolo { color: #fff; font-size: 44pt; letter-spacing: -.5pt; margin: 14mm 0 0; font-weight: 750; }
+.copertina .sottotitolo { color: var(--arancio); font-size: 18pt; font-weight: 600; margin: 3mm 0 0; letter-spacing: 1pt;
+                          text-transform: uppercase; }
+.copertina .motto { color: #c9ced6; font-size: 12.5pt; margin: 12mm 0 0; }
+.copertina .edizione { color: #8b929c; font-size: 9.5pt; position: absolute; bottom: 4mm; }
+
+/* indice */
+.indice { break-after: page; }
+.indice h1 { font-size: 24pt; margin: 0 0 8mm; }
+.indice ol { list-style: none; padding: 0; margin: 0; }
+.indice a { display: flex; align-items: baseline; color: inherit; text-decoration: none; }
+.indice .t { flex: none; max-width: 85%; }
+.indice a::after { content: ""; flex: 1; border-bottom: 1px dotted #c4c9d0; margin: 0 2mm; order: 1; }
+.indice .n { order: 2; min-width: 7mm; text-align: right; font-variant-numeric: tabular-nums; }
+.voce-cap { font-weight: 650; font-size: 11pt; margin-top: 3.2mm; }
+.voce-cap .n { color: var(--arancio); }
+.voce-sez { font-size: 9.6pt; color: var(--secondario); padding-left: 6mm; margin-top: .6mm; }
+
+/* capitoli */
+.capitolo { break-before: page; }
+.num-cap { color: var(--arancio); font-weight: 700; font-size: 10pt; text-transform: uppercase; letter-spacing: 1.2pt; }
+h1 { font-size: 26pt; line-height: 1.15; margin: 1mm 0 6mm; letter-spacing: -.3pt; font-weight: 750; }
+.capitolo > h1 { padding-bottom: 4mm; border-bottom: 2.5pt solid var(--arancio); }
+h2 { font-size: 15pt; margin: 9mm 0 2.5mm; font-weight: 700; break-after: avoid; }
+h3 { font-size: 11.5pt; margin: 6mm 0 1.5mm; font-weight: 700; color: #39414c; break-after: avoid; }
+p { margin: 0 0 2.6mm; orphans: 3; widows: 3; }
+ul, ol { margin: 0 0 3mm; padding-left: 6mm; }
+li { margin: .8mm 0; }
+li > p { margin: 1.5mm 0 0; }
+li::marker { color: var(--arancio); font-weight: 700; }
+strong { font-weight: 650; }
+code { font: 9pt "SF Mono", Menlo, monospace; background: #f0ede8; padding: .2mm 1.2mm; border-radius: 1.2mm; }
+a { color: #b4561a; text-decoration: none; }
+
+/* figure */
+figure { margin: 4mm 0 5mm; text-align: center; break-inside: avoid; }
+figure img { max-width: 100%; max-height: 150mm; border-radius: 2.5mm; box-shadow: 0 1.2mm 4mm rgba(20,24,30,.22);
+             border: .3pt solid #d7d2ca; }
+figure img[src$=".svg"] { box-shadow: none; border: none; max-height: none; width: 100%; }
+figure.media img { max-width: 72%; max-height: 120mm; }
+figure.alta { break-before: page; }
+figure.alta img { max-height: 238mm; }
+figcaption { font-size: 8.8pt; color: var(--secondario); margin-top: 2.2mm; font-style: italic; }
+
+/* tabelle */
+table { width: 100%; border-collapse: collapse; margin: 2mm 0 4mm; font-size: 9.6pt; break-inside: avoid; }
+th { text-align: left; font-weight: 650; background: var(--carta); border-bottom: 1pt solid var(--linea); }
+th, td { padding: 1.8mm 2.5mm; vertical-align: top; }
+td { border-bottom: .5pt solid var(--linea); }
+td:first-child { font-weight: 600; white-space: nowrap; }
+thead + tbody td:first-child { white-space: normal; }
+
+/* riquadri */
+.riquadro { border-radius: 2.5mm; padding: 3mm 4mm 2mm; margin: 3mm 0 4mm; break-inside: avoid;
+            border-left: 1.4mm solid; }
+.riquadro p { margin: 0 0 1mm; }
+.titolo-riquadro { font-weight: 700; font-size: 8.6pt; text-transform: uppercase; letter-spacing: .8pt; margin-bottom: 1mm; }
+.riquadro.nota { background: #eef3f8; border-color: #5b8fc7; }
+.riquadro.nota .titolo-riquadro { color: #3c6fa6; }
+.riquadro.suggerimento { background: #eef7f0; border-color: #3f9a5c; }
+.riquadro.suggerimento .titolo-riquadro { color: #2e7d48; }
+.riquadro.attenzione { background: #fdf1e7; border-color: var(--arancio); }
+.riquadro.attenzione .titolo-riquadro { color: #b4561a; }
+
+/* elenco delle marche */
+.marche { font-size: 9.6pt; line-height: 1.75; color: #39414c; background: var(--carta); border-radius: 2.5mm;
+          padding: 3mm 4mm; }

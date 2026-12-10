@@ -1,0 +1,3 @@
+#!/bin/sh
+# Prima di ogni commit: niente dati personali nei file del repository (distribuzione/controllo.py).
+exec /usr/bin/python3 "$(git rev-parse --show-toplevel)/distribuzione/controllo.py"

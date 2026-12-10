@@ -1,0 +1,40 @@
+# impostazioni e dati di chi usa o sviluppa SentiaVMS: mai nel repository
+config.json
+config.json.*
+.config.json.*
+*_dispositivi.json
+.*_dispositivi.json.tmp
+telegram_chat.json
+smartlife_token.json
+smartlife_qr.png
+eventi_camere.json
+liveview.json
+.*.json
+.*.tmp
+.*.lock
+*.log
+*.log.*
+*.sqlite*
+# appunti di sviluppo e parole di casa: restano solo sul Mac di chi sviluppa
+CLAUDE.md
+docs/*
+!docs/installazione/
+.claude/
+.git-privato/
+distribuzione/locale/
+# cose costruite o collegate
+distribuzione/costruito/
+__pycache__/
+.venv*
+.python/
+.cache/
+models
+.DS_Store
+# file che accompagnano i modelli (codice e configurazioni di altri autori): seguiti tutti
+!modelli_inclusi/**
+# materiale promozionale (video, rendering): fuori dal repository
+marketing/
+
+# servizio delle segnalazioni: segreti e cache di wrangler
+distribuzione/segnalazioni/.dev.vars
+distribuzione/segnalazioni/.wrangler/
