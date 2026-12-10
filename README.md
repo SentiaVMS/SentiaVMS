@@ -9,6 +9,7 @@ has been blinded. No video leaves your home, no subscription, no manufacturer's 
 
 The app and the manual are in English and Italian: choose the language in Settings › General › Language.
 
+🌐 **[Website](https://sentiavms.github.io/)** ·
 📘 **[User manual (PDF)](manuale/en/SentiaVMS_Manual.pdf)** ([Italiano](manuale/SentiaVMS_Manuale.pdf)) ·
 ⬇️ **[Download SentiaVMS](../../releases)** ·
 🐞 [Report a problem](#problems-and-reports) · 💛 [Support the project](#supporting-the-project)

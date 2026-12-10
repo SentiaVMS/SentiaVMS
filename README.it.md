@@ -9,6 +9,7 @@ abbonamento, nessun cloud del produttore.
 
 L'app e il manuale sono in italiano e in inglese: la lingua si sceglie in Impostazioni › Generale › Lingua.
 
+🌐 **[Sito](https://sentiavms.github.io/it/)** ·
 📘 **[Manuale utente (PDF)](manuale/SentiaVMS_Manuale.pdf)** ([English](manuale/en/SentiaVMS_Manual.pdf)) ·
 ⬇️ **[Scarica SentiaVMS](../../releases)** ·
 🐞 [Segnala un problema](#problemi-e-segnalazioni) · 💛 [Sostieni il progetto](#sostenere-il-progetto)
