@@ -293,6 +293,10 @@ def archivio():
     scelte = [{"id": r[0], "gruppo": g, "nome": n} for r, (g, n) in zip(rows[:3], nomi)]
     if scelte:
         elementi.classify(cfg, scelte)
+    # una persona si presenta in «Da classificare» solo con la sua impronta: qui e' finta (nessun modello gira)
+    for r in rows:
+        c.execute("INSERT OR IGNORE INTO impronte VALUES (?,?,?,?,?)", (r[0], "corpo", "", None, "colori"))
+    c.commit()
 
 
 if __name__ == "__main__":

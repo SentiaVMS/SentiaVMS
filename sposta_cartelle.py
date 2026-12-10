@@ -157,7 +157,7 @@ def stop_service() -> bool:
 
 def start_service():
     plist = percorsi.dato(f"{SERVICE}.plist")
-    if plist.exists() and not _loaded():
+    if plist.exists() and not _loaded() and not percorsi.avvertenze_mancanti():
         subprocess.run(["launchctl", "bootstrap", f"gui/{os.getuid()}", str(plist)], capture_output=True)
 
 

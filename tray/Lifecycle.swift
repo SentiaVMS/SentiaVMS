@@ -242,6 +242,11 @@ extension App {
     func ensureService(afterBootout: Bool = false) {
         guard Launchd.mayChange else { lifeLog("avvio: copia di prova senza launchctl finto, servizio non toccato"); return }
         guard !InstallController.pending else { lifeLog("avvio: mancano i modelli e ci sono telecamere accese, prima l'assistente di installazione"); return }
+        guard !Disclaimer.blocking else {        // avvertenze legali non accettate (o cambiate): prima l'assistente
+            lifeLog("avvio: avvertenze legali non ancora accettate, prima l'assistente di installazione")
+            DispatchQueue.main.async { [weak self] in self?.askDisclaimer() }
+            return
+        }
         writeServiceDefinition()
         guard !starting else { return }
         if folderMoveInProgress() {      // la ferma e la riavvia sposta_cartelle.py: niente avvio a meta' spostamento

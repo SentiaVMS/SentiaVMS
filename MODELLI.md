@@ -28,7 +28,7 @@ Controlla ogni rilevamento prima di avvisarti e risponde nella chat dell'assiste
 |---|---|---|
 | [Qwen3-VL 8B Instruct (8 bit, MLX)](https://huggingface.co/mlx-community/Qwen3-VL-8B-Instruct-8bit) | Alibaba / mlx-community | Apache 2.0 |
 
-## Riconoscere chi è già passato (facoltativo)
+## Riconoscere chi è già passato
 
 Riconosce familiari e vicini da corporatura e vestiti, per non avvisarti quando passano loro. Circa 0.9 GB.
 

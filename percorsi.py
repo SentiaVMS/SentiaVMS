@@ -33,6 +33,27 @@ def dato(nome: str) -> Path:
     return dati() / nome
 
 
+def avvertenze_mancanti() -> bool:
+    """App installata senza l'accettazione delle avvertenze legali nella versione attuale del testo (stessa impronta di
+    tray/Disclaimer.swift: SHA-256 di DISCLAIMER.md + NUL + DISCLAIMER.it.md + NUL). Allora la sorveglianza non parte.
+    Copie di prova e sviluppo (fuori dall'app) non sono bloccate."""
+    if not IN_APP:
+        return False
+    import hashlib
+    import json
+    data = b""
+    for f in ("DISCLAIMER.md", "DISCLAIMER.it.md"):
+        try:
+            data += (_RISORSE / f).read_bytes() + b"\0"
+        except OSError:
+            pass
+    impronta = hashlib.sha256(data).hexdigest() if data else "senza-file"
+    try:
+        return json.loads(dato(".avvertenze.json").read_text()).get("impronta") != impronta
+    except Exception:
+        return True
+
+
 def config() -> Path:
     c = os.environ.get("SENTIAVMS_CONFIG")
     return Path(c) if c else dato("config.json")

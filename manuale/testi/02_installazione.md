@@ -43,6 +43,12 @@ Al primo avvio si apre l'assistente di installazione. Ti guida in pochi passi, e
 
 **Benvenuto.** L'assistente controlla il processore, la memoria e lo spazio libero e ti dice se il Mac va bene.
 
+**Avvertenze legali.** L'assistente mostra le avvertenze legali e uso responsabile: chi decide dove puntano le
+telecamere e chi viene riconosciuto sei tu, e sei tu il solo responsabile di usare SentiaVMS nel rispetto della legge.
+Per continuare metti due spunte: **Ho letto e accetto le avvertenze** e quella su **nessuna garanzia, limitazione di
+responsabilità e manleva**. Finché non le accetti la sorveglianza non parte. Puoi rileggerle quando vuoi dal menu
+**Aiuto › Avvertenze legali**.
+
 **Permessi di macOS.** A SentiaVMS serve un solo permesso: vedere le telecamere sulla rete di casa. Premi **Chiedi il
 permesso adesso**: macOS mostra una finestra «"SentiaVMS" vorrebbe trovare dispositivi sulle reti locali». Premi
 **Consenti** (può comparire due volte, una per l'app e una per la sorveglianza in sottofondo). L'assistente verifica
@@ -63,7 +69,7 @@ grafica del Mac e ti dice quale ti consiglia:
   Mac con almeno 32 GB.
 
 Puoi cambiare modello quando vuoi da **Impostazioni › Generale** (capitolo «Impostazioni di sistema»). Il
-riconoscimento e il modello scelto servono sempre; le altre parti aggiungono funzioni e si possono aggiungere o
+riconoscimento, il modello scelto e il riconoscimento di chi è già passato servono sempre; le altre parti aggiungono funzioni e si possono aggiungere o
 togliere più avanti.
 
 
@@ -71,7 +77,7 @@ togliere più avanti.
 |---|---|
 | Riconoscimento di persone e veicoli | trova persone, veicoli e animali nelle immagini (sempre) |
 | Seconda verifica e assistente | controlla ogni rilevamento prima di avvisarti e risponde nella chat (sempre) |
-| Riconoscere chi è già passato | riconosce familiari e vicini da corporatura e vestiti |
+| Riconoscere chi è già passato | riconosce familiari e vicini da corporatura e vestiti (sempre) |
 | Veicoli e targhe | riconosce i veicoli che tornano e legge le targhe abbastanza vicine |
 | Riconoscimento del volto | riconosce le persone dal volto quando la telecamera è abbastanza vicina |
 | Ingrandimento delle immagini | permette all'assistente di ingrandire un particolare di una foto o di un filmato |
@@ -105,6 +111,8 @@ l'aggiornamento.
 Il controllo automatico si spegne in **Impostazioni › Generale › Cerca gli aggiornamenti da sola**; dalla voce del menu
 puoi sempre controllare a mano. In alternativa basta sostituire a mano l'app in Applicazioni con quella nuova. Se un
 aggiornamento ha bisogno di un permesso o di una configurazione in più, l'assistente di installazione si riapre da solo.
+Se un aggiornamento cambia le avvertenze legali, al riavvio l'app te le mostra di nuovo: finché non le accetti la
+sorveglianza resta ferma e non partono avvisi.
 
 Per **disinstallare** chiudi SentiaVMS (icona › **Esci da SentiaVMS…**) e sposta l'app nel Cestino. I dati restano in
 `~/Library/Application Support/SentiaVMS` e le registrazioni nella loro cartella: cancellali a mano se non ti servono

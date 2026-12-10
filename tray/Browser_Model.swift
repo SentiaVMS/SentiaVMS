@@ -305,7 +305,6 @@ struct HeldReason: Hashable {
     var text: String {
         switch motivo {
         case "classificazione": return L("Da classificare")
-        case "verifica": return L("Da verificare (messa dal sistema)")
         case "giornata": return L("La giornata %@ non è ancora stata analizzata", giornata.map(heldDay) ?? "")
         case "analisi": return L("Prova proposta nell'analisi del %@: da decidere", giornata.map(heldDay) ?? "")
         default: return motivo

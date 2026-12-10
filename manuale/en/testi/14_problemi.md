@@ -40,11 +40,14 @@ other websites: SentiaVMS icon › Advanced › **Report a problem…** (or the 
 
 1. Fill in **What isn't working?** and, if you like, **What were you doing when it happened?**
 2. Leave **Add the data for analysis** on: it attaches the latest lines of the logs, the program's errors, the version
-   of the app and of the Mac, and the settings. **Passwords, codes, names of cameras, people and devices, addresses and
-   the location of the home are removed.** No images or videos.
+   of the app and of the Mac, and the settings. **Passwords, codes, names of cameras, people, vehicles and devices,
+   number plates, addresses and the location of the home, the name of the Mac and your user name are removed.** No
+   images or videos.
+   What you type yourself is sent as you write it: do not put names or other personal data in it.
 3. **See what will be sent** shows exactly the content, before sending it.
 4. Press **Send**. You receive a **report code**: keep it, in case you write to us again.
 
 
-The report is not public: only the people who develop the app read it. If sending fails (for example without
+The report is not public: only the people who develop the app read it. It arrives through a service hosted by
+Cloudflare, which, like any internet connection, sees your IP address. If sending fails (for example without
 internet), what you wrote stays there and you can try again.

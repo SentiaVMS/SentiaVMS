@@ -3,6 +3,7 @@ import json, sys, tempfile
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import elementi as E
+E._prints_possible = False      # dati senza impronte: come senza i modelli dell'aspetto
 
 tmp = tempfile.mkdtemp()
 FOTO = str(Path(tmp) / "foto.jpg")       # ogni rilevazione ha un'immagine: senza, non puo' diventare un'identita'

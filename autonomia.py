@@ -100,7 +100,8 @@ def record_shadow(cfg: dict, c, items: list[dict], pending: list[str]) -> int:
     _ensure(c)
     pend = set(pending)
     done = {(r[0], r[1]) for r in c.execute("SELECT rilevazione, modo FROM ombra WHERE versione=?", (SHADOW_VERSION,))}
-    gal = [o for o in items if o["fidata"] and o["una"] and o["gruppo"] and E.is_identity(E.node(c, o["root"]))]
+    gal = [o for o in items if o.get("da_utente", o["fidata"]) and o["una"] and o["gruppo"]
+           and E.is_identity(E.node(c, o["root"]))]
     rows = []
     for me in items:
         if me["id"] not in pend or not me["una"] or not me.get("day"):
@@ -246,7 +247,7 @@ def report(cfg: dict) -> dict:
     _ensure(c)
     cams_now = {(cam.get("nome") or cam.get("name")) for cam in (cfg.get("telecamere") or cfg.get("cameras") or [])}
     items = E._person_items(cfg, c)
-    gal = [o for o in items if o["fidata"] and o["una"] and o["gruppo"]]
+    gal = [o for o in items if o.get("da_utente", o["fidata"]) and o["una"] and o["gruppo"]]
     shadow = _shadow_eval(E, c, cams_now)
     live = _live(E, c)
     ver = _verified(c)

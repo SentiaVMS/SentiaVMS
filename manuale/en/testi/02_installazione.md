@@ -45,6 +45,12 @@ something is missing.
 **Welcome.** The assistant checks the processor, the memory and the free space and tells you whether the Mac is
 suitable.
 
+**Legal notice.** The assistant shows the legal notice and responsible use: you decide where the cameras point and
+who is recognised, and you alone are responsible for using SentiaVMS within the law. To continue, tick two boxes:
+**I have read and accept the notice** and the one about **no warranty, limitation of liability and indemnity**. Until
+you accept them the surveillance does not start. You can read the notice again at any time from the menu **Help ›
+Legal notice**.
+
 **macOS permissions.** SentiaVMS needs just one permission: to see the cameras on your home network. Press **Ask for
 permission now**: macOS shows a window saying “‘SentiaVMS’ would like to find and connect to devices on your local
 network”. Press **Allow** (it may appear twice, once for the app and once for the surveillance running in the
@@ -64,15 +70,15 @@ and graphics of your Mac and tells you which one it recommends:
   animal or an object for a person more often. With this model the assistant chat remembers less, is less reliable and needs a Mac with
   at least 32 GB.
 
-You can change model whenever you like from **Settings › General** (chapter “System settings”). Recognition and the
-model you chose are always needed; the other parts add features and can be added or removed later.
+You can change model whenever you like from **Settings › General** (chapter “System settings”). Recognition, the
+model you chose and recognising who has been by before are always needed; the other parts add features and can be added or removed later.
 
 
 | Feature | What it is for |
 |---|---|
 | Recognition of people and vehicles | finds people, vehicles and animals in the images (always) |
 | Second check and assistant | checks every detection before alerting you and answers in the chat (always) |
-| Recognising who has been by before | recognises family members and neighbours from build and clothing |
+| Recognising who has been by before | recognises family members and neighbours from build and clothing (always) |
 | Vehicles and number plates | recognises vehicles that come back and reads number plates that are close enough |
 | Face recognition | recognises people by their face when the camera is close enough |
 | Image enlargement | lets the assistant enlarge a detail of a photo or a video |
@@ -104,7 +110,9 @@ the same things on as before. A message that disappears by itself confirms the u
 
 The automatic check is turned off in **Settings › General › Check for updates automatically**; from the menu item you
 can always check by hand. Alternatively, just replace the app in Applications with the new one by hand. If an update
-needs an extra permission or some extra setting up, the setup assistant opens again by itself.
+needs an extra permission or some extra setting up, the setup assistant opens again by itself. If an update changes the
+legal notice, the app shows it to you again when it restarts: until you accept it the surveillance stays stopped and
+no alerts are sent.
 
 To **uninstall**, quit SentiaVMS (icon › **Quit SentiaVMS…**) and move the app to the Bin. The data stays in
 `~/Library/Application Support/SentiaVMS` and the recordings in their folder: delete them by hand if you no longer need

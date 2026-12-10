@@ -52,8 +52,9 @@ pulsanti per rispondere (per esempio fermare l'allarme o le automazioni).
 **Vicino** riceve solo le foto delle telecamere scelte, senza allarme, automazioni o comandi. Con **Permessi…** si
 sceglie voce per voce: allarme, automazioni, comandi, telecamere viste.
 
-> [!suggerimento] Con i vicini che collaborano alla sicurezza della via, scegli per loro solo le telecamere esterne:
-> vedranno chi passa davanti a casa, mai l'interno.
+> [!attenzione] Se aggiungi persone esterne alla famiglia, invia loro solo immagini della tua proprietà, e solo se la
+> legge del tuo paese lo consente. Le foto e i filmati restano anche sui server di Telegram: leggi le avvertenze
+> legali (menu **Aiuto › Avvertenze legali**).
 
 ## Alexa
 

@@ -53,8 +53,9 @@ and the buttons to reply (for example to stop the alarm or the automations).
 the house; **Neighbour** only receives the photos from the chosen cameras, with no alarm, automations or commands. With
 **Permissions…** you choose item by item: alarm, automations, commands, cameras they see.
 
-> [!suggerimento] With neighbours who help keep the street safe, choose only the outdoor cameras for them: they will
-> see who goes past the house, never the inside.
+> [!attenzione] If you add people outside your household, send them only images of your own property, and only where
+> the law of your country allows it. Photos and videos also stay on Telegram's servers: read the legal notice (menu
+> **Help › Legal notice**).
 
 ## Alexa
 

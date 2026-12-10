@@ -798,7 +798,7 @@ struct HeldBadge: View {
     let reasons: [HeldReason]
     @State private var open = false
 
-    var pendingClass: Bool { reasons.contains { $0.motivo == "classificazione" || $0.motivo == "verifica" } }
+    var pendingClass: Bool { reasons.contains { $0.motivo == "classificazione" } }
     var title: String {
         pendingClass ? L("Classificazioni in sospeso")
             : reasons.contains { $0.motivo == "analisi" } ? L("Da decidere nell'analisi") : L("Giornata da analizzare")
@@ -821,7 +821,7 @@ struct HeldBadge: View {
                     HStack(spacing: 8) {
                         Text("• " + r.text).font(.callout).fixedSize(horizontal: false, vertical: true)
                         Spacer(minLength: 8)
-                        if r.motivo == "classificazione" || r.motivo == "verifica" {
+                        if r.motivo == "classificazione" {
                             Button("Classifica…") { open = false; openForensicForEvent(named: r.evento ?? item.eventName) }
                                 .controlSize(.small)
                         } else if r.motivo == "analisi" {

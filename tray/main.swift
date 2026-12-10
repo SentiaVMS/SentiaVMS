@@ -304,6 +304,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         adv.addItem(.separator())
         adv.addItem(entry(L("Manuale utente"), #selector(openManual)))
         adv.addItem(entry(L("Segnala un problema…"), #selector(openReport)))
+        adv.addItem(entry(L("Avvertenze legali"), #selector(openDisclaimer)))
         let advItem = NSMenuItem(title: L("Avanzate"), action: nil, keyEquivalent: "")
         advItem.submenu = adv
         menu.addItem(advItem)
@@ -339,6 +340,9 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
             _ = i
             DispatchQueue.main.async {
                 self.install.show(step: step) { }
+                if CommandLine.arguments.contains("--installazione-accetta-avvertenze") {     // prove: come «Accetta e continua»
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 2) { Disclaimer.accept(); print("avvertenze accettate: \(Disclaimer.accepted), blocco: \(Disclaimer.blocking)") }
+                }
                 if CommandLine.arguments.contains("--installazione-avvia") {     // prove: accetta e scarica senza clic
                     DispatchQueue.main.asyncAfter(deadline: .now() + 2) { self.install.model.accepted = true; self.install.model.start() }
                 }
@@ -353,15 +357,20 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
             let cfgObj = (try? Data(contentsOf: Paths.data("config.json"))).flatMap { try? JSONSerialization.jsonObject(with: $0) } as? [String: Any]
             let camsOn = (cfgObj?["telecamere"] as? [[String: Any]] ?? []).contains { $0["attiva"] as? Bool == true }
             InstallController.pending = camsOn
-            if !camsOn { ensureService() }
+            // senza l'accettazione delle avvertenze legali (versione attuale del testo) la sorveglianza non parte
+            let startNow = !camsOn && !Disclaimer.blocking
+            if startNow { ensureService() }
             install.model.reload { [weak self] in
                 guard let self else { return }
                 if self.install.model.requiredReady && InstallController.setupDone {      // tutto pronto: niente assistente
-                    if InstallController.pending { InstallController.pending = false; self.ensureService() }
+                    InstallController.pending = false
+                    if Disclaimer.blocking { self.askDisclaimer(); return }     // avvertenze cambiate da un aggiornamento: solo quelle
+                    if !startNow { self.ensureService() }
                     return
                 }
                 if self.install.model.requiredReady && InstallController.pending {         // mancano solo i passi dei permessi
-                    InstallController.pending = false; self.ensureService()
+                    InstallController.pending = false
+                    if !Disclaimer.blocking { self.ensureService() }
                 }
                 self.install.show {
                     self.ensureService()
@@ -495,7 +504,8 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
                              (L("Incolla"), #selector(NSText.paste(_:)), "v", .command, nil),
                              (L("Seleziona tutto"), #selector(NSText.selectAll(_:)), "a", .command, nil)])
         _ = sub(L("Aiuto"), [(L("Manuale utente"), #selector(openManual), "?", .command, self),
-                          (L("Segnala un problema…"), #selector(openReport), "", [], self)])
+                          (L("Segnala un problema…"), #selector(openReport), "", [], self),
+                          (L("Avvertenze legali"), #selector(openDisclaimer), "", [], self)])
         let win = sub(L("Finestra"), [(L("Chiudi"), #selector(NSWindow.performClose(_:)), "w", .command, nil),
                                    (L("Riduci"), #selector(NSWindow.performMiniaturize(_:)), "m", .command, nil)])
         NSApp.mainMenu = main
@@ -901,6 +911,16 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if FileManager.default.fileExists(atPath: pdf.path) { NSWorkspace.shared.open(pdf) } else { NSSound.beep() }
     }
     @objc func openInstall() { install.show { [weak self] in self?.ensureService() } }
+    /// Aiuto › «Avvertenze legali»: il testo da rileggere (Disclaimer.swift).
+    let disclaimerWindow = DisclaimerWindowController()
+    @objc func openDisclaimer() { disclaimerWindow.show() }
+    /// Avvertenze legali non accettate (prima installazione o testo cambiato da un aggiornamento): l'assistente sul passo
+    /// delle avvertenze, se non e' gia' aperto; se il resto e' gia' pronto mostra solo quello. Accettate, la sorveglianza parte.
+    func askDisclaimer() {
+        if install.window?.isVisible == true { return }
+        let only = InstallController.setupDone && install.model.requiredReady
+        install.show(step: InstallModel.Step.disclaimer.rawValue, onlyDisclaimer: only) { [weak self] in self?.ensureService() }
+    }
     /// Dalle Impostazioni: scaricare l'altro modello (l'assistente si apre sulla scelta, gia' fatta).
     func openInstallFor(choice: String) {
         install.show(step: InstallModel.Step.features.rawValue, choice: choice) { [weak self] in self?.ensureService() }

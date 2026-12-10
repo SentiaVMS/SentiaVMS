@@ -42,11 +42,14 @@ siti: icona di SentiaVMS › Avanzate › **Segnala un problema…** (oppure men
 
 1. Scrivi **Cosa non funziona?** e, se vuoi, **Cosa stavi facendo quando è successo?**
 2. Lascia **Aggiungi i dati per l'analisi**: allega le ultime righe dei registri, gli errori del programma, la versione
-   dell'app e del Mac e le impostazioni. **Password, codici, nomi di telecamere, persone e dispositivi, indirizzi e
-   posizione della casa vengono tolti.** Nessuna immagine o filmato.
+   dell'app e del Mac e le impostazioni. **Password, codici, nomi di telecamere, persone, veicoli e dispositivi,
+   targhe, indirizzi e posizione della casa, il nome del Mac e il tuo nome utente vengono tolti.** Nessuna immagine o
+   filmato.
+   Quello che scrivi tu invece parte così com'è: non metterci nomi o altri dati personali.
 3. **Guarda cosa viene inviato** mostra esattamente il contenuto, prima di inviarlo.
 4. Premi **Invia**. Ricevi un **codice della segnalazione**: tienilo, se ci scrivi ancora.
 
 
-La segnalazione non è pubblica: la legge solo chi sviluppa l'app. Se l'invio non riesce (per esempio senza internet),
+La segnalazione non è pubblica: la legge solo chi sviluppa l'app. Arriva attraverso un servizio ospitato da
+Cloudflare, che come ogni collegamento a internet vede il tuo indirizzo IP. Se l'invio non riesce (per esempio senza internet),
 quello che hai scritto resta lì e puoi riprovare.

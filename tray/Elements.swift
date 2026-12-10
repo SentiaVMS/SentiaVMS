@@ -105,6 +105,8 @@ struct EDet: Identifiable {
     let soloMiniatura: Bool; let senzaImmagine: Bool
     /// Messa qui dal sistema (assegnazione automatica) e non ancora verificata; `verificata`: «giusta» / «sbagliata».
     let daVerificare: Bool; let verificata: String?
+    /// Somiglia poco alle altre immagini della stessa identita' (in fondo all'elenco: forse non e' lei).
+    let pocoSimile: Bool
     /// Il riquadro si riferisce alla foto. Falso per le figure separate da una scena: il loro riquadro e' quello del
     /// fotogramma all'istante «secondo» dello spezzone, non della foto dell'evento (scattata in un altro momento).
     let boxOnPhoto: Bool
@@ -117,6 +119,7 @@ struct EDet: Identifiable {
         fonte = d["fonte"] as? String
         soloMiniatura = d["solo_miniatura"] as? Bool ?? false; senzaImmagine = d["senza_immagine"] as? Bool ?? false
         daVerificare = d["da_verificare"] as? Bool ?? false; verificata = d["verificata"] as? String
+        pocoSimile = d["poco_simile"] as? Bool ?? false
         if let b = d["riquadro_su_foto"] as? Bool { boxOnPhoto = b }
         else if let f = d["figura_separata"] as? Bool { boxOnPhoto = !f }
         else { boxOnPhoto = !(num != nil && sec != nil) }    // archivio senza l'indicazione: come prima
@@ -2127,7 +2130,7 @@ struct ElementsPageView: View {
                             ForEach(model.groupsHere, id: \.self) { Text(groupTitle($0, vehicle: model.which == "veicoli")).tag($0) }
                             Text("Senza gruppo").tag("nessuno")
                             Text("Raggruppati dal sistema").tag("auto")
-                            Text("Da verificare (assegnate dal sistema)").tag("verifica")
+                            Text("Con immagini messe dal sistema").tag("verifica")
                         }
                         .labelsHidden().frame(width: 170)
                     }
@@ -2285,7 +2288,7 @@ struct EIdentityRow: View {
                         .background(Capsule().fill(elementGroupColor(i.gruppo).opacity(0.18)))
                     Text(i.passaggi == 1 ? L("1 passaggio") : L("%lld passaggi", i.passaggi)).font(.caption2).foregroundStyle(.secondary)
                     if i.daVerificare > 0 {
-                        Text("\(i.daVerificare) da verificare").font(.caption2.weight(.semibold)).foregroundStyle(.orange)
+                        Text("\(i.daVerificare) messe dal sistema").font(.caption2).foregroundStyle(.secondary)
                             .help("Immagini messe qui dal sistema da solo: aprila e conferma o correggi")
                     }
                     if let u = i.ultimo { Text("ultimo \(elementTime(u))").font(.caption2).foregroundStyle(.secondary) }
@@ -2448,13 +2451,13 @@ struct ElementsDetailView: View {
                     // assegnate dal sistema da solo (sopra soglia): si verificano qui, prima di tutto il resto (30/11)
                     let who = nome ?? elementName(nil, gruppo, id, vehicle: vehicle)
                     HStack(alignment: .firstTextBaseline, spacing: 10) {
-                        Text("Da verificare (\(toCheck.count))").font(.headline).foregroundStyle(.orange)
+                        Text("Messe dal sistema (\(toCheck.count))").font(.headline)
                         if toCheck.count > 1 {
                             Button("Sono tutte di \(who)") { model.verifyAll(id) }
                                 .buttonStyle(.borderedProminent).controlSize(.small).disabled(model.busy)
                         }
                     }
-                    Text("Il sistema le ha messe qui da solo perché molto simili a \(who). Guarda le immagini: se è \(who) conferma, altrimenti scegli chi è.")
+                    Text("Il sistema le ha messe qui da solo perché molto simili a \(who), e valgono già come le altre. Se vuoi, dai un'occhiata: se una non è \(who), scegli chi è.")
                         .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                     LazyVGrid(columns: bigCols, spacing: 10) {
                         ForEach(toCheck) { x in detTile(x, height: 190) }
@@ -2808,6 +2811,10 @@ struct ElementsDetailView: View {
                     }
                 }
             Text("\(elementTime(x.inizio)) · \(x.camera)").font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+            if x.pocoSimile {
+                Text("somiglia poco alle altre").font(.caption2.weight(.semibold)).foregroundStyle(.orange)
+                    .help("Il sistema la trova poco simile alle altre immagini: se non è la stessa persona o cosa, toglila da qui.")
+            }
             if x.daVerificare {
                 // assegnata dal sistema da solo: si verifica qui, con il nome (30/11, l'autore)
                 let who = nome ?? elementName(nil, gruppo, id, vehicle: vehicle)
@@ -2816,7 +2823,7 @@ struct ElementsDetailView: View {
                     HStack(spacing: 6) {
                         Button("È \(who)") { model.verify(x.id, ok: true) }
                             .buttonStyle(.borderedProminent)
-                            .help("Giusto: diventa una tua classificazione e serve a riconoscerlo meglio")
+                            .help("Giusto: resta qui e non compare più fra quelle messe dal sistema")
                         Menu("È un altro…") { otherChoices { o, g, t in model.verify(x.id, ok: false, other: o, otherTitle: t, group: g) }
                             Divider()
                             Button("Non so chi è: rimettila da classificare") { model.verify(x.id, ok: false) }
@@ -2985,8 +2992,21 @@ func openForensicForEvent(named eventName: String) {
         if o == nil { missing = L("Non riesco a cercare questo evento nell'archivio.") + (scriptErrorText("elementi.py").map { " \($0)" } ?? "") }
         else if d["trovato"] as? Bool == false {
             missing = L("Questo evento non è ancora nell'archivio: ci entra entro un paio di minuti dalla registrazione. Riprova fra poco.")
+        } else if d["motivo"] as? String == "attesa" {
+            missing = L("Il programma sta ancora preparando questa figura: riprova fra un paio di minuti.")
+        } else if d["motivo"] as? String == "non_riconoscibile" {
+            missing = L("In questo evento la figura si vede troppo poco per riconoscerla: non si può classificare.")
+        } else if d["motivo"] as? String == "scartato" {
+            missing = L("Questo evento l'hai scartato senza classificarlo: non c'è niente da fare.")
         } else if d["motivo"] as? String == "non_chiesto" {
-            missing = L("Il sistema non ha chiesto di classificare questo evento: non sembrava una persona, oppure era un oggetto fermo già noto.")
+            // scartato dal sistema: l'utente puo' classificarlo lo stesso -> diventa una scheda di «Da classificare»
+            runAppScript("elementi.py", ["--chiedi", eventName]) { a in
+                let scheda = (a as? [String: Any])?["scheda"] as? String
+                let page = app.forensic.model?.classifyPage
+                page?.reveal(scheda ?? eventName, missing: L("Di questo evento non restano più immagini da classificare."))
+                page?.load()        // la scheda e' appena nata: l'elenco letto prima non la contiene
+            }
+            return
         } else {
             missing = L("Questo evento non è fra quelli da classificare: è più vecchio del periodo mostrato o i suoi file sono stati eliminati.")
         }
@@ -3847,11 +3867,8 @@ struct ECompareSheet: View {
             let rows = (d["rilevazioni"] as? [[String: Any]] ?? []).map(EDet.init)
             let all = rows.filter { ($0.foto != nil || $0.video != nil) && !$0.senzaImmagine }
             gone = rows.count - all.count
-            // prima quelle del dataset (servono a riconoscerla), poi le piu' recenti
-            dets = all.sorted { a, b in
-                let da = a.nelDataset ?? false, db = b.nelDataset ?? false
-                return da != db ? da : (a.inizio ?? "") > (b.inizio ?? "")
-            }
+            // l'ordine e' quello dell'archivio: prima quelle usate per riconoscere, dalla piu' sicura alla meno sicura
+            dets = all
         }
     }
 }

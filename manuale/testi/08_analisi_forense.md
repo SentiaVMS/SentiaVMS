@@ -12,6 +12,24 @@ Qui arrivano le rilevazioni che il sistema non sa ancora attribuire: eventi con 
 veicoli. A sinistra l'elenco, con filtri per tipo (eventi registrati, presenze), telecamera e genere; a destra la scena
 con la figura evidenziata nel **riquadro giallo**.
 
+**Cosa arriva qui e cosa no.** Una persona arriva solo se il sistema è riuscito a prenderne l'**impronta**, cioè
+corporatura e vestiti: è ciò che gli permette di riconoscerla quando torna. Se la figura si vede troppo poco (tagliata
+dal bordo, coperta, troppo lontana) l'impronta non si può prendere: quella figura non viene proposta e non si può
+classificare come persona, perché anche con un nome il sistema non saprebbe riconoscerla dopo. Per lo stesso motivo
+dentro una persona non restano passaggi senza impronta. Che fine fa:
+
+- se era **dentro la proprietà** ed è stata confermata come persona, resta negli eventi e nell'analisi della giornata
+  come **Persona non riconoscibile**, con foto e filmato fino all'archiviazione (se la telecamera non ha aree
+  disegnate, tutta l'inquadratura vale come dentro);
+- se era **fuori dalla proprietà**, o non è mai stata confermata come persona, non conta e foto e filmato vanno nel
+  Cestino del Mac.
+
+Animali, oggetti fermi e disturbi arrivano sempre: classificarli insegna al sistema a non segnalarli più.
+
+Ciò che il sistema assegna da solo a una persona, a un veicolo, a un animale o a un oggetto già classificati vale
+come una classificazione fatta da te: non devi confermarlo. Nella pagina di ogni identità le immagini sono ordinate
+dalla più somigliante alla meno somigliante; se ne togli una, torna qui da classificare.
+
 
 Per ogni figura scegli il **gruppo**:
 
@@ -23,6 +41,11 @@ Per ogni figura scegli il **gruppo**:
 | Animali | il cane di casa, un gatto, un animale selvatico |
 | Oggetti | qualcosa di fermo scambiato per una figura (un telo, un vaso, un cespuglio) |
 | Disturbo | pioggia, nebbia, insetti, riflessi |
+
+> [!attenzione] Dare un nome alle persone e tenerne la storia è una tua scelta, e per chi non vive in casa (vicini,
+> visitatori, passanti) può essere vietato dalla legge del tuo paese. Prima di classificare persone esterne alla
+> famiglia leggi le avvertenze legali (menu **Aiuto › Avvertenze legali**). Il riconoscimento può sbagliare: non è mai
+> una prova di chi sia una persona.
 
 Puoi dare anche un **nome** (facoltativo): scrivilo, oppure usa **Nomi già usati** o **Scegli fra le persone…**. Con un
 nome, tutte le immagini di quella persona si raccolgono insieme nella scheda Persone.
@@ -41,8 +64,9 @@ nome, tutte le immagini di quella persona si raccolgono insieme nella scheda Per
 ### Cosa fa il sistema da solo
 
 Quando è molto sicuro, SentiaVMS assegna da solo un passaggio a una persona già classificata (per esempio la stessa
-persona, vista lo stesso giorno, con gli stessi vestiti). Queste assegnazioni si **verificano dopo**: nelle schede
-Persone e Veicoli il filtro **Da verificare** le mostra, con «È …» per confermare o «È un altro…» per correggere.
+persona, vista lo stesso giorno, con gli stessi vestiti). Queste assegnazioni valgono subito, senza la tua conferma. Se vuoi
+controllarle, nelle schede Persone e Veicoli il filtro **Con immagini messe dal sistema** le mostra, con «È …» per
+confermare o «È un altro…» per correggere.
 
 ## Persone
 

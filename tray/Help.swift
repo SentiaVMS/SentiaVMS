@@ -285,7 +285,8 @@ Troppo a destra si rischia di perdere una persona lontana e immobile nella nebbi
         Telegram e premere Avvia una volta, altrimenti Telegram non permette al bot di scrivergli. \
         Poi prova con "Invia messaggio di prova".
         «Famiglia»: tutti i permessi e tutte le telecamere. «Vicino»: solo le foto degli eventi delle \
-        telecamere scelte. Con «Permessi…» scegli per ognuno: domanda dell'allarme, automazioni, comandi \
+        telecamere scelte. Se aggiungi persone esterne alla famiglia, invia loro solo immagini della tua \
+        proprietà, e solo se la legge del tuo paese lo consente. Con «Permessi…» scegli per ognuno: domanda dell'allarme, automazioni, comandi \
         del bot (e messaggi di servizio, come l'inizio della simulazione di presenza) e telecamere.
         Le foto arrivano senza pulsanti: chi è e com'è il comportamento si decide solo nell'app, in \
         «Da classificare» nella finestra «Analisi forense».

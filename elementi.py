@@ -503,6 +503,9 @@ def _requeue(c, nid: str):
     if not node(c, r)["gruppo"]:
         for leaf in leaves(c, r):
             c.execute("UPDATE rilevazioni SET da_classificare=1 WHERE id=?", (leaf,))
+            # tolta adesso da un'identita' (10/12): si rivede in «Da classificare» anche se l'evento e' vecchio e
+            # ne resta solo la miniatura (to_classify)
+            _set_dati(c, leaf, rimessa_il=now())
 
 
 def set_attr(c, nid: str, key: str, value: str | None, chi="utente") -> int:
@@ -606,7 +609,7 @@ def has_image(c, nid: str) -> bool:
         if not r:
             continue
         d = json.loads(r["dati"] or "{}")
-        if d.get("sostituita_da"):
+        if d.get("sostituita_da") or d.get("non_riconoscibile"):
             continue
         # un file da cui la miniatura non si e' potuta fare (illeggibile, senza la figura) non e' un'immagine
         if (d.get("miniatura") and Path(d["miniatura"]).exists()) or (_has_source(r) and not d.get("miniatura_mancante")):
@@ -624,6 +627,9 @@ def _need_image(cfg, c, rid: str):
     if not root or root["gruppo"] in (None, NOISE):
         return
     r = c.execute("SELECT * FROM rilevazioni WHERE id=?", (rid,)).fetchone()
+    if r and root["gruppo"] in PERSON_GROUPS and node(c, rid)["specie"] == "persona" and prints_possible() \
+            and (json.loads(r["dati"] or "{}").get("impronta_corpo_mancante") or not has_body_print(c, rid)):
+        raise ValueError(t("questa figura si vede troppo poco per riconoscerla: non si puo' classificare come persona"))
     if r and cfg is not None:
         try:
             ensure_thumbnail(cfg, c, r)
@@ -994,7 +1000,7 @@ def dataset_ids(cfg, c) -> set:
     ids = set()
     by_root: dict = {}
     for it in _person_items(cfg, c):
-        if it["gruppo"] and it["fidata"]:          # solo classificate da te (le automatiche dopo la verifica)
+        if it["gruppo"] and it["fidata"]:          # classificate da te o messe dal sistema in un'identita' classificata
             by_root.setdefault(it["root"], []).append(it)
     for xs in by_root.values():
         ids |= person_dataset(xs)
@@ -1073,8 +1079,15 @@ def _person_items(cfg, c) -> list[dict]:
                         "file": r["file"],
                         # una figura dichiarata; le figure separate (altro ritaglio, non tarate) solo proposte
                         "una": d.get("figure_max") == 1 and not d.get("figura"),
-                        "fidata": bool(root["gruppo"]) and not root["automatico"] and d.get("assegnata") != "sistema"
-                                  and not node(c, r["rilevazione"])["automatico"]})
+                        # 10/12 (l'autore): UNA regola per persone, veicoli, animali e oggetti. Cio' che il sistema
+                        # ha messo da solo in un'identita' classificata vale come cio' che ha classificato l'utente
+                        # (lo ha fatto perche' molto sicuro): entra nel dataset e nel riconoscimento. L'utente, se
+                        # vuole, la toglie («E' un altro…»): staccata, non conta piu'
+                        "fidata": bool(root["gruppo"]),
+                        # classificata proprio dall'utente: serve solo alla MISURA dell'automatica (autonomia.py),
+                        # che non deve giudicare il sistema con le sue stesse assegnazioni
+                        "da_utente": bool(root["gruppo"]) and not root["automatico"] and d.get("assegnata") != "sistema"
+                                     and not node(c, r["rilevazione"])["automatico"]})
     return out
 
 
@@ -1269,7 +1282,7 @@ def animal_gallery(cfg) -> list[dict]:
                               JOIN rilevazioni r ON r.id=i.rilevazione WHERE i.tipo='aspetto'""").fetchall():
             root = node(c, root_of(c, r["rilevazione"]))
             d = json.loads(r["dati"] or "{}")
-            if root["gruppo"] != "animali" or root["automatico"] or d.get("assegnata") == "sistema":
+            if root["gruppo"] != "animali":       # anche quelli messi dal sistema (10/12: una regola per tutti)
                 continue
             p = _load_npz(r["file"])
             if p and "forma" in p:
@@ -1298,7 +1311,7 @@ def _aspect_items(cfg, c, specie: str) -> list[dict]:
         d = json.loads(r["dati"] or "{}")
         out.append({"id": r["rilevazione"], "root": root["id"], "gruppo": root["gruppo"], "nome": root["nome"],
                     "p": p, "targa": d.get("targa"), "day": (r["inizio"] or "")[:10],
-                    "fidata": bool(root["gruppo"]) and not root["automatico"] and d.get("assegnata") != "sistema"})
+                    "fidata": bool(root["gruppo"])})       # come le persone: vale anche cio' che ha messo il sistema
     return out
 
 
@@ -2113,6 +2126,56 @@ def _figure_redo(d: dict) -> bool:
     return elementi_figure.redo(d)
 
 
+_prints_possible = None
+
+
+def _not_person_candidate(r, d: dict) -> bool:
+    """Rilevata come figura umana ma probabilmente altro: presenza dubbia dell'indagine, o evento non confermato con
+    la proposta «Oggetto fermo» / «Animale». Si classifica come prima (insegna al sistema a non segnalarla piu')."""
+    if _sure_person(r, d):
+        return False
+    # (anche l'evento non confermato che l'utente ha chiesto di classificare: di solito per dirlo oggetto o disturbo)
+    return bool((r["fonte"] == "indagine" and (d.get("accertamento") or {}).get("stato") == "dubbia")
+                or _group_props(d) or d.get("chiesta_da"))
+
+
+def prints_possible() -> bool:
+    global _prints_possible
+    if _prints_possible is None:
+        try:
+            import fisionomia
+            _prints_possible = bool(fisionomia.available())
+        except Exception:
+            _prints_possible = False
+    return _prints_possible
+
+
+def has_body_print(c, rid: str) -> bool:
+    return c.execute("SELECT 1 FROM impronte WHERE rilevazione=? AND tipo='corpo'", (rid,)).fetchone() is not None
+
+
+def presentable(c, r, d: dict | None = None) -> str:
+    """UNA regola per «Da classificare» (10-11/12, l'autore), usata da pagina, conteggi, «Classifica…», file trattenuti
+    e blocco dell'analisi: «si» = si presenta; «attesa» = una persona di cui l'impronta non e' ancora stata calcolata
+    (arriva al giro dopo); «no» = non si presenta.
+    - una PERSONA solo con un'impronta del corpo valida, senza eccezioni (neanche chiesta o rimessa li' dall'utente:
+      classificata, non si potrebbe comunque riconoscere dopo);
+    - veicoli, animali, oggetti fermi e presenze dubbie come prima: classificarli e' cio' che insegna al sistema a
+      non segnalarli piu' (anche un oggetto o un animale puo' avere un'«impronta»: non basta a distinguerli).
+    Senza i modelli dell'aspetto (ora obbligatori; qui solo per prudenza) la regola dell'impronta non vale."""
+    d = json.loads(r["dati"] or "{}") if d is None else d
+    if d.get("sostituita_da") or d.get("scartata_in_blocco") or d.get("non_riconoscibile"):
+        return "no"
+    n = node(c, r["id"])
+    if not n or node(c, root_of(c, r["id"]))["gruppo"]:
+        return "no"
+    if n["specie"] != "persona" or _not_person_candidate(r, d) or not prints_possible():
+        return "si"
+    if d.get("impronta_corpo_mancante"):
+        return "no"
+    return "si" if has_body_print(c, r["id"]) else "attesa"
+
+
 def to_classify(cfg, days: int | None = None) -> dict:
     """Eventi con rilevazioni da classificare (una scheda per evento; le presenze dell'indagine senza evento della
     sorveglianza sono schede a se'). Ultimi `days` giorni (TODO_DAYS); a parte i conteggi delle piu' vecchie
@@ -2120,22 +2183,33 @@ def to_classify(cfg, days: int | None = None) -> dict:
     c = connect(cfg)
     since = (dt.date.today() - dt.timedelta(days=days or TODO_DAYS)).isoformat()
     rows = c.execute("""SELECT r.* FROM rilevazioni r JOIN nodi n ON n.id=r.id
-                        WHERE r.da_classificare=1 AND (r.inizio IS NULL OR r.inizio >= ?) ORDER BY r.inizio DESC""",
-                     (since,)).fetchall()
+                        WHERE r.da_classificare=1 AND (r.inizio IS NULL OR r.inizio >= ?
+                                                       OR r.dati LIKE '%"rimessa_il"%') ORDER BY r.inizio DESC""",
+                     (since,)).fetchall()       # (anche quelle vecchie che l'utente ha appena tolto da un'identita')
     older = 0
-    for r in c.execute("SELECT id FROM rilevazioni WHERE da_classificare=1 AND inizio < ?", (since,)).fetchall():
-        older += not node(c, root_of(c, r["id"]))["gruppo"]
+    for r in c.execute("""SELECT * FROM rilevazioni WHERE da_classificare=1 AND inizio < ?
+                          AND dati NOT LIKE '%"rimessa_il"%'""", (since,)).fetchall():
+        older += presentable(c, r) == "si"
     cards: dict[str, dict] = {}
-    nofiles = 0
+    nofiles = attesa = 0
     for r in rows:
-        if node(c, root_of(c, r["id"]))["gruppo"]:
+        dr = json.loads(r["dati"] or "{}")
+        st = presentable(c, r, dr)    # solo persone con l'impronta e veicoli (regola unica)
+        if st != "si":
+            attesa += st == "attesa"
             continue
-        if not any(f and Path(f).exists() for f in (r["foto"], r["video"])):
+        th = dr.get("miniatura")
+        th = th if th and Path(th).exists() else None
+        if not any(f and Path(f).exists() for f in (r["foto"], r["video"])) and not th:
             nofiles += 1              # cestinati o ruotati: l'archivio non cambia, la scheda non si mostra
             continue
         key = r["evento"] or r["id"]
+        # foto e filmato ruotati ma resta la miniatura (un'immagine tolta da un'identita' dopo la rotazione): la
+        # scheda si mostra con quella
+        foto = r["foto"] if r["foto"] and Path(r["foto"]).exists() else th
         cd = cards.setdefault(key, {"scheda": key, "evento": r["evento"], "camera": r["camera"], "inizio": r["inizio"],
-                                    "foto": r["foto"], "video": r["video"], "rilevazioni": []})
+                                    "foto": foto, "video": r["video"] if r["video"] and Path(r["video"]).exists() else None,
+                                    "rilevazioni": []})
         cd["rilevazioni"].append(_det_view(c, r))
     # nella scheda anche le figure gia' classificate dello stesso evento (per contesto, numerate insieme)
     for cd in cards.values():
@@ -2151,7 +2225,7 @@ def to_classify(cfg, days: int | None = None) -> dict:
         cd["rilevazioni"].sort(key=lambda v: (v["riquadro"] or [9])[0])
     out = sorted(cards.values(), key=lambda x: x["inizio"] or "", reverse=True)
     return {"schede": out, "totale": sum(1 for cd in out for v in cd["rilevazioni"] if not v.get("gia_classificata")),
-            "giorni": days or TODO_DAYS, "piu_vecchie": older, "senza_file": nofiles}
+            "giorni": days or TODO_DAYS, "piu_vecchie": older, "senza_file": nofiles, "in_attesa_di_impronta": attesa}
 
 
 def event_target(cfg, ev: str) -> dict:
@@ -2164,8 +2238,17 @@ def event_target(cfg, ev: str) -> dict:
     if not rows:
         return {"trovato": False, "evento": ev}
     roots = [(r, node(c, root_of(c, r["id"]))) for r in rows]
-    if any(r["da_classificare"] and not root["gruppo"] for r, root in roots):
+    states = [presentable(c, r) for r, root in roots if r["da_classificare"]]
+    if "si" in states:
         return {"trovato": True, "evento": ev, "scheda": ev}
+    if "attesa" in states:
+        return {"trovato": True, "evento": ev, "scheda": None, "motivo": "attesa"}
+    if not any(root["gruppo"] for _, root in roots) and \
+            any(json.loads(r["dati"] or "{}").get("impronta_corpo_mancante") for r, _ in roots):
+        return {"trovato": True, "evento": ev, "scheda": None, "motivo": "non_riconoscibile"}
+    if not any(root["gruppo"] for _, root in roots) and \
+            any(json.loads(r["dati"] or "{}").get("scartata_in_blocco") for r, _ in roots):
+        return {"trovato": True, "evento": ev, "scheda": None, "motivo": "scartato"}
     if not any(root["gruppo"] for _, root in roots):
         # nell'archivio ma mai chiesto (non sembrava una persona, oggetto fermo gia' noto): niente scheda ne' identita'
         return {"trovato": True, "evento": ev, "scheda": None, "motivo": "non_chiesto"}
@@ -2173,6 +2256,34 @@ def event_target(cfg, ev: str) -> dict:
                    next(((r, root) for r, root in roots if root["gruppo"]), roots[0]))
     return {"trovato": True, "evento": ev, "scheda": None, "radice": root["id"], "gruppo": root["gruppo"],
             "specie": root["specie"] or node(c, r["id"])["specie"]}
+
+
+def ask_event(cfg, ev: str, chi="utente") -> dict:
+    """«Classifica…» su un evento che il SISTEMA non aveva chiesto di classificare (non gli sembrava una persona, o un
+    oggetto fermo gia' noto): l'utente puo' classificarlo lo stesso, quindi le sue rilevazioni entrano in «Da
+    classificare» (10/12, l'autore: scartato dal sistema = ancora classificabile; scartato dall'utente = scartato e
+    basta, `scartata_in_blocco` non si riapre). Ritorna la scheda da aprire."""
+    c = connect(cfg)
+    c.execute("BEGIN IMMEDIATE")
+    try:
+        n = 0
+        for r in c.execute("SELECT * FROM rilevazioni WHERE evento=?", (ev,)).fetchall():
+            d = json.loads(r["dati"] or "{}")
+            if d.get("sostituita_da") or d.get("scartata_in_blocco") or not node(c, r["id"]) \
+                    or node(c, root_of(c, r["id"]))["gruppo"] or r["da_classificare"] or not _has_source(r):
+                continue
+            if node(c, r["id"])["specie"] == "persona" and d.get("impronta_corpo_mancante") \
+                    and not _not_person_candidate(r, d):
+                continue              # una figura senza impronta non si classifica
+            d["chiesta_da"] = chi
+            c.execute("UPDATE rilevazioni SET da_classificare=1, dati=? WHERE id=?", (_j(d), r["id"]))
+            audit(c, chi, "detto", "da classificare", r["id"], {"da_classificare": 0}, {"da_classificare": 1})
+            n += 1
+        c.execute("COMMIT")
+    except Exception:
+        c.execute("ROLLBACK")
+        raise
+    return {"evento": ev, "chieste": n, "scheda": ev if n else None}
 
 
 def todo_count(cfg, days: int | None = None) -> int:
@@ -2327,6 +2438,9 @@ def page(cfg, which: str) -> dict:
                   if not json.loads(x[1] or "{}").get("sostituita_da")]
         if lv and not has_image(c, n["id"]):
             continue        # senza piu' nessuna immagine non si riconosce: non si mostra (--pulisci-senza-immagine)
+        if lv and not n["gruppo"] and not c.execute(
+                f"SELECT 1 FROM rilevazioni WHERE da_classificare=1 AND id IN ({','.join('?' * len(lv))})", lv).fetchone():
+            continue        # raggruppate dal sistema ma senza piu' niente da decidere (es. scartate in blocco): non e' un'identita'
         if not lv and not n["nome"]:
             # niente da mostrare: evento intero sostituito dalle sue figure (classificate a parte) o associazione vuota
             continue
@@ -2399,10 +2513,73 @@ def detail(cfg, nid: str) -> dict:
         for v in dets:
             v["nel_dataset"] = v["id"] in keep
         dets.sort(key=lambda v: not v["nel_dataset"])
+    # dalla piu' sicura alla meno sicura (10/12): prima quelle usate per riconoscere, dentro ogni parte per
+    # somiglianza con le altre immagini dell'identita'; quelle non confrontabili in fondo, le piu' recenti prima
+    if n["gruppo"] and n["gruppo"] != NOISE and len(dets) > 1:
+        try:
+            ms = match_scores(cfg, c, rid)
+        except Exception:
+            ms = {}
+        for v in dets:
+            m = ms.get(v["id"])
+            v["somiglianza"] = m["s"] if m else None
+            v["poco_simile"] = bool(m and m["poco"])
+        dets.sort(key=lambda v: v["inizio"] or "", reverse=True)
+        dets.sort(key=lambda v: (not v.get("nel_dataset", True), v["somiglianza"] is None, -(v["somiglianza"] or 0.0)))
     return {"id": rid, "tipo": n["tipo"], "specie": n["specie"], "gruppo": n["gruppo"], "nome": n["nome"],
             "attributi": attrs(c, rid),
             "automatico": bool(n["automatico"]) or n["origine"] == "automatico", "albero": tree(rid), "rilevazioni": dets,
             "audit": aud, "profilo": prof, "dataset": ds, "ritratto": portrait_of(c, rid)}
+
+
+MATCH_LOW = {"persona": 0.5, "aspetto": 0.55, "zona": 0.5}     # sotto: «somiglia poco alle altre»
+
+
+def match_scores(cfg, c, rid: str) -> dict:
+    """Quanto ogni immagine dell'identita' `rid` somiglia alle ALTRE sue immagini (10/12, l'autore: nella pagina
+    dell'identita' le immagini vanno dalla piu' sicura alla meno sicura, cosi' quelle da togliere si trovano in
+    fondo). Media delle 3 somiglianze piu' alte con le altre immagini (i vestiti e la luce cambiano: conta somigliare
+    ad alcune, non a tutte). {id: {"s": 0..1, "poco": bool}}; chi non ha un'impronta o e' sola non compare."""
+    n = node(c, rid)
+    mine = set(leaves(c, rid))
+    pairs: dict[str, list] = {}
+
+    def add(a, b, s):
+        if s is not None:
+            pairs.setdefault(a, []).append(float(s))
+            pairs.setdefault(b, []).append(float(s))
+    if n["gruppo"] == "oggetti" or (n["specie"] == "oggetto" and n["gruppo"] != "animali"):
+        import numpy as np
+        kind = "zona"
+        fs = []
+        for x in mine:
+            r = c.execute("SELECT * FROM rilevazioni WHERE id=?", (x,)).fetchone()
+            f = _zone_features(r) if r and not json.loads(r["dati"] or "{}").get("sostituita_da") else None
+            if f is not None:
+                fs.append((x, f))
+        for i, (a, fa) in enumerate(fs):
+            for b, fb in fs[i + 1:]:
+                if fa["ir"] == fb["ir"]:
+                    add(a, b, max(0.0, float(np.dot(fa["look"], fb["look"]) / len(fa["look"]))))
+    elif n["gruppo"] == "animali" or n["specie"] == "veicolo":
+        import veicoli
+        kind = "aspetto"
+        ps = [(x, p) for x in mine for p in [_aspect_print(c, x)] if p and "forma" in p]
+        for i, (a, pa) in enumerate(ps):
+            for b, pb in ps[i + 1:]:
+                add(a, b, veicoli.aspect_similarity(pa, pb))
+    else:
+        kind = "persona"
+        its = [o for o in _person_items(cfg, c) if o["id"] in mine]
+        for i, a in enumerate(its):
+            for b in its[i + 1:]:
+                if a["ir"] == b["ir"]:
+                    add(a["id"], b["id"], _prob(a, b, a["day"] == b["day"]))
+    out = {}
+    for x, ss in pairs.items():
+        s = sum(sorted(ss, reverse=True)[:3]) / min(3, len(ss))
+        out[x] = {"s": round(s, 3), "poco": s < MATCH_LOW[kind]}
+    return out
 
 
 def _shown_root(c, rid: str) -> bool:
@@ -2843,7 +3020,10 @@ def store_labels(cfg) -> dict[str, dict]:
         multi = r["chiave"].count(":") > 1 or bool(d.get("sostituita_da") and (d.get("figure_estratte") or {}).get("persone", 0) > 1)
         auto = bool(root["automatico"]) or d.get("assegnata") == "sistema" or bool(node(c, r["id"])["automatico"])
         lab = {"chi": GROUP_CHI[root["gruppo"]], "persona": root["id"] if is_identity(root) else None,
-               "cosa": old.get("cosa"), "sospetto": bool(old.get("sospetto")), "da": "archivio", "fidata": not auto,
+               # 10/12 (l'autore): regola unica, anche per il silenzio delle persone note: cio' che il sistema ha
+               # messo in un'identita' classificata vale come cio' che ha classificato l'utente
+               "cosa": old.get("cosa"), "sospetto": bool(old.get("sospetto")), "da": "archivio", "fidata": True,
+               "automatica": auto,
                "multipla": multi or bool((out.get(r["evento"]) or {}).get("chi"))}
         out[r["evento"]] = lab
     # eventi tolti dall'archivio (doppioni, scarti): l'etichetta vecchia di Telegram / sessione non torna valida
@@ -3043,6 +3223,10 @@ def sync(cfg, teach=None, forget=None, figures: bool = False, full: bool = False
     except Exception as e:
         work = True
         log.warning("elementi: impronte degli animali non calcolate: %s", e)
+    try:      # impronta del corpo di presenze e figure rimaste senza; le impossibili escono da «Da classificare»
+        rep["impronte_persone"] = attach_body_prints(cfg)
+    except Exception as e:
+        log.warning("elementi: impronte delle persone non calcolate: %s", e)
     try:      # indagine: si usa solo l'accertato (persona / non persona; le dubbie in Da classificare)
         import indagine_accerta
         acc = indagine_accerta.run(cfg, limit=40)
@@ -3258,9 +3442,9 @@ def ensure_thumbnail(cfg, c, r, views: dict | None = None) -> str | None:
 
 
 def _user_animal(c, rid: str, d: dict) -> bool:
-    """Rilevazione nel gruppo «animali» per scelta dell'utente (non assegnata dal sistema)."""
+    """Rilevazione nel gruppo «animali», classificata dall'utente o messa li' dal sistema (10/12: stessa regola)."""
     root = node(c, root_of(c, rid))
-    return bool(root) and root["gruppo"] == "animali" and not root["automatico"] and d.get("assegnata") != "sistema"
+    return bool(root) and root["gruppo"] == "animali"
 
 
 def animal_secured(c, rid: str, d: dict | None = None) -> bool:
@@ -3287,7 +3471,12 @@ def attach_animal_prints(cfg, limit: int = 10) -> int:
                           AND NOT EXISTS (SELECT 1 FROM impronte i WHERE i.rilevazione=r.id AND i.tipo='aspetto')
                           ORDER BY r.inizio DESC""").fetchall():
         d = json.loads(r["dati"] or "{}")
-        if d.get("impronta_aspetto_mancante") or d.get("sostituita_da") or not _user_animal(c, r["id"], d):
+        if d.get("sostituita_da") or not _user_animal(c, r["id"], d):
+            continue
+        # 10/12 (l'autore: non puo' esserci un'immagine senza impronta): chi era rimasto senza impronta ma ha la
+        # miniatura (il ritaglio dell'animale) si riprova UNA volta da quella
+        if d.get("impronta_aspetto_mancante") and (d.get("impronta_da_miniatura_provata")
+                                                   or (_thumb_crop(d) is None and not _has_source(r))):
             continue
         todo.append(r)
     n = 0
@@ -3298,6 +3487,11 @@ def attach_animal_prints(cfg, limit: int = 10) -> int:
             log.warning("elementi: immagini dell'animale %s non lette: %s", r["id"], e)
             continue
         crops = print_crops(views)
+        from_thumb = False
+        if not crops:      # foto, ritagli e filmato non ci sono piu': resta la miniatura, che e' il ritaglio dell'animale
+            tc = _thumb_crop(json.loads(r["dati"] or "{}"))
+            if tc is not None:
+                crops, from_thumb = [tc], True
 
         def missing():     # nessuna impronta possibile: la miniatura PRIMA (le prove si potranno togliere subito)
             try:
@@ -3305,7 +3499,8 @@ def attach_animal_prints(cfg, limit: int = 10) -> int:
             except Exception as e:
                 log.warning("elementi: miniatura dell'animale %s: %s", r["id"], e)
                 th = None
-            _set_dati(c, r["id"], impronta_aspetto_mancante=True, **({"miniatura": th, "miniatura_v": THUMB_V} if th else {}))
+            _set_dati(c, r["id"], impronta_aspetto_mancante=True, impronta_da_miniatura_provata=True,
+                      **({"miniatura": th, "miniatura_v": THUMB_V} if th else {}))
         if not crops:      # nessuna immagine utilizzabile (tolta, senza riquadro, illeggibile): non si riprova
             missing()
             continue
@@ -3332,12 +3527,261 @@ def attach_animal_prints(cfg, limit: int = 10) -> int:
                       (r["id"], "aspetto", f, None, "infrarosso" if pr["ir"] else "colori"))
             if thumb:
                 _set_dati(c, r["id"], miniatura=thumb, miniatura_v=THUMB_V)
+            _set_dati(c, r["id"], impronta_aspetto_mancante=None, **({"impronta_da": "miniatura"} if from_thumb else {}))
             c.execute("COMMIT")
         except Exception:
             c.execute("ROLLBACK")
             raise
         n += 1
     return n
+
+
+def _thumb_crop(d: dict):
+    """La miniatura come ritaglio della figura (BGR), o None se non c'e' o se e' l'immagine INTERA (rilevazione senza
+    riquadro: non dice niente dell'aspetto del soggetto)."""
+    import cv2
+    f = d.get("miniatura")
+    if not f or not Path(f).exists():
+        return None
+    im = cv2.imread(f)
+    if im is None or min(im.shape[:2]) < 8:
+        return None
+    h, w = im.shape[:2]
+    if max(h, w) >= THUMB_SIDE - 2 and abs(w / h - 16 / 9) < 0.06:
+        return None
+    return im
+
+
+def printless(cfg) -> dict:
+    """Immagini VISIBILI (miniatura o file) dentro identita' classificate che non hanno l'impronta con cui il sistema
+    riconosce: persone (corpo), veicoli (aspetto del veicolo), animali (aspetto). Gli oggetti no: si riconoscono dal
+    punto dell'inquadratura (memoria della scena), non da un'impronta. Sola lettura."""
+    c = connect(cfg)
+    out = {"persone": [], "veicoli": [], "animali": []}
+    tot = {"persone": 0, "veicoli": 0, "animali": 0}
+    for n in c.execute("SELECT id, specie, gruppo FROM nodi WHERE padre IS NULL AND gruppo IS NOT NULL").fetchall():
+        if n["gruppo"] in ("oggetti", NOISE):
+            continue
+        kind = "animali" if n["gruppo"] == "animali" else "veicoli" if n["specie"] == "veicolo" else "persone"
+        for x in leaves(c, n["id"]):
+            r = c.execute("SELECT * FROM rilevazioni WHERE id=?", (x,)).fetchone()
+            d = json.loads(r["dati"] or "{}") if r else {}
+            if not r or d.get("sostituita_da"):
+                continue
+            if not ((d.get("miniatura") and Path(d["miniatura"]).exists()) or _has_source(r)):
+                continue
+            tot[kind] += 1
+            if kind == "persone":
+                ok = c.execute("SELECT 1 FROM impronte WHERE rilevazione=? AND tipo='corpo'", (x,)).fetchone() is not None
+            else:
+                p = _aspect_print(c, x)
+                ok = bool(p) and "forma" in p
+            if not ok:
+                out[kind].append({"id": x, "radice": n["id"], "inizio": r["inizio"], "fonte": r["fonte"],
+                                  "file": _has_source(r)})
+    return {"visibili": tot, "senza_impronta": {k: len(v) for k, v in out.items()}, "elenco": out}
+
+
+PERSON_GROUPS = ("familiari", "vicini", "sconosciuti")
+
+
+def _fisio_done(cfg, since: str) -> set:
+    """Eventi che il riconoscimento dell'aspetto ha gia' elaborato (con o senza impronta), dal registro."""
+    try:
+        import registro_eventi as R
+        return {r.get("evento") for r in R.read(cfg, since, None, kinds=("fisionomia",))}
+    except Exception:
+        return set()
+
+
+def attach_body_prints(cfg, limit: int = 8) -> dict:
+    """Impronta del corpo per le PERSONE che non l'hanno avuta alla registrazione (10/12, l'autore: l'impronta segue
+    sempre l'immagine; una figura da cui non si puo' ricavare non si presenta e non si classifica).
+    - presenze dell'indagine: nessuno la calcolava; ora dai loro ritagli, al primo giro dopo la registrazione;
+    - eventi che il riconoscimento dell'aspetto non elabora (non confermati) o ha gia' elaborato senza riuscirci, e
+      figure separate rimaste senza: un nuovo tentativo dalla foto col riquadro, dal filmato o dalla miniatura.
+    Stesse regole di fisionomia.process: ritaglio alto almeno MIN_H, almeno 8 punti del corpo visibili.
+    Impossibile -> dati.impronta_corpo_mancante; se la rilevazione non e' stata classificata dall'utente esce da «Da
+    classificare» (dati.non_riconoscibile, niente miniatura) e non conta piu' per niente: ne' nei comportamenti ne'
+    per trattenere i file, che seguono la rotazione normale.
+    Le classificazioni gia' fatte dall'utente non si toccano. Pochi per giro; modelli caricati solo se serve."""
+    import numpy as np
+    import fisionomia
+    out = {"fatte": 0, "impossibili": 0}
+    if not fisionomia.available():
+        return out
+    c = connect(cfg)
+    since = (dt.date.today() - dt.timedelta(days=15)).isoformat()
+    done = None
+    todo = []
+    for r in c.execute("""SELECT r.* FROM rilevazioni r JOIN nodi n ON n.id=r.id
+                          WHERE n.specie='persona' AND r.fonte IN ('sorveglianza','indagine')
+                          AND NOT EXISTS (SELECT 1 FROM impronte i WHERE i.rilevazione=r.id AND i.tipo='corpo')
+                          ORDER BY r.inizio DESC""").fetchall():
+        d = json.loads(r["dati"] or "{}")
+        if d.get("impronta_corpo_mancante") or d.get("sostituita_da") or d.get("scartata_in_blocco"):
+            continue
+        root = node(c, root_of(c, r["id"]))
+        sure = _sure_person(r, d)
+        if not (root["gruppo"] in PERSON_GROUPS or (root["gruppo"] is None and (r["da_classificare"] or sure))):
+            continue
+        if r["fonte"] == "sorveglianza" and (r["chiave"] or "").count(":") == 1 and d.get("verdetto") == "PERSONA":
+            # evento confermato: l'impronta la fa il riconoscimento dell'aspetto alla chiusura; qui solo dopo che
+            # ha rinunciato (riga nel registro senza impronta) o se non ci e' mai passato (piu' vecchio di un giorno)
+            if done is None:
+                done = _fisio_done(cfg, since)
+            if r["evento"] not in done and (r["inizio"] or "") > (dt.datetime.now() - dt.timedelta(days=1)).isoformat():
+                continue
+        todo.append((r, d, root, sure))
+    if not todo:
+        return out
+    m = None
+    done_n = 0
+    young = (dt.datetime.now() - dt.timedelta(days=3)).isoformat()
+    for r, d, root, sure in todo:
+        if done_n >= limit:
+            break
+        if r["fonte"] == "indagine" and not (d.get("accertamento") or {}).get("stato"):
+            continue                  # presenza non ancora giudicata (persona / dubbia / no): si aspetta il giudizio
+        # Da dove si prende l'impronta (11/12, dopo la prova col modello vero):
+        # - EVENTI e FIGURE di scena: solo dal loro percorso normale (fisionomia alla chiusura, elementi_figure alla
+        #   separazione), che lavora sui fotogrammi nativi. Qui non si riprova: se sono arrivati fin qui senza
+        #   impronta vuol dire che quel percorso non ci e' riuscito;
+        # - PRESENZE dell'indagine: dai ritagli salvati dalla raccolta. Mai dalla miniatura: un'impronta presa da li'
+        #   non e' confrontabile con le altre (misurato: stessa immagine, probabilita' 0,01).
+        crops = []
+        if r["fonte"] == "indagine":
+            files = [Path(f) for f in (json.loads(r["ritagli"] or "null") or []) if f]
+            here = [f for f in files if f.exists()]
+            if not here and (r["inizio"] or "") > young:
+                continue              # ritagli non (ancora) leggibili: file in scrittura, disco scollegato. Si riprova
+            import cv2
+            for f in here:
+                im = cv2.imread(str(f))
+                if im is not None:
+                    crops.append(im)
+            if here and not crops:
+                continue              # i file ci sono ma non si leggono: e' un errore, non una figura illeggibile
+        done_n += 1
+        crops = [x for x in crops if x.shape[0] >= fisionomia.MIN_H][:16]
+        good = []
+        if crops:
+            try:
+                m = m or fisionomia.Models.get()
+                kps = m.keypoints(crops)
+                good = [x for x, kp in zip(crops, kps) if int((kp[:, 2] >= 0.5).sum()) >= 8]
+                emb = m.embed(good) if good else None
+            except Exception as e:
+                log.warning("elementi: impronta del corpo di %s: %s", r["id"], e)
+                continue                               # errore del modello: si riprova al giro dopo
+        if good:
+            import elementi_figure
+            a, b = emb
+            f = elementi_figure.save_print(cfg, f"{r['chiave']}:corpo", {
+                "clip": a.astype(np.float16), "osnet": b.astype(np.float16), "prop": np.full(3, np.nan, np.float32),
+                "statura": np.array([np.nan]), "ir": np.array([bool(r["infrarosso"])])})
+            c.execute("BEGIN IMMEDIATE")
+            c.execute("INSERT OR REPLACE INTO impronte VALUES (?,?,?,?,?)",
+                      (r["id"], "corpo", f, None, "infrarosso" if r["infrarosso"] else "colori"))
+            c.execute("COMMIT")
+            out["fatte"] += 1
+            continue
+        c.execute("BEGIN IMMEDIATE")
+        try:
+            _set_dati(c, r["id"], impronta_corpo_mancante=True)
+            cand = _not_person_candidate(r, d)
+            if root["gruppo"]:
+                # 11/12 (l'autore): dentro un'identita' non puo' esserci una persona senza impronta
+                _evict_printless(c, r["id"])
+                out["tolte_da_identita"] = out.get("tolte_da_identita", 0) + 1
+            if not cand:
+                _unrecognisable(c, r["id"], sure)
+                # non conta e i file si tolgono subito: fuori dalla proprieta', oppure mai confermata come persona
+                # (11/12: e' qui che finiscono ombre e riflessi presi per una figura). Confermata e dentro: resta
+                if not sure or not _maybe_inside(cfg, r, d):
+                    _set_dati(c, r["id"], fuori_proprieta=True)
+            c.execute("COMMIT")
+        except Exception:
+            c.execute("ROLLBACK")
+            raise
+        out["impossibili"] += 1
+        if not cand:
+            try:
+                out["file_tolti"] = out.get("file_tolti", 0) + _drop_useless_files(c, r["id"])
+            except Exception as e:
+                log.warning("elementi: file di %s non tolti: %s", r["id"], e)
+    return out
+
+
+def _maybe_inside(cfg, r, d: dict) -> bool:
+    """La figura e' stata (o potrebbe essere stata) DENTRO la proprieta': almeno un punto dei piedi in una zona
+    «dentro». Senza aree disegnate o senza percorso non si sa: vale come dentro (i file si tengono)."""
+    try:
+        polys = areas_cfg(cfg).get(r["camera"])
+        pts = _feet(r, d)
+    except Exception:
+        return True
+    if not polys or not pts:
+        return True
+    return any(tp == "dentro" and _inside(x, y, poly) for x, y in pts for tp, poly in polys)
+
+
+def _drop_useless_files(c, rid: str) -> int:
+    """Foto, filmato (anche dell'obiettivo di dettaglio) e ritagli di una figura NON riconoscibile rimasta FUORI dalla
+    proprieta' (10/12, l'autore: senza impronta non serve a niente; dentro la proprieta' i file restano fino alla
+    rotazione, perche' l'evento puo' aver fatto partire un avviso). Nel Cestino, e solo i file che nessun'altra
+    rilevazione usa ancora (stesso evento con altre figure, spezzone condiviso fra presenze)."""
+    r = c.execute("SELECT * FROM rilevazioni WHERE id=?", (rid,)).fetchone()
+    d = json.loads(r["dati"] or "{}") if r else {}
+    if not r or not (d.get("non_riconoscibile") and d.get("fuori_proprieta")):
+        return 0
+    mine = [f for f in [r["foto"], r["video"]] + (json.loads(r["ritagli"] or "null") or []) if f]
+    used = set()
+    for o in c.execute("SELECT id, foto, video, ritagli, dati FROM rilevazioni WHERE id != ? AND (evento IS ? OR foto IN (?, ?) "
+                       "OR video IN (?, ?))", (rid, r["evento"], r["foto"], r["video"], r["foto"], r["video"])):
+        od = json.loads(o["dati"] or "{}")
+        if od.get("sostituita_da") or (od.get("non_riconoscibile") and od.get("fuori_proprieta")):
+            continue
+        used |= {f for f in [o["foto"], o["video"]] + (json.loads(o["ritagli"] or "null") or []) if f}
+    n = 0
+    for f in mine:
+        if f in used:
+            continue
+        p = Path(f)
+        n += _trash(p)
+        if r["fonte"] == "sorveglianza" and (p.parent / "DETTAGLIO").is_dir():
+            for q in (p.parent / "DETTAGLIO").glob(p.stem + "*"):
+                n += _trash(q)
+    return n
+
+
+def _evict_printless(c, rid: str):
+    """Toglie da un'identita' di persone un passaggio da cui l'impronta non si puo' ricavare (annullabile dalle
+    modifiche): staccato dall'identita', o senza piu' gruppo se era da solo."""
+    if node(c, rid)["padre"]:
+        detach(c, rid, chi="sistema")
+    if node(c, root_of(c, rid))["gruppo"]:
+        set_label(c, rid, None, None, chi="sistema", automatico=True)
+
+
+def _sure_person(r, d: dict) -> bool:
+    """Di sicuro una persona: evento confermato dalla seconda verifica, o presenza accertata «persona»."""
+    return d.get("verdetto") == "PERSONA" or (d.get("accertamento") or {}).get("stato") == "persona"
+
+
+def _unrecognisable(c, rid: str, sure: bool):
+    """Figura da cui non si puo' ricavare l'impronta, non classificata dall'utente: non si presenta (esce da «Da
+    classificare»), non tiene la miniatura e non conta piu' (comportamenti, file trattenuti)."""
+    r = c.execute("SELECT dati FROM rilevazioni WHERE id=?", (rid,)).fetchone()
+    d = json.loads(r["dati"] or "{}")
+    if d.get("miniatura"):
+        Path(d["miniatura"]).unlink(missing_ok=True)
+    _set_dati(c, rid, non_riconoscibile=True, miniatura=None, miniatura_v=None, miniatura_da=None)
+    c.execute("UPDATE rilevazioni SET da_classificare=0 WHERE id=?", (rid,))
+    audit(c, "sistema", "registrato", "non riconoscibile", rid, {"da_classificare": 1}, {"da_classificare": 0})
+    # 10/12 (l'autore): senza impronta non si puo' correlare a nessun'altra registrazione: nessuna etichetta. FUORI
+    # dalla proprieta' non conta piu' e i file si tolgono subito; DENTRO resta nella giornata come «persona non
+    # riconoscibile» e i file si tengono fino all'archiviazione dell'analisi (comportamenti._dropped)
 
 
 def presence_print(cfg, c, r):
@@ -3397,7 +3841,9 @@ def attach_thumbnails(cfg, limit: int = 40) -> int:
             if ds is None:
                 ds = set(dataset_ids(cfg, c))
                 ds |= portrait_anchors(cfg, c, ds)     # ogni identita' tiene almeno la sua anteprima
-            if r["id"] not in ds:
+            if r["id"] not in ds and not (d.get("assegnata") == "sistema" and root["gruppo"]):
+                # (quelle messe dal sistema restano visibili finche' l'utente non le ha guardate: nessuno le
+                # trattiene dalla rotazione, quindi la miniatura e' l'unico modo per controllarle dopo)
                 if d.get("miniatura"):
                     Path(d["miniatura"]).unlink(missing_ok=True)
                     _set_dati(c, r["id"], miniatura=None, miniatura_v=None, miniatura_da=None)
@@ -3653,7 +4099,12 @@ def is_auto(c, rid: str) -> bool:
     if not any(f and Path(f).exists() for f in (r["foto"], r["video"], d.get("miniatura"))):
         return False
     root = node(c, root_of(c, rid))
-    return d.get("assegnata") == "sistema" or bool(root and root["gruppo"] and root["automatico"] and root["id"] == rid)
+    # solo dentro un'identita' CLASSIFICATA (10/12): immagini mai classificate che il sistema ha solo raggruppato fra
+    # loro non sono un'assegnazione da verificare. Scartate in blocco dall'utente restavano «da verificare» per sempre:
+    # file trattenuti dalla rotazione, etichetta in Eventi e «Classifica…» che portava a una pagina vuota
+    if not (root and root["gruppo"]):
+        return False
+    return d.get("assegnata") == "sistema" or bool(root["automatico"] and root["id"] == rid)
 
 
 def verify_auto(c, rid: str, ok: bool, chi="utente", other: str | None = None, group: str | None = None) -> dict:
@@ -3679,7 +4130,11 @@ def verify_auto(c, rid: str, ok: bool, chi="utente", other: str | None = None, g
         d["verificata"] = {"esito": "sbagliata", "ora": now(), "radice": root["id"], "gruppo": root["gruppo"],
                            "nome": root["nome"]}
         d.pop("assegnata", None)
-        d["automatica_rifiutata"] = True
+        if not node(c, rid)["padre"]:
+            # gruppo dato dal sistema alla sola immagine: non c'e' uno stacco da ricordare, resta solo proposta.
+            # Tolta da un'identita' invece (10/12, l'autore): lo stacco vieta gia' di rimetterla LI' da sola
+            # (_kept_apart); verso le altre identita' e le rilevazioni future il sistema puo' riunirla da solo
+            d["automatica_rifiutata"] = True
         c.execute("UPDATE rilevazioni SET dati=? WHERE id=?", (_j(d), rid))
         ns.append(audit(c, chi, "detto", "verifica", rid, {"assegnata": "sistema", "verificata": None},
                         {"assegnata": None, "verificata": "sbagliata"}))
@@ -4612,6 +5067,10 @@ def main(argv: list[str]) -> int:
         out = to_classify(cfg, int(argv[1]) if len(argv) > 1 else TODO_DAYS)
     elif cmd == "--evento":
         out = event_target(cfg, argv[1])
+    elif cmd == "--chiedi":
+        out = ask_event(cfg, argv[1])
+    elif cmd == "--senza-impronta":
+        out = printless(cfg)
     elif cmd == "--da-fare":
         out = {"da_classificare": todo_count(cfg, int(argv[1]) if len(argv) > 1 else TODO_DAYS)}
     elif cmd == "--nomi":

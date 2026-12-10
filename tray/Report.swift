@@ -137,6 +137,8 @@ struct ReportView: View {
     private var describeStep: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Cosa non funziona?").font(.headline)
+            Text("Quello che scrivi qui parte così com'è: non metterci nomi o altri dati personali.")
+                .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             TextEditor(text: $model.what).font(.body).frame(height: 110)
                 .overlay(RoundedRectangle(cornerRadius: 6).stroke(.quaternary))
             Text("Cosa stavi facendo quando è successo? (facoltativo)").font(.headline)
@@ -145,7 +147,7 @@ struct ReportView: View {
             Toggle(isOn: $model.attach) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Aggiungi i dati per l'analisi")
-                    Text("Le ultime righe dei registri, gli errori del programma, la versione dell'app e del Mac e le impostazioni. Password, codici, nomi di telecamere, persone e dispositivi, indirizzi e posizione della casa vengono tolti. Nessuna immagine o filmato.")
+                    Text("Le ultime righe dei registri, gli errori del programma, la versione dell'app e del Mac e le impostazioni. Password, codici, nomi di telecamere, persone, veicoli e dispositivi, targhe, indirizzi e posizione della casa, il nome del Mac e il tuo nome utente vengono tolti. Nessuna immagine o filmato.")
                         .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
             }

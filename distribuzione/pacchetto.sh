@@ -18,7 +18,7 @@
 #   SENTIAVMS_MODELLI    cartella da cui copiare i file piccoli «inclusi» (predefinita: modelli_inclusi/ dei sorgenti)
 set -euo pipefail
 QUI="$(cd "$(dirname "$0")" && pwd)"
-SRC="$(dirname "$QUI")"; VERSIONE="2.4.3"; FIRMA="-"; NOTAR=""; USCITA="$QUI/costruito"
+SRC="$(dirname "$QUI")"; VERSIONE="2.5"; FIRMA="-"; NOTAR=""; USCITA="$QUI/costruito"
 while [ $# -gt 0 ]; do
     case "$1" in
         --sorgenti) SRC="$(cd "$2" && pwd)"; shift 2 ;;
@@ -81,6 +81,12 @@ mkdir -p "$RES/codice/lingue"; cp -p "$SRC"/lingue/*.json "$RES/codice/lingue/"
 /usr/bin/python3 "$SRC/lingue/genera.py" "$RES" >/dev/null || die "file di traduzione"
 LINGUE=$(cd "$RES" && ls -d *.lproj | sed 's/.lproj//' | sed 's#.*#<string>&</string>#' | tr -d '\n')
 for f in LICENSE MODELLI.md; do [ -f "$SRC/$f" ] && cp -p "$SRC/$f" "$RES/"; done
+# avvertenze legali: l'assistente di installazione le mostra e chiede di accettarle (Installation.swift, DisclaimerText);
+# senza, il pacchetto non si fa
+for f in DISCLAIMER.md DISCLAIMER.it.md; do
+    [ -f "$SRC/$f" ] || die "manca $f (avvertenze legali)"
+    cp -p "$SRC/$f" "$RES/"
+done
 NUMERO=$(cd "$SRC" && git rev-list --count HEAD 2>/dev/null || echo 1)
 cat > "$APP/Contents/Info.plist" <<PL
 <?xml version="1.0" encoding="UTF-8"?>

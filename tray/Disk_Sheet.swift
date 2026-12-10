@@ -258,7 +258,7 @@ final class StopFlag { var on = false }
 func startServiceAgain() {
     if serviceLoaded() {
         _ = launchctl(["kickstart", "\(domain)/\(label)"])
-    } else {
+    } else if !Disclaimer.blocking {     // avvertenze legali non accettate: la sorveglianza non parte
         _ = launchctl(["bootstrap", domain, masterPlist.path])
     }
 }

@@ -349,7 +349,7 @@
   {
    "id": "aspetto",
    "titolo": "Riconoscere chi è già passato",
-   "obbligatorio": false,
+   "obbligatorio": true,
    "descrizione": "Riconosce familiari e vicini da corporatura e vestiti, per non avvisarti quando passano loro.",
    "elementi": [
     {

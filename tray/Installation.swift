@@ -3,7 +3,10 @@
 // .setupDone); un aggiornamento che non chiede niente di nuovo non lo mostra. Spiega i permessi di macOS e guida
 // l'utente a scaricare i modelli dalle fonti ufficiali (scarica_modelli.py: elenco modelli.json, ripresa, verifica dei file).
 // Finche' non ha finito la sorveglianza non parte. Con l'installazione dai sorgenti (modelli dentro l'app) non compare.
+// Avvertenze legali (10/12, Disclaimer.swift): secondo passo, con due spunte; senza l'accettazione della versione attuale
+// del testo la sorveglianza non parte. A chi aggiorna e ha gia' tutto il resto si mostra SOLO quel passo (onlyDisclaimer).
 // Prova: SentiaVMS --installazione [--installazione-passo N] su una copia, con SENTIAVMS_MODELLI su una cartella di prova.
+// Passi (N): 0 benvenuto, 1 avvertenze, 2 permessi, 3 funzioni, 4 licenze dei modelli, 5 download, 6 fine.
 import AppKit
 import SwiftUI
 import WebKit
@@ -78,7 +81,7 @@ func installSize(_ b: Int64) -> String {
 }
 
 final class InstallModel: ObservableObject {
-    enum Step: Int { case welcome, permissions, features, licenses, download, done }
+    enum Step: Int { case welcome, disclaimer, permissions, features, licenses, download, done }
     enum NetState { case unknown, asking, ok, denied, offline }
     @Published var step: Step = .welcome
     @Published var loading = true
@@ -106,6 +109,12 @@ final class InstallModel: ObservableObject {
     }
     @Published var chosen: Set<String> = []
     @Published var accepted = false
+    // avvertenze legali: due spunte distinte (in Italia le limitazioni di responsabilita' vanno approvate a parte)
+    @Published var noticeRead = false
+    @Published var noticeLiability = false
+    /// Si mostra solo il passo delle avvertenze (aggiornamento che ha cambiato il testo, il resto e' gia' pronto).
+    @Published var onlyDisclaimer = false
+    var noticeOK: Bool { noticeRead && noticeLiability }
     @Published var token = ""
     @Published var memoryGB = 0
     @Published var memoryMinGB = 0
@@ -389,7 +398,10 @@ final class InstallController: NSObject, NSWindowDelegate {
         Paths.inApp && !FileManager.default.fileExists(atPath: Paths.resources.appendingPathComponent("modelli").path)
     }
 
-    func show(step: Int? = nil, choice: String? = nil, done: @escaping () -> Void) {
+    func show(step: Int? = nil, choice: String? = nil, onlyDisclaimer: Bool = false, done: @escaping () -> Void) {
+        model.onlyDisclaimer = onlyDisclaimer
+        if Disclaimer.accepted { model.noticeRead = true; model.noticeLiability = true }
+        if onlyDisclaimer { model.step = .disclaimer }
         model.finished = { [weak self] in
             InstallController.pending = false
             if self?.model.requiredReady == true { InstallController.markSetupDone() }
@@ -434,7 +446,7 @@ struct InstallView: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 6) {
-                ForEach(0..<6) { i in
+                ForEach(0..<7) { i in
                     Capsule().fill(i <= model.step.rawValue ? Color.accentColor : Color.secondary.opacity(0.25)).frame(height: 4)
                 }
             }
@@ -443,6 +455,7 @@ struct InstallView: View {
                 if model.loading { ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity) } else {
                     switch model.step {
                     case .welcome: welcome
+                    case .disclaimer: disclaimer
                     case .permissions: permissions
                     case .features: features
                     case .licenses: licenses
@@ -485,7 +498,7 @@ struct InstallView: View {
     // 1
     private var welcome: some View {
         page(L("Benvenuto in SentiaVMS"),
-             L("SentiaVMS sorveglia le tue telecamere e riconosce persone e veicoli usando solo questo Mac: niente viene mandato a servizi esterni. Per farlo servono alcuni modelli di riconoscimento, che ora scarichiamo insieme dai loro distributori ufficiali.")) {
+             L("SentiaVMS sorveglia le tue telecamere e riconosce persone e veicoli usando solo questo Mac: il riconoscimento avviene qui e nulla viene inviato al progetto. Per farlo servono alcuni modelli di riconoscimento, che ora scarichiamo insieme dai loro distributori ufficiali.")) {
             check(true, L("SentiaVMS è abilitata su questo Mac"), L("Hai già dato il via libera a macOS: non te lo chiederà più."))
             check(model.appleSilicon, L("Mac con processore Apple"), model.appleSilicon ? L("Questo Mac va bene.") : L("SentiaVMS funziona solo sui Mac con processore Apple (M1 o successivi)."))
             check(model.memoryOK, L("Memoria: %lld GB", model.memoryGB),
@@ -499,7 +512,35 @@ struct InstallView: View {
         } buttons: {
             Spacer()
             if !model.canRun { Text("Su questo Mac l'installazione non può continuare.").foregroundStyle(.secondary) }
-            Button("Continua") { model.step = .permissions }.keyboardShortcut(.defaultAction).disabled(!model.canRun)
+            Button("Continua") { model.step = .disclaimer }.keyboardShortcut(.defaultAction).disabled(!model.canRun)
+        }
+    }
+
+    // 2: avvertenze legali, con due spunte distinte in fondo al testo
+    private var disclaimer: some View {
+        page(L("Avvertenze legali"),
+             L("Prima di usare SentiaVMS leggi le avvertenze legali e uso responsabile: sei tu il solo responsabile di usarlo nel rispetto della legge.")) {
+            DisclaimerTextView(text: Disclaimer.text)
+                .padding(14).frame(maxWidth: .infinity, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: 10).fill(Color.secondary.opacity(0.08)))
+            VStack(alignment: .leading, spacing: 10) {
+                Toggle(isOn: $model.noticeRead) {
+                    Text("Ho letto e accetto le avvertenze legali e uso responsabile.").fixedSize(horizontal: false, vertical: true)
+                }
+                Toggle(isOn: $model.noticeLiability) {
+                    Text("Approvo in modo specifico le parti «Nessuna garanzia e limitazione di responsabilità»: SentiaVMS è fornito senza garanzie, il progetto non risponde dei danni, e mi impegno a tenerlo indenne dalle pretese di altre persone dovute al mio uso del programma (manleva).")
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .toggleStyle(.checkbox).padding(.top, 4)
+        } buttons: {
+            if !model.onlyDisclaimer { Button("Indietro") { model.step = .welcome } }
+            Spacer()
+            if !model.noticeOK { Text("Per continuare metti le due spunte in fondo al testo.").foregroundStyle(.secondary) }
+            Button("Accetta e continua") {
+                Disclaimer.accept()
+                if model.onlyDisclaimer { model.finished() } else { model.step = .permissions }
+            }.keyboardShortcut(.defaultAction).disabled(!model.noticeOK)
         }
     }
 
@@ -565,7 +606,7 @@ struct InstallView: View {
             .padding(14).frame(maxWidth: .infinity, alignment: .leading)
             .background(RoundedRectangle(cornerRadius: 10).fill(Color.secondary.opacity(0.08)))
         } buttons: {
-            Button("Indietro") { model.step = .welcome }
+            Button("Indietro") { model.step = .disclaimer }
             Spacer()
             if model.net != .ok { Text(model.net == .unknown ? L("Puoi anche farlo più tardi.") : L("Puoi continuare e sistemarlo dopo.")).foregroundStyle(.secondary) }
             Button("Continua") { model.step = .features }.keyboardShortcut(.defaultAction).disabled(model.net == .asking)

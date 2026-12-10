@@ -12,6 +12,24 @@ This is where the detections the system cannot yet attribute arrive: events with
 vehicles. On the left the list, with filters by type (recorded events, presences), camera and kind; on the right the
 scene with the figure highlighted in the **yellow box**.
 
+**What arrives here and what does not.** A person arrives only if the system managed to take their **print**, that
+is build and clothing: this is what lets it recognise them when they come back. If the figure is too hard to see (cut
+off by the edge, covered, too far away) the print cannot be taken: that figure is not offered and cannot be classified
+as a person, because even with a name the system could not recognise it later. For the same reason no passages
+without a print stay inside a person. What happens to it:
+
+- if it was **inside the property** and was confirmed as a person, it stays in the events and in the day's analysis as
+  **Unrecognisable person**, with photo and clip until the day is archived (if the camera has no areas drawn, the
+  whole picture counts as inside);
+- if it was **outside the property**, or was never confirmed as a person, it does not count and photo and clip go to
+  the Mac's Trash.
+
+Animals, still objects and disturbances always arrive: classifying them teaches the system not to report them again.
+
+What the system assigns by itself to a person, vehicle, animal or object you have already classified counts like a
+classification of your own: you do not need to confirm it. On each identity's page the images are sorted from the
+most similar to the least similar; if you remove one, it comes back here to be classified.
+
 
 For each figure choose the **group**:
 
@@ -23,6 +41,11 @@ For each figure choose the **group**:
 | Animals | the family dog, a cat, a wild animal |
 | Objects | something still mistaken for a figure (a sheet, a pot, a bush) |
 | Noise | rain, fog, insects, reflections |
+
+> [!attenzione] Naming people and keeping their history is your choice, and for people who do not live in the house
+> (neighbours, visitors, passers-by) the law of your country may forbid it. Before you classify people outside your
+> household, read the legal notice (menu **Help › Legal notice**). Recognition can be wrong: it is never proof of who
+> a person is.
 
 You can also give a **name** (optional): type it, or use **Names already used** or **Choose from the people…**. With a
 name, all the images of that person are gathered together in the People tab.
@@ -41,8 +64,9 @@ name, all the images of that person are gathered together in the People tab.
 ### What the system does by itself
 
 When it is very sure, SentiaVMS assigns a visit by itself to a person already classified (for example the same person,
-seen on the same day, wearing the same clothes). These assignments are **checked afterwards**: in the People and
-Vehicles tabs the **To check** filter shows them, with “It's …” to confirm or “It's someone else…” to correct.
+seen on the same day, wearing the same clothes). These assignments count straight away, without your confirmation. If you want to
+check them, in the People and Vehicles tabs the **With images placed by the system** filter shows them, with “It's …”
+to confirm or “It's someone else…” to correct.
 
 ## People
 

@@ -26,6 +26,7 @@ cfg_file.write_text(json.dumps(cfg))
 os.environ["SENTIAVMS_CONFIG"] = str(cfg_file)
 
 import elementi  # noqa: E402
+elementi._prints_possible = False      # dati senza impronte: come senza i modelli dell'aspetto
 import indagine as I  # noqa: E402
 import indagine_accerta as A  # noqa: E402
 A.ANIMAL_PROPOSE = False     # qui si prova lo scarto; la proposta «Animale» alla fine

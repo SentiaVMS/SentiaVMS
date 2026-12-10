@@ -92,10 +92,11 @@ assistente|8|grande|--assistente --assistente-apri esempio
 segnalazione|7|620|--segnalazione
 segnalazione_inviata|25|620|--segnalazione --segnalazione-testo Esempio
 installazione_1|8|720|--installazione --installazione-passo 0 @vuoti
-installazione_2|8|720|--installazione --installazione-passo 1 @vuoti
-installazione_3|8|720|--installazione --installazione-passo 2 @vuoti
-installazione_4|8|720|--installazione --installazione-passo 3 @vuoti
-installazione_6|8|720|--installazione --installazione-passo 5
+installazione_avvertenze|8|720|--installazione --installazione-passo 1 @vuoti
+installazione_2|8|720|--installazione --installazione-passo 2 @vuoti
+installazione_3|8|720|--installazione --installazione-passo 3 @vuoti
+installazione_4|8|720|--installazione --installazione-passo 4 @vuoti
+installazione_6|8|720|--installazione --installazione-passo 6
 L
 )
 SCELTI=" $* "

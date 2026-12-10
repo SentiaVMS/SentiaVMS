@@ -59,6 +59,11 @@ final class ForensicPageController {
             m.tab = t == 7 ? 6 : t
         }
         model = m
+        // solo per le prove: --forense-evento NOME fa cio' che fa «Classifica…» in Eventi e registrazioni
+        if let i = CommandLine.arguments.firstIndex(of: "--forense-evento"), i + 1 < CommandLine.arguments.count {
+            let ev = CommandLine.arguments[i + 1]
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2) { openForensicForEvent(named: ev) }
+        }
     }
 
     /// Uscita: come la chiusura della finestra di prima.

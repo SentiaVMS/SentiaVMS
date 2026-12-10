@@ -5,7 +5,8 @@
 **A free, open-source NVR / video management system that runs entirely on your Mac.** SentiaVMS reads your IP
 cameras over your home network (RTSP and ONVIF, 40+ brands), recognises people, vehicles and animals with AI models
 that run locally on Apple silicon, and alerts you only when it matters: a stranger on the property, or a camera that
-has been blinded. No video leaves your home, no subscription, no manufacturer's cloud.
+has been blinded. Recognition runs on the Mac and nothing is sent to the project or to a manufacturer's cloud.
+Photos and clips leave the Mac only in the alerts you set up (Telegram, Alexa). No subscription.
 
 The app and the manual are in English and Italian: choose the language in Settings › General › Language.
 
@@ -13,6 +14,9 @@ The app and the manual are in English and Italian: choose the language in Settin
 📘 **[User manual (PDF)](manuale/en/SentiaVMS_Manual.pdf)** ([Italiano](manuale/SentiaVMS_Manuale.pdf)) ·
 ⬇️ **[Download SentiaVMS](../../releases)** ·
 🐞 [Report a problem](#problems-and-reports) · 💛 [Support the project](#supporting-the-project)
+
+> ⚖️ **Before using SentiaVMS read the [Legal notice and responsible use](DISCLAIMER.md): you alone are responsible for
+> using it lawfully.**
 
 ![How SentiaVMS works: from the cameras to the alerts, all on the Mac](manuale/en/illustrazioni/come_funziona.png)
 
@@ -23,8 +27,8 @@ The app and the manual are in English and Italian: choose the language in Settin
 | **Cameras on your local network** | RTSP and ONVIF from more than 40 brands (Hikvision, Dahua, Reolink, TP-Link Tapo, EZVIZ, Tuya / Smart Life, Foscam, Imou, Axis…), without going through the manufacturer's cloud. Automatic search for cameras on the network. |
 | **Alerts only for what matters** | “Stranger on the property”: a person confirmed by a second check, inside an area you draw, and not recognised as family. “Camera blinded or covered”. |
 | **Where they arrive** | Telegram (photo, video and buttons), announcements on Alexa Echo devices, Tuya alarm panel, automations with Tuya and Shelly lights and plugs. |
-| **Learns who belongs** | Family, neighbours, vehicles (also from the number plate) and animals that you classify no longer trigger needless alerts. |
-| **Forensic analysis** | An archive of people, vehicles, animals and objects; habits and days out of the ordinary; evidence to keep. |
+| **Learns who belongs** | Family, neighbours, vehicles (also from the number plate) and animals that you classify no longer trigger needless alerts. Before you classify people outside your household, read the [legal notice](DISCLAIMER.md#recognising-people-faces-appearance-names-and-habits). |
+| **Forensic analysis** | An archive of people, vehicles, animals and objects; habits and days out of the ordinary; clips you can keep. |
 | **Assistant** | A chat in the app, running entirely on your Mac. Ask about events, people and vehicles and it answers with tables, charts, images and videos. Ask it to open a page (“open the people page”) and it does. Keep it at the side of any page with the **Assistant** button: it knows what you are looking at, so you can say “turn this camera on” or “raise this threshold”. It can also classify, switch cameras on and off and change settings for you, and it knows the manual. |
 | **Presence simulation** | Shelly lights switched on and off in the evening, differently every day. |
 | **MCP server** | Connect Claude or another AI assistant to your surveillance data, with permissions you choose. |
@@ -45,8 +49,8 @@ Every detection is double-checked by a vision-language model that runs on the Ma
 
 | | Full model | Light model |
 |---|---|---|
-| Best for | The fewest false alarms | Macs with less memory |
-| Accuracy of the second check | Highest: drastically cuts false alarms | Lower, but fully working: it can more often mistake an animal or an object for a person |
+| Best for | Fewer false alerts | Macs with less memory |
+| Accuracy of the second check | Higher: fewer false alerts | Lower, but fully working: it can more often mistake an animal or an object for a person |
 | Memory needed | 96 GB or more | 24 GB or more (32 GB to also use the assistant chat) |
 | Model download | About 60 GB | About 10 GB |
 
@@ -70,7 +74,7 @@ false alerts as possible.
 | Price | Free, Apache 2.0 | Varies |
 
 If you already run a Linux server and want a lightweight NVR, projects such as Frigate are a better fit. If you have
-an Apple silicon Mac and want alerts you can trust without maintaining a server, SentiaVMS is made for that.
+an Apple silicon Mac and want fewer false alerts without maintaining a server, SentiaVMS is made for that.
 
 ## Installation
 
@@ -113,11 +117,12 @@ up in it by itself when you ask how to do something.
 **Does it work with my cameras?** Any camera that exposes RTSP or ONVIF on your local network: Hikvision, Dahua,
 Reolink, TP-Link Tapo, EZVIZ, Tuya / Smart Life, Foscam, Imou, Axis and more than 40 brands in the built-in catalogue.
 
-**Does anything go to the cloud?** No video, image or recognition leaves the Mac. Only what you choose goes out:
-the alerts (Telegram, Alexa) and the commands to the devices you connect (see [Privacy](#privacy)).
+**Does anything go to the cloud?** Recognition runs on the Mac and nothing is sent to the project or to a
+manufacturer's cloud. Photos and clips leave the Mac only in the alerts you set up (Telegram, Alexa); the commands to
+the devices you connect also go out (see [Privacy](#privacy)).
 
 **How much memory does it need?** It depends on the model you choose for the second check: the Full model, which
-drastically cuts false alarms, needs 96 GB or more; the Light model is less accurate but works from 24 GB (32 GB to
+gives fewer false alerts, needs 96 GB or more; the Light model is less accurate but works from 24 GB (32 GB to
 also use the assistant chat).
 
 **Does it run on Intel Macs, Windows or Linux?** No: Apple silicon Macs with macOS 14 or later only.
@@ -129,10 +134,15 @@ and recordings with the permissions you choose.
 
 ## Privacy
 
-- Video, images, recognition and chat stay on the Mac. The models run locally.
-- Only what you choose leaves the Mac: alerts on Telegram and Alexa, commands to Shelly devices (through the Shelly
-  cloud), reading the device lists from the Tuya and Shelly clouds, and the problem reports you send (without images,
-  passwords, names or addresses).
+- Recognition runs on the Mac and nothing is sent to the project or to a manufacturer's cloud. Recordings, archives
+  and chat stay on the Mac; the models run locally.
+- Photos and clips leave the Mac only in the alerts you set up (Telegram, Alexa). Other things leave the Mac only
+  when you choose them: commands to Shelly devices (through the Shelly cloud), reading the device lists from the Tuya
+  and Shelly clouds, and the problem reports you send (without images, passwords, names or addresses).
+- The app checks GitHub for new versions (you can turn this off in Settings › General) and downloads updates from
+  GitHub and the recognition models from their distributors. These services see your IP address; the project receives
+  nothing from them.
+- More in the [Legal notice and responsible use](DISCLAIMER.md#what-leaves-your-mac-and-sharing-with-other-people).
 - Settings and data are kept in `~/Library/Application Support/SentiaVMS` and in the recordings folder (by default
   `~/Movies/SentiaVMS`), never in the package or in this repository.
 
@@ -142,7 +152,7 @@ The “Problems and reports” chapter of the [manual](manuale/en/SentiaVMS_Manu
 something doesn't work, send us a report **straight from the app**: SentiaVMS icon › Advanced › **Report a
 problem…** (or the Help menu). No account is needed: the report arrives with the data useful for the analysis, after
 passwords, codes, names and addresses have been removed, and you can see exactly what will be sent before you click
-“Send”.
+“Send”. Do not put names or other personal data in the description: it is sent as you write it.
 
 ## Models and licences
 
@@ -150,14 +160,14 @@ The SentiaVMS code is released under the [Apache 2.0](LICENSE) licence.
 
 The models are **not** part of SentiaVMS and are not covered by this licence: each has its own authors and terms,
 listed in [MODELLI.md](MODELLI.md) and shown by the assistant before the download. Some of them (face and appearance
-recognition) are licensed by their authors for research and non-commercial use only: they are optional and you only
-download them if you accept those terms.
+recognition) are licensed by their authors for research and non-commercial use only. Appearance recognition is
+required (without it SentiaVMS cannot recognise who has been by before): you can use SentiaVMS only if you accept
+those terms. Face recognition is optional.
 
 ## Disclaimer
 
-SentiaVMS is a personal project offered as it is, without any warranty. It does not replace a certified alarm system.
-Anyone who uses it is responsible for complying with the video-surveillance and privacy rules of their own country
-(for example: only film your own property, and let people know they are being recorded).
+**Before using SentiaVMS read the [Legal notice and responsible use](DISCLAIMER.md): you alone are responsible for
+using it lawfully.** SentiaVMS is offered as it is, without any warranty, and it is not a certified alarm system.
 
 ## From the source code
 

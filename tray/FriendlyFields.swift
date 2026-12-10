@@ -418,7 +418,7 @@ struct TelegramUsersField: View {
                 .disabled(TelegramUsersField.clean(newName).isEmpty || newError != nil)
             }
             if let e = newError { Text(e).font(.caption).foregroundStyle(.red) }
-            Text("I vicini che collaborano ricevono solo le foto delle telecamere scelte: niente allarme, automazioni o comandi della casa. Si classifica solo nell'app (Analisi forense).")
+            Text("I vicini ricevono solo le foto delle telecamere scelte: niente allarme, automazioni o comandi della casa. Si classifica solo nell'app (Analisi forense). Se aggiungi persone esterne alla famiglia, invia loro solo immagini della tua proprietà, e solo se la legge del tuo paese lo consente.")
                 .font(.caption).foregroundStyle(.secondary)
         }
     }

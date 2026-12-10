@@ -277,6 +277,8 @@ def restart():
     if percorsi.dato(".spostamento_in_corso").exists() and subprocess.run(
             ["pgrep", "-f", "sposta_cartelle.py"], capture_output=True).returncode == 0:
         return          # spostamento delle cartelle: la sorveglianza la riavvia lo spostamento quando ha finito
+    if percorsi.avvertenze_mancanti():
+        return          # avvertenze legali non accettate: la sorveglianza parte dall'app dopo l'accettazione
     plist = percorsi.dato(f"{SERVICE}.plist")
     if not Path(plist).exists():
         plist = Path.home() / "Library/LaunchAgents" / f"{SERVICE}.plist"

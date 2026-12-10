@@ -4,8 +4,9 @@
 
 **Videosorveglianza di casa che gira tutta sul tuo Mac.** SentiaVMS legge le telecamere dalla rete di casa,
 riconosce persone, veicoli e animali con modelli di intelligenza artificiale eseguiti sul Mac e ti avvisa solo
-quando serve: un estraneo dentro la proprietà, o una telecamera accecata. Nessun video lascia casa tua, nessun
-abbonamento, nessun cloud del produttore.
+quando serve: un estraneo dentro la proprietà, o una telecamera accecata. Il riconoscimento avviene sul Mac e nulla
+viene inviato al progetto o al cloud di un produttore. Foto e spezzoni escono dal Mac solo negli avvisi che configuri
+tu (Telegram, Alexa). Nessun abbonamento.
 
 L'app e il manuale sono in italiano e in inglese: la lingua si sceglie in Impostazioni › Generale › Lingua.
 
@@ -13,6 +14,9 @@ L'app e il manuale sono in italiano e in inglese: la lingua si sceglie in Impost
 📘 **[Manuale utente (PDF)](manuale/SentiaVMS_Manuale.pdf)** ([English](manuale/en/SentiaVMS_Manual.pdf)) ·
 ⬇️ **[Scarica SentiaVMS](../../releases)** ·
 🐞 [Segnala un problema](#problemi-e-segnalazioni) · 💛 [Sostieni il progetto](#sostenere-il-progetto)
+
+> ⚖️ **Prima di usare SentiaVMS leggi le [Avvertenze legali e uso responsabile](DISCLAIMER.it.md): sei tu il solo
+> responsabile di usarlo nel rispetto della legge.**
 
 ![Come funziona SentiaVMS: dalle telecamere agli avvisi, tutto sul Mac](manuale/illustrazioni/come_funziona.png)
 
@@ -23,8 +27,8 @@ L'app e il manuale sono in italiano e in inglese: la lingua si sceglie in Impost
 | **Telecamere in rete locale** | RTSP e ONVIF di oltre 40 marche (Hikvision, Dahua, Reolink, TP-Link Tapo, EZVIZ, Tuya / Smart Life, Foscam, Imou, Axis…), senza passare dal cloud del produttore. Ricerca automatica delle telecamere in rete. |
 | **Avvisi solo per ciò che conta** | «Estraneo nella proprietà»: una persona confermata da una seconda verifica, dentro un'area che disegni tu, e non riconosciuta come familiare. «Telecamera accecata o oscurata». |
 | **Dove arrivano** | Telegram (foto, filmato e pulsanti), annunci sugli Echo di Alexa, centrale d'allarme Tuya, automazioni con luci e prese Tuya e Shelly. |
-| **Impara chi è di casa** | Familiari, vicini, veicoli (anche dalla targa) e animali che classifichi non fanno più scattare avvisi inutili. |
-| **Analisi forense** | Archivio di persone, veicoli, animali e oggetti; abitudini e giornate fuori dal solito; prove da conservare. |
+| **Impara chi è di casa** | Familiari, vicini, veicoli (anche dalla targa) e animali che classifichi non fanno più scattare avvisi inutili. Prima di classificare persone esterne alla famiglia leggi le [avvertenze](DISCLAIMER.it.md#riconoscere-le-persone-volti-aspetto-nomi-e-abitudini). |
+| **Analisi forense** | Archivio di persone, veicoli, animali e oggetti; abitudini e giornate fuori dal solito; spezzoni da conservare. |
 | **Assistente** | Una chat nell'app, che gira tutta sul tuo Mac. Chiedi di eventi, persone e veicoli e risponde con tabelle, grafici, immagini e filmati. Chiedigli di aprire una pagina («apri la pagina delle persone») e la apre. Tienilo di lato a qualsiasi pagina con il pulsante **Assistente**: sa cosa stai guardando, quindi puoi dire «accendi questa telecamera» o «alza questa soglia». Può anche classificare, accendere e spegnere telecamere e cambiare impostazioni al posto tuo, e conosce il manuale. |
 | **Simulazione di presenza** | Luci Shelly accese e spente la sera, in modo diverso ogni giorno. |
 | **Server MCP** | Collega Claude o un altro assistente AI ai dati della sorveglianza, con permessi che scegli tu. |
@@ -77,10 +81,15 @@ solo quando gli chiedi come si fa qualcosa.
 
 ## Privacy
 
-- Video, immagini, riconoscimento e chat restano sul Mac. I modelli girano in locale.
-- Escono dal Mac solo le cose che scegli tu: gli avvisi su Telegram e Alexa, i comandi ai dispositivi Shelly (dal
-  cloud Shelly), la lettura degli elenchi dei dispositivi dai cloud Tuya e Shelly, e le segnalazioni di problemi che
-  invii (senza immagini, password, nomi o indirizzi).
+- Il riconoscimento avviene sul Mac e nulla viene inviato al progetto o al cloud di un produttore. Registrazioni,
+  archivi e chat restano sul Mac; i modelli girano in locale.
+- Foto e spezzoni escono dal Mac solo negli avvisi che configuri tu (Telegram, Alexa). Le altre cose escono solo se
+  le scegli tu: i comandi ai dispositivi Shelly (dal cloud Shelly), la lettura degli elenchi dei dispositivi dai cloud
+  Tuya e Shelly, e le segnalazioni di problemi che invii (senza immagini, password, nomi o indirizzi).
+- L'app controlla su GitHub se c'è una versione nuova (si spegne in Impostazioni › Generale) e scarica gli
+  aggiornamenti da GitHub e i modelli di riconoscimento dai loro distributori. Questi servizi vedono il tuo indirizzo
+  IP; il progetto non riceve niente da questi collegamenti.
+- Di più nelle [Avvertenze legali e uso responsabile](DISCLAIMER.it.md#cosa-esce-dal-tuo-mac-e-la-condivisione-con-altre-persone).
 - Impostazioni e dati stanno in `~/Library/Application Support/SentiaVMS` e nella cartella delle registrazioni
   (di serie `~/Movies/SentiaVMS`), mai nel pacchetto né in questo repository.
 
@@ -89,7 +98,8 @@ solo quando gli chiedi come si fa qualcosa.
 Il capitolo «Problemi e segnalazioni» del [manuale](manuale/SentiaVMS_Manuale.pdf) raccoglie i casi più comuni. Se
 qualcosa non funziona, mandaci una segnalazione **direttamente dall'app**: icona di SentiaVMS › Avanzate › **Segnala
 un problema…** (o menu Aiuto). Non servono account: la segnalazione arriva con i dati utili all'analisi, dopo aver
-tolto password, codici, nomi e indirizzi, e puoi vedere esattamente cosa viene inviato prima di premere «Invia».
+tolto password, codici, nomi e indirizzi, e puoi vedere esattamente cosa viene inviato prima di premere «Invia». Non scrivere nomi o altri dati personali nella descrizione: viene inviata così come la
+scrivi.
 
 ## Modelli e licenze
 
@@ -97,14 +107,15 @@ Il codice di SentiaVMS è distribuito con licenza [Apache 2.0](LICENSE).
 
 I modelli **non** fanno parte di SentiaVMS e non sono coperti da questa licenza: ognuno ha i suoi autori e le sue
 condizioni, elencati in [MODELLI.md](MODELLI.md) e mostrati dall'assistente prima del download. Alcuni (volto e
-riconoscimento dall'aspetto) sono concessi dai loro autori solo per ricerca e uso non commerciale: sono
-facoltativi e li scarichi solo se accetti quelle condizioni.
+riconoscimento dall'aspetto) sono concessi dai loro autori solo per ricerca e uso non commerciale. Il riconoscimento
+dall'aspetto è necessario al funzionamento (senza, SentiaVMS non può riconoscere chi è già passato): puoi usare
+SentiaVMS solo se accetti quelle condizioni. Il riconoscimento del volto è facoltativo.
 
 ## Responsabilità
 
-SentiaVMS è un progetto personale offerto così com'è, senza garanzie. Non sostituisce un impianto d'allarme
-certificato. Chi lo usa è responsabile di rispettare le norme sulla videosorveglianza e sulla riservatezza del
-proprio paese (per esempio: inquadrare solo la propria proprietà, informare chi viene ripreso).
+**Prima di usare SentiaVMS leggi le [Avvertenze legali e uso responsabile](DISCLAIMER.it.md): sei tu il solo
+responsabile di usarlo nel rispetto della legge.** SentiaVMS è offerto così com'è, senza garanzie, e non è un impianto
+d'allarme certificato.
 
 ## Dai sorgenti
 

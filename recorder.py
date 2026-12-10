@@ -863,6 +863,14 @@ def main():
     signal.signal(signal.SIGTERM, _on_signal)
     signal.signal(signal.SIGINT, _on_signal)
     _budget[0] = _shutdown_budget()
+    # avvertenze legali non accettate (app installata): niente sorveglianza ne' bot finche' l'utente non le accetta
+    # nell'app, qualunque strada abbia avviato il programma; controllo ogni 5 s, l'arresto resta immediato
+    if percorsi.avvertenze_mancanti():
+        log.warning("avvertenze legali non accettate: la sorveglianza aspetta l'accettazione nell'app")
+        while percorsi.avvertenze_mancanti():
+            if stop_event.wait(5):
+                return
+        log.info("avvertenze legali accettate: la sorveglianza parte")
 
     # (30/11) numpy importato qui, nel thread principale, prima di qualsiasi altro thread: importato in contemporanea da
     # piu' thread (archivio, aspetto, indagine, telecamere) restava a meta' («maximum recursion depth exceeded») e da

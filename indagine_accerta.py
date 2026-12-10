@@ -422,6 +422,10 @@ def apply(cfg, results, trash_history: bool = True, rows: list | None = None, ch
                 d.pop("doppione_di", None)
             root = elementi.node(c, elementi.root_of(c, rid))
             todo = 0 if (st == "non_persona" or root["gruppo"] or dup or d.get("scartata_in_blocco")) else 1
+            if (d.get("chiesta_da") or d.get("rimessa_il")) and not root["gruppo"] and not d.get("scartata_in_blocco"):
+                todo = 1              # l'ha chiesta l'utente («Classifica…») o l'ha tolta lui da un'identita': resta
+            if d.get("non_riconoscibile"):
+                todo = 0              # non si presenta mai (regola unica di elementi.presentable, 10/12)
             if old.get("stato") != st or old.get("motivo") != why or r["da_classificare"] != todo \
                     or "scena_controllata" not in old or d.get("doppione_di") != old_dup \
                     or old.get("animali_controllati") != d["accertamento"].get("animali_controllati") \

@@ -193,10 +193,27 @@ class Who:
         sp = n["specie"]
         if sp not in ("persona", "veicolo"):
             return None
+        unrec = False
+        if not n["gruppo"] and sp == "persona":
+            rr = self.c.execute("SELECT dati FROM rilevazioni WHERE id=?", (rid,)).fetchone()
+            unrec = bool(rr and '"non_riconoscibile"' in (rr["dati"] or ""))
         return {"radice": root, "gruppo": n["gruppo"], "nome": n["nome"], "specie": sp,
                 "titolo": self.E.display_name(n, self.numbers.get(root)) if n["gruppo"] else
-                (t("Persona non classificata") if sp == "persona" else t("Veicolo non classificato")),
+                (t("Persona non riconoscibile") if unrec else
+                 t("Persona non classificata") if sp == "persona" else t("Veicolo non classificato")),
                 "identita": bool(n["gruppo"]) and self.E.is_identity(n)}
+
+
+def _dropped(d: dict) -> bool:
+    """Figura senza impronta rimasta FUORI dalla proprieta' (10/12, l'autore): non si puo' correlare a niente, non
+    conta e non trattiene i file. DENTRO la proprieta' (o dove non si sa) invece resta nella giornata come «persona non
+    riconoscibile» fino all'archiviazione: puo' servire come prova."""
+    return bool(d.get("non_riconoscibile") and d.get("fuori_proprieta"))
+
+
+def _unrecognised_inside(d: dict) -> bool:
+    return bool(d.get("non_riconoscibile") and not d.get("fuori_proprieta")
+                and (d.get("verdetto") == "PERSONA" or (d.get("accertamento") or {}).get("stato") == "persona"))
 
 
 # --------------------------------------------------------------------------- estrazione
@@ -226,7 +243,7 @@ def _subject_rows(cfg, ec, a: dt.datetime, b: dt.datetime) -> list:
                            AND substr(inizio,1,19) >= ? AND substr(inizio,1,19) < ?""",
                         (a.isoformat(timespec="seconds"), b.isoformat(timespec="seconds"))):
         d = json.loads(r["dati"] or "{}")
-        if d.get("sostituita_da") or d.get("doppione_di") or d.get("scartata_in_blocco"):
+        if d.get("sostituita_da") or d.get("doppione_di") or d.get("scartata_in_blocco") or _dropped(d):
             continue
         if r["fonte"] == "indagine":
             acc = (d.get("accertamento") or {}).get("stato")
@@ -249,8 +266,8 @@ def extract(cfg, day: dt.date) -> list[dict]:
         info = who.info(r["id"])
         if not info:
             continue                    # non (piu') una persona o un veicolo, o non ancora classificata come tale
-        if not info["gruppo"] and not (r["fonte"] == "indagine"
-                                       and (d.get("accertamento") or {}).get("stato") == "persona"):
+        if not info["gruppo"] and not _unrecognised_inside(d) \
+                and not (r["fonte"] == "indagine" and (d.get("accertamento") or {}).get("stato") == "persona"):
             continue                    # solo classificate dall'utente o presenze accertate «persona» (mai le dubbie)
         t0, t1 = _ts(r["inizio"]), _ts(r["fine"]) or _ts(r["inizio"])
         if not t0:
@@ -453,8 +470,8 @@ def blocking(cfg, day: dt.date) -> list[dict]:
         if n and n["gruppo"]:
             continue
         sp = n["specie"] if n else None
-        if sp not in ("persona", "veicolo") and not (r["fonte"] == "sorveglianza" and d.get("verdetto") == "PERSONA"):
-            continue
+        if E.presentable(ec, r, d) == "no":
+            continue                    # non arrivera' mai in «Da classificare»: non blocca (regola unica, 10/12)
         if not any(f and Path(f).exists() for f in (r["foto"], r["video"])):
             continue                    # file cancellati: non si puo' classificare, non blocca
         out.append({"id": r["id"], "evento": r["evento"], "camera": r["camera"], "inizio": r["inizio"],
@@ -986,12 +1003,13 @@ def trattenuti(cfg) -> dict:
         n = E.node(ec, E.root_of(ec, r["id"]))
         if n and n["gruppo"]:
             continue
+        if E.presentable(ec, r, d) == "no":
+            continue                    # non si presentera' mai: non trattiene i file per la classificazione
         hold(r, d, {"motivo": "classificazione", "rilevazione": r["id"], "evento": r["evento"],
                     "fonte": r["fonte"]})
-    for r in ec.execute("SELECT * FROM rilevazioni WHERE dati LIKE '%assegnata%sistema%'"):
-        if E.is_auto(ec, r["id"]):
-            hold(r, json.loads(r["dati"] or "{}"), {"motivo": "verifica", "rilevazione": r["id"],
-                                                     "evento": r["evento"], "fonte": r["fonte"]})
+    # 10/12 (l'autore): cio' che il sistema assegna da solo a un'identita' NON aspetta l'utente: l'assegnazione e'
+    # automatica proprio perche' molto sicura, quindi non trattiene i file e non mette etichette in Eventi. Chi vuole
+    # controllare trova quelle immagini nella pagina dell'identita' (resta la miniatura: elementi.attach_thumbnails)
     # 2. giornate non ancora analizzate: persone e veicoli (anche gia' classificati)
     first = _start_day(c)
     done = {r["giornata"] for r in c.execute("SELECT giornata FROM analisi")}
@@ -1007,7 +1025,8 @@ def trattenuti(cfg) -> dict:
             if g in done:
                 continue
             d = json.loads(r["dati"] or "{}")
-            if d.get("scartata_in_blocco") or (d.get("accertamento") or {}).get("stato") == "non_persona":
+            if d.get("scartata_in_blocco") or _dropped(d) \
+                    or (d.get("accertamento") or {}).get("stato") == "non_persona":
                 continue
             root = who.root(r["id"])
             n = E.node(ec, root) if root else None
