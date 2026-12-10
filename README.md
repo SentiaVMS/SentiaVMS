@@ -25,24 +25,9 @@ The app and the manual are in English and Italian: choose the language in Settin
 | **Where they arrive** | Telegram (photo, video and buttons), announcements on Alexa Echo devices, Tuya alarm panel, automations with Tuya and Shelly lights and plugs. |
 | **Learns who belongs** | Family, neighbours, vehicles (also from the number plate) and animals that you classify no longer trigger needless alerts. |
 | **Forensic analysis** | An archive of people, vehicles, animals and objects; habits and days out of the ordinary; evidence to keep. |
-| **Assistant** | A chat in the app that answers questions about events with tables, charts, images and videos. It can open the app's pages and stay at the side as a copilot that knows which page you are on. It also knows the manual. |
+| **Assistant** | A chat in the app, running entirely on your Mac. Ask about events, people and vehicles and it answers with tables, charts, images and videos. Ask it to open a page (“open the people page”) and it does. Keep it at the side of any page with the **Assistant** button: it knows what you are looking at, so you can say “turn this camera on” or “raise this threshold”. It can also classify, switch cameras on and off and change settings for you, and it knows the manual. |
 | **Presence simulation** | Shelly lights switched on and off in the evening, differently every day. |
 | **MCP server** | Connect Claude or another AI assistant to your surveillance data, with permissions you choose. |
-
-![Live view](manuale/en/immagini/live.png)
-
-<table>
-<tr>
-<td><img src="manuale/en/immagini/eventi.png" alt="Events and recordings"><br><sub>Events and recordings</sub></td>
-<td><img src="manuale/en/immagini/da_classificare.png" alt="Forensic analysis"><br><sub>Forensic analysis: who went by</sub></td>
-</tr>
-<tr>
-<td><img src="manuale/en/immagini/avvisi.png" alt="What alerts you"><br><sub>What alerts you, camera by camera</sub></td>
-<td><img src="manuale/en/immagini/assistente.png" alt="Assistant"><br><sub>The assistant in the chat</sub></td>
-</tr>
-</table>
-
-<sub>The images show an imaginary home.</sub>
 
 ## What you need
 

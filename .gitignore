@@ -38,3 +38,7 @@ marketing/
 # servizio delle segnalazioni: segreti e cache di wrangler
 distribuzione/segnalazioni/.dev.vars
 distribuzione/segnalazioni/.wrangler/
+
+# schermate di controllo (cattura.sh): non si pubblicano
+manuale/immagini/
+manuale/*/immagini/

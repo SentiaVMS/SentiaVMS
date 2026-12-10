@@ -63,14 +63,13 @@ for f in "$SRC"/*.py; do
 done
 cp -p "$SRC/config.example.json" "$SRC/requirements.lock" "$SRC/modelli.json" "$SRC/catalogo_telecamere.json" "$RES/codice/"
 # manuale utente: il PDF (menu Aiuto) e la versione a sezioni con immagini per l'assistente (strumento «manuale»)
-mkdir -p "$RES/manuale/immagini" "$RES/manuale/illustrazioni"
+mkdir -p "$RES/manuale/illustrazioni"
 cp -p "$SRC/manuale/SentiaVMS_Manuale.pdf" "$SRC/manuale/indice.json" "$RES/manuale/"
-cp -p "$SRC"/manuale/immagini/*.png "$RES/manuale/immagini/"
 cp -p "$SRC"/manuale/illustrazioni/*.png "$RES/manuale/illustrazioni/"
 for d in "$SRC"/manuale/*/indice.json; do       # altre lingue: manuale/<lingua>/ con la stessa forma
     lg=$(basename "$(dirname "$d")"); mkdir -p "$RES/manuale/$lg"
     cp -p "$SRC/manuale/$lg"/*.pdf "$d" "$RES/manuale/$lg/"
-    for sub in immagini illustrazioni; do
+    for sub in illustrazioni; do
         if ls "$SRC/manuale/$lg/$sub"/*.png >/dev/null 2>&1; then
             mkdir -p "$RES/manuale/$lg/$sub"; cp -p "$SRC/manuale/$lg/$sub"/*.png "$RES/manuale/$lg/$sub/"
         fi

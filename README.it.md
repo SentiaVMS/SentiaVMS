@@ -25,24 +25,9 @@ L'app e il manuale sono in italiano e in inglese: la lingua si sceglie in Impost
 | **Dove arrivano** | Telegram (foto, filmato e pulsanti), annunci sugli Echo di Alexa, centrale d'allarme Tuya, automazioni con luci e prese Tuya e Shelly. |
 | **Impara chi è di casa** | Familiari, vicini, veicoli (anche dalla targa) e animali che classifichi non fanno più scattare avvisi inutili. |
 | **Analisi forense** | Archivio di persone, veicoli, animali e oggetti; abitudini e giornate fuori dal solito; prove da conservare. |
-| **Assistente** | Una chat nell'app che risponde a domande sugli eventi con tabelle, grafici, immagini e filmati. Apre le pagine dell'app e resta di lato come copilota che sa quale pagina hai davanti. Conosce anche il manuale. |
+| **Assistente** | Una chat nell'app, che gira tutta sul tuo Mac. Chiedi di eventi, persone e veicoli e risponde con tabelle, grafici, immagini e filmati. Chiedigli di aprire una pagina («apri la pagina delle persone») e la apre. Tienilo di lato a qualsiasi pagina con il pulsante **Assistente**: sa cosa stai guardando, quindi puoi dire «accendi questa telecamera» o «alza questa soglia». Può anche classificare, accendere e spegnere telecamere e cambiare impostazioni al posto tuo, e conosce il manuale. |
 | **Simulazione di presenza** | Luci Shelly accese e spente la sera, in modo diverso ogni giorno. |
 | **Server MCP** | Collega Claude o un altro assistente AI ai dati della sorveglianza, con permessi che scegli tu. |
-
-![La Live view](manuale/immagini/live.png)
-
-<table>
-<tr>
-<td><img src="manuale/immagini/eventi.png" alt="Eventi e registrazioni"><br><sub>Eventi e registrazioni</sub></td>
-<td><img src="manuale/immagini/da_classificare.png" alt="Analisi forense"><br><sub>Analisi forense: chi è passato</sub></td>
-</tr>
-<tr>
-<td><img src="manuale/immagini/avvisi.png" alt="Cosa ti avvisa"><br><sub>Cosa ti avvisa, telecamera per telecamera</sub></td>
-<td><img src="manuale/immagini/assistente.png" alt="Assistente"><br><sub>L'assistente nella chat</sub></td>
-</tr>
-</table>
-
-<sub>Le immagini mostrano una casa di fantasia.</sub>
 
 ## Cosa serve
 

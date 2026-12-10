@@ -6,7 +6,6 @@ escono aggiornati insieme.
 | Cosa | Dove |
 |---|---|
 | Testi, un file per capitolo (l'ordine è quello del nome) | `testi/NN_nome.md` |
-| Schermate dell'app per i README (dati di fantasia; nel manuale NON si mettono) | `immagini/*.png` |
 | Disegni | `illustrazioni/*.svg` (il PNG accanto si rigenera da solo) |
 | Aspetto del PDF | `stile.css` |
 | Costruzione | `crea_manuale.py` |
@@ -37,25 +36,15 @@ prima del pacchetto.
 - Solo nomi di fantasia (telecamere «Ingresso», «Cortile», persone «Anna», «Dario»…): il controllo dei dati
   personali gira anche su questi file prima di ogni commit.
 
-## Rifare le schermate dei README
+## Niente schermate
 
-Il manuale è solo testo, più i disegni: niente schermate dell'app, che andrebbero rifatte a ogni versione. Le poche
-schermate in `immagini/` servono solo ai README (`assistente`, `avvisi`, `da_classificare`, `eventi`, `live`).
-
-```bash
-manuale/strumenti/cattura.sh            # tutte
-manuale/strumenti/cattura.sh live eventi  # solo alcune
-```
-
-Lo script crea una casa di fantasia (`strumenti/dati_di_prova.py`: impostazioni, eventi, archivio, una conversazione),
-fa girare telecamere finte in rete locale (`strumenti/rtsp_finto.py`) e apre una **copia** dell'app, compilata dai
-sorgenti, con quei dati. L'app installata, le sue impostazioni e le registrazioni vere non vengono toccate. L'elenco
-delle schermate (pagina dell'app, attesa, argomenti) è in testa a `cattura.sh`. Lo schermo deve restare acceso e
-conviene che le finestre si aprano su uno schermo Retina.
+Manuale e README sono solo testo, più i disegni: le schermate dell'app non si mettono (andrebbero rifatte a ogni
+versione). `strumenti/cattura.sh` resta per controllare a vista l'app e le traduzioni: apre una **copia** dell'app
+con una casa di fantasia (`strumenti/dati_di_prova.py`, telecamere finte `strumenti/rtsp_finto.py`) e salva le
+schermate in `immagini/`, che non entra nel repository.
 
 ## Altre lingue
 
 Le traduzioni del manuale stanno in `manuale/<lingua>/` con la stessa forma (`testi/`, `immagini/`,
-`illustrazioni/`) e gli stessi nomi dei file: `python3 manuale/crea_manuale.py --lingua en` (o `--tutte`). Le
-schermate in un'altra lingua: `MANUALE_LINGUA=en manuale/strumenti/cattura.sh`. Regole e glossario delle traduzioni in
+`illustrazioni/`) e gli stessi nomi dei file: `python3 manuale/crea_manuale.py --lingua en` (o `--tutte`). Regole e glossario delle traduzioni in
 [../lingue/LEGGIMI.md](../lingue/LEGGIMI.md).
