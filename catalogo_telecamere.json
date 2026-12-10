@@ -67,8 +67,8 @@
       "passi": [
         "Inizializzare la telecamera (interfaccia web, ConfigTool o app DMSS) scegliendo la password di admin",
         "RTSP acceso di serie sulla porta 554",
-        "Per ONVIF: interfaccia web › Setting › Network › Access Platform (Platform Access) › ONVIF › attivare",
-        "Creare un utente ONVIF: Setting › System › Account › ONVIF User"
+        "Per ONVIF: interfaccia web › ingranaggio › Network › Platform Access › ONVIF › attivare (interfacce più vecchie: Setup › Network › Connection › ONVIF)",
+        "Creare un utente ONVIF: System › Account › ONVIF User"
       ],
       "note": "Con HTTPS attivo alcuni client ONVIF non ricevono gli indirizzi dei flussi. Porta proprietaria Dahua 37777 (non serve).",
       "ptz_onvif": "alcuni",
@@ -104,7 +104,7 @@
       ],
       "passi": [
         "App Reolink › telecamera › ingranaggio › More Features (Altre funzioni) › Advanced Network Settings › Server Settings: attivare RTSP e ONVIF (su alcuni modelli sono spenti di serie)",
-        "In alternativa dall'interfaccia web: impostazioni di rete › porte (Port Settings)",
+        "In alternativa dall'interfaccia web: ingranaggio › Network › Advanced › Server Settings (sui registratori: Port Settings)",
         "Usare utente e password della telecamera"
       ],
       "note": "Senza RTSP/ONVIF diretti: telecamere a batteria (solo tramite Home Hub/NVR, sessioni di 5 min), telecamere dei kit NVR, E1, Lumus (dipende dalla versione), 4G. Su alcuni NVR i 4K solo in modalità fluida.",
@@ -210,7 +210,7 @@
         "imou"
       ],
       "passi": [
-        "App Imou Life › telecamera › Impostazioni del dispositivo: su molti modelli recenti attivare RTSP/ONVIF (se l'app chiede una password ONVIF/RTSP, è quella da usare)",
+        "App Imou Life › telecamera › impostazioni del dispositivo: se il modello lo prevede, attivare ONVIF/RTSP (se l'app chiede una password ONVIF/RTSP, è quella da usare)",
         "Sui modelli più vecchi RTSP risponde già con utente admin e il codice di sicurezza (Safety Code) dell'etichetta"
       ],
       "note": "Firmware Dahua: stessi percorsi. ONVIF solo parziale su alcuni modelli (PTZ via ONVIF spesso non funziona). Modelli a batteria in genere senza RTSP continuo. ONVIF dichiarato nelle specifiche ufficiali di Ranger 2 e Bullet 2E.",
@@ -251,9 +251,9 @@
       "passi": [
         "RTSP attivo di serie sulle telecamere HD: non serve accenderlo",
         "Accedi all'interfaccia web della telecamera (http://IP:88) o all'app Foscam e imposta un utente con password (al primo accesso la password va cambiata)",
-        "Controlla la porta RTSP in Impostazioni > Rete > Porta (su alcuni modelli diversa dalla porta HTTP)"
+        "Controlla la porta RTSP in Impostazioni > Rete > Porta, o in Impostazioni > Rete > Onvif (su alcuni modelli diversa dalla porta HTTP)"
       ],
-      "note": "Percorso audio solo: /audio. Le porte (HTTP 88, RTSP, ONVIF 888) si cambiano in Impostazioni > Rete > Porta. I firmware di sicurezza recenti tolgono l'account ONVIF anonimo.",
+      "note": "Percorso audio solo: /audio. Le porte (HTTP 88, RTSP, ONVIF 888) si cambiano in Impostazioni > Rete > Porta (su alcuni firmware la porta RTSP è in Impostazioni > Rete > Onvif). I firmware di sicurezza recenti tolgono l'account ONVIF anonimo.",
       "ptz_onvif": "alcuni",
       "porta_onvif": 888,
       "modelli": [
@@ -465,8 +465,8 @@
       ],
       "passi": [
         "Attivare la telecamera (interfaccia web o EZTools) con la password di admin",
-        "RTSP acceso di serie; l'autenticazione RTSP si regola in Setup › Security › Authentication",
-        "ONVIF: Setting › Network › Access Platform › ONVIF (lì anche l'autenticazione ONVIF)"
+        "RTSP acceso di serie; l'autenticazione RTSP si regola in Setup › Security › Network Security › Authentication (firmware più vecchi: Setup › Security › Authentication)",
+        "ONVIF: non c'è niente da accendere, si entra con utente e password dell'interfaccia web (porta 80)"
       ],
       "note": "Guida ufficiale anche per flussi PTZ (/media/video4-7) e panoramico (/media/video8) su modelli particolari.",
       "ptz_onvif": "alcuni",
@@ -587,7 +587,7 @@
       ],
       "passi": [
         "RTSP è attivo di serie: basta creare l'utente al primo accesso all'interfaccia web",
-        "Facoltativo: profili di flusso in Impostazioni > Flusso > Profili di flusso (si richiamano con ?streamprofile=NOME)"
+        "Facoltativo: profili di flusso in System > Stream profiles (si richiamano con ?streamprofile=NOME)"
       ],
       "note": "Nessun flusso secondario fisso: il leggero si ottiene chiedendo una risoluzione più bassa o un profilo di flusso. L'MJPEG via RTSP è limitato a 2040x2040. PTZ solo sui modelli PTZ.",
       "ptz_onvif": "alcuni",
@@ -629,7 +629,7 @@
       ],
       "passi": [
         "Al primo accesso (browser, Wisenet Device Manager o NVR) impostare la password dell'utente admin: finché non c'è, SUNAPI e ONVIF restano chiusi",
-        "Controllare in Video e audio > Profilo video quali profili sono attivi e con che codec/risoluzione"
+        "Controllare in Setup > Basic > Video profile quali profili sono attivi e con che codec/risoluzione"
       ],
       "note": "Profilo 1 di solito MJPEG, 2 H.264 a piena risoluzione, 3 H.265; i profili bassi (es. MOBILE / PLUGINFREE) hanno numero variabile. Meglio chiedere l'indirizzo via ONVIF GetStreamUri o leggerlo dalla pagina dei profili.",
       "ptz_onvif": "alcuni",
@@ -674,7 +674,7 @@
       "passi": [
         "Al primo accesso impostare la password dell'utente service (poi eventualmente user e live)",
         "RTSP risponde sulla porta 554 senza pagine web nel percorso",
-        "Facoltativo: in Configurazione > Rete verificare che il rilevamento ONVIF sia attivo"
+        "Facoltativo: in Configuration > Network > Network Services verificare che ONVIF Discovery sia attivo (firmware recenti)"
       ],
       "note": "Tre livelli di utente: service (configura), user (vede e muove il PTZ), live (solo diretta). Per la lettura basta live; per PTZ serve almeno user.",
       "ptz_onvif": "alcuni",
@@ -758,7 +758,7 @@
       ],
       "passi": [
         "RTSP attivo di serie; impostare la password dell'utente admin dall'interfaccia web",
-        "Controllare in Impostazioni > Video/Streaming quali flussi (video1, video2, video3) sono attivi"
+        "Controllare in Setting > Video / Audio > scheda Video codec quali flussi (Image 1, 2, 3) sono attivi"
       ],
       "note": "Sony ha lasciato il mercato delle telecamere di sicurezza (le SNC non sono più prodotte): utile solo per impianti esistenti.",
       "ptz_onvif": "alcuni",
@@ -794,7 +794,7 @@
       ],
       "passi": [
         "RTSP attivo di serie; al primo accesso impostare la password di root",
-        "In Configurazione > Streaming/Rete > RTSP si leggono (o cambiano) i nomi di accesso dei flussi e l'autenticazione RTSP"
+        "In Configuration > Network > Streaming protocols > RTSP si leggono (o cambiano) i nomi di accesso dei flussi e l'autenticazione RTSP"
       ],
       "note": "I nomi di accesso sono modificabili: un errore 404 di solito vuol dire che il nome non è live.sdp.",
       "ptz_onvif": "alcuni",
@@ -830,7 +830,7 @@
       ],
       "passi": [
         "Menu di amministrazione > Amministrazione della telecamera > Protocolli di integrazione",
-        "Attivare il server RTP (e, se serve, l'integrazione ONVIF creando un utente ONVIF)",
+        "Alla voce Protocol scegliere RTP (oppure ONVIF, creando un utente ONVIF); sui firmware più vecchi spuntare RTP Server",
         "Premere Imposta e poi salvare la configurazione in modo permanente"
       ],
       "note": "H.264 disponibile sulle Mx6/7 e successive; serve firmware recente per il server RTP. Nessun flusso leggero standard documentato.",
@@ -1019,7 +1019,7 @@
         "acti"
       ],
       "passi": [
-        "Interfaccia web > Rete: verificare la porta RTSP (di fabbrica 7070) e il nome di accesso dei flussi"
+        "Interfaccia web > Setup > Network > Port Mapping: verificare la porta RTSP (RTSP Server Port)"
       ],
       "note": "Porta non standard (7070); alcuni modelli usano 554.",
       "ptz_onvif": "alcuni",
@@ -1101,7 +1101,7 @@
       ],
       "passi": [
         "Interfaccia web: impostare la password al primo accesso",
-        "Configurazione > Rete > RTSP: leggere i nomi di accesso dei flussi 1-3 e la porta"
+        "Setup > Network Setup > Streaming Protocols > RTSP: leggere i nomi di accesso dei flussi e la porta"
       ],
       "note": "Le serie (30, 35, 60, equIP) sono OEM diversi con percorsi diversi: per una telecamera Honeywell conviene chiedere l'indirizzo via ONVIF.",
       "ptz_onvif": "alcuni",
@@ -1232,7 +1232,7 @@
       ],
       "passi": [
         "Controlla nel manuale del tuo modello che RTSP sia citato: se non c'e', Swann dice che non e' supportato",
-        "Sui registratori (NVR/DVR) RTSP e' di solito attivo: verifica la porta RTSP in Menu > Rete del registratore",
+        "Sui registratori (NVR/DVR) RTSP e' di solito attivo: verifica la porta RTSP nel menu Rete del registratore, scheda More Settings",
         "Usa le credenziali del registratore (utente admin e la password scelta alla prima accensione)"
       ],
       "note": "RTSP solo su prodotti selezionati, soprattutto sui registratori: le telecamere Wi-Fi a batteria (SWIFI, ecc.) non sono sorgenti RTSP autonome. Swann non da' assistenza su RTSP.",
@@ -1294,7 +1294,7 @@
       "passi": [
         "Apri l'app eufy Security e scegli la telecamera",
         "Impostazioni > Archiviazione > NAS (RTSP) (su alcune versioni: Generale > Archiviazione > RTSP/NAS)",
-        "Accendi 'NAS RTSP Stream', scegli la modalita' (Evento o Continua)",
+        "Scegli 'NAS (RTSP)', conferma e scegli la modalita' (Evento o Continua)",
         "Annota l'indirizzo RTSP generato dall'app (utente e password generati a caso, modificabili)",
         "Assegna un IP fisso alla telecamera nel router (se l'IP cambia cambia l'indirizzo)"
       ],
@@ -1370,7 +1370,7 @@
       ],
       "passi": [
         "Modelli DCS vecchi con interfaccia web: RTSP attivo, porta in Impostazioni > Rete (RTSP port)",
-        "Modelli mydlink recenti 'LH' (DCS-8000LHv2, DCS-8330LH, DCS-8325LH, DCS-8526LH, DCS-8630LH e successivi): accendi ONVIF nell'app mydlink sulla telecamera",
+        "Modelli mydlink recenti 'LH' (DCS-8000LHv2, DCS-8330LH, DCS-8325LH, DCS-8526LH, DCS-8630LH e successivi): configura la telecamera nell'app mydlink; ONVIF e' gia' attivo, non c'e' niente da accendere",
         "Per i modelli mydlink l'utente e' admin e la password e' il codice PIN della telecamera (etichetta)",
         "Aggiungi la telecamera con la ricerca ONVIF (WS-Discovery) e leggi da li' l'indirizzo RTSP"
       ],
