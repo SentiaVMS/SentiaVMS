@@ -2470,7 +2470,7 @@
  "Per esempio:": "For example:",
  "Per esempio: Notte": "For example: Night",
  "Per gli estranei nella proprietà; gli accecamenti sono nella sezione «Allarmi».": "For strangers on the property; blinded cameras are in the “Alarms” section.",
- "Per i Mac con meno memoria: funziona bene, ma è meno accurato e può scambiare più spesso un animale o un oggetto per una persona. In memoria occupa circa 11 GB; l'assistente in chat ricorda meno e richiede un Mac con almeno 32 GB.": "For Macs with less memory: it works well, but it is less accurate and can more often mistake an animal or an object for a person. It takes up about 11 GB of memory; the assistant chat remembers less and needs a Mac with at least 32 GB.",
+ "Per i Mac con meno memoria: funziona bene, ma è meno accurato e può scambiare più spesso un animale o un oggetto per una persona. In memoria occupa circa 11 GB; l'assistente in chat ricorda meno, è meno affidabile e richiede un Mac con almeno 32 GB.": "For Macs with less memory: it works well, but it is less accurate and can more often mistake an animal or an object for a person. It takes up about 11 GB of memory; the assistant chat remembers less, is less reliable and needs a Mac with at least 32 GB.",
  "Per i modelli che mancano servono %@.": "The missing models need %@.",
  "Per i modelli mydlink l'utente e' admin e la password e' il codice PIN della telecamera (etichetta)": "For mydlink models the user is admin and the password is the camera's PIN code (label)",
  "Per iniziare": "Getting started",
@@ -3945,5 +3945,11 @@
  "🟡 Accese ma non registrano e non riconoscono le persone: {nomi} (si cambia nelle Impostazioni sul Mac).": "🟡 On, but not recording or recognising people: {nomi} (you can change this in Settings on the Mac).",
  "🟡 Telecamere accese, ma nessuna registra o riconosce le persone": "🟡 Cameras on, but none is recording or recognising people",
  "🟢 Sorveglianza attiva su {n} telecamera di {tot}": "🟢 Surveillance active on {n} camera of {tot}",
- "🟢 Sorveglianza attiva su {n} telecamere di {tot}": "🟢 Surveillance active on {n} cameras of {tot}"
+ "🟢 Sorveglianza attiva su {n} telecamere di {tot}": "🟢 Surveillance active on {n} cameras of {tot}",
+ "Pagina intera": "Full page",
+ "Torna alla chat a pagina intera, nella sua pagina «Assistente»": "Back to the full-page chat, on its own “Assistant” page",
+ "Chiudi la colonna e termina la chat: il modello esce dalla memoria": "Close the side panel and end the chat: the model leaves memory",
+ "Nascondi la chat di lato (la chat resta avviata)": "Hide the side chat (the chat stays started)",
+ "Apri l'assistente di lato: sa quale pagina hai davanti e ti aiuta da lì": "Open the assistant at the side: it knows which page you are on and helps you from there",
+ "Con il modello leggero l'assistente è meno affidabile: a volte sbaglia o dà per certo un dato che non ha letto. Per le cose importanti controlla nella pagina dell'app.": "With the light model the assistant is less reliable: it sometimes gets things wrong or states as certain something it has not read. For anything important, check on the app's page."
 }

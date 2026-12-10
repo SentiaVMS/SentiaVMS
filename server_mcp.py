@@ -1507,6 +1507,58 @@ def _sensitive_view(cfg: dict) -> str:
                        "bot": (cfg.get("notifiche_telegram") or {}).get("bot_token")}, sort_keys=True, default=str)
 
 
+def _template_has(segs: list[str]) -> bool:
+    """La voce esiste nel modello delle impostazioni (config.example.json)? Negli elenchi vale qualsiasi elemento."""
+    try:
+        nodes = [json.loads((BASE / "config.example.json").read_text())]
+    except (OSError, ValueError):
+        return True                      # senza modello non si giudica
+    for i, s in enumerate(segs):
+        nxt = []
+        for n in nodes:
+            if isinstance(n, dict) and s in n:
+                nxt.append(n[s])
+            elif isinstance(n, list):
+                nxt.extend(e for e in n if isinstance(e, (dict, list)))   # il segmento indica un elemento dell'elenco
+        if not nxt:
+            return False
+        nodes = nxt
+    return True
+
+
+def _kind(v):
+    return "si/no" if isinstance(v, bool) else "numero" if isinstance(v, (int, float)) else \
+        "testo" if isinstance(v, str) else "elenco" if isinstance(v, list) else "sezione" if isinstance(v, dict) else None
+
+
+def _check_new_value(cfg: dict, segs: list[str], parent: dict, value):
+    """«imposta» non inventa voci e non cambia il tipo di un valore (10/12: un modello aveva scritto una voce che non
+    esiste, con «30 GB» al posto di un numero, e aveva detto «fatto»). Una voce nuova e' ammessa solo se il programma
+    la conosce: c'e' nel modello delle impostazioni o in un altro elemento dello stesso elenco (un'altra telecamera)."""
+    last = segs[-1]
+    if last in parent:
+        old, new = _kind(parent[last]), _kind(value)
+        if old and new and old != new and not last.startswith("_"):
+            raise ToolError(f"«{'/'.join(segs)}» e' un valore di tipo {old}: "
+                            f"non si puo' mettere un {new}; niente e' stato cambiato")
+        return
+    siblings = False
+    if len(segs) >= 3:
+        holder = cfg
+        try:
+            for s in segs[:-2]:
+                holder = _child(holder, s)
+        except ToolError:
+            holder = None
+        siblings = isinstance(holder, list) and any(isinstance(e, dict) and last in e for e in holder)
+    if siblings or _template_has(segs):
+        return
+    here = ", ".join(sorted(k for k in parent if not k.startswith("_"))[:40])
+    raise ToolError(f"la voce «{last}» non esiste in «{'/'.join(segs[:-1]) or 'impostazioni'}»: niente e' stato cambiato. "
+                    f"Voci presenti: {here}. Leggi le impostazioni e usa il nome esatto; le voci generali (spazio libero, "
+                    "giorni di conservazione, cartelle, localita') stanno in cima, non dentro «generale».")
+
+
 @tool("modifica_impostazioni", "completo",
       "Cambia le impostazioni come «Salva» nell'app: il programma mette in uso da solo solo le voci cambiate "
       "(telecamere comprese, senza riavvii). modifiche = [{percorso: [chiavi], azione: imposta|togli|aggiungi, "
@@ -1562,6 +1614,7 @@ def t_config(a, cfg):
                 else:
                     if "valore" not in m:
                         raise ToolError(f"«{'/'.join(segs)}»: manca «valore»")
+                    _check_new_value(c, segs, parent, m["valore"])
                     parent[last] = m["valore"]
             else:
                 raise ToolError(f"«{'/'.join(segs[:-1])}» non e' una sezione")

@@ -64,7 +64,7 @@ and graphics of your Mac and tells you which one it recommends:
 - **Full model**: the most accurate, it greatly reduces false alarms. It takes up about 60 GB of memory: it needs a
   Mac that has at least 96.
 - **Light model**: for Macs with less memory (from 24 GB). It works well, but it is less accurate: it can mistake an
-  animal or an object for a person more often. With this model the assistant chat remembers less and needs a Mac with
+  animal or an object for a person more often. With this model the assistant chat remembers less, is less reliable and needs a Mac with
   at least 32 GB.
 
 You can change model whenever you like from **Settings › General** (chapter “System settings”). Recognition and the

@@ -52,6 +52,8 @@ final class AssistantController: ObservableObject {
     @Published var idleMinutes = 10
     @Published var modelInstalled = true
     @Published var draft = ""
+    /// Avviso del profilo del modello in uso (modello leggero: risposte meno affidabili); vuoto = niente.
+    @Published var notice = ""
 
     private var proc: Process?
     private var input: FileHandle?
@@ -129,6 +131,11 @@ final class AssistantController: ObservableObject {
             if let m = (e["minuti"] as? NSNumber)?.intValue { idleMinutes = m }
         case "stato":
             status = e["testo"] as? String ?? ""
+        case "profilo":
+            notice = e["avviso"] as? String ?? ""
+        case "apri":
+            let ok = (NSApp.delegate as? App)?.main.openFromChat(e["pagina"] as? String ?? "", camera: e["telecamera"] as? String ?? "") ?? false
+            send(["azione": "aperta", "ok": ok])
         case "pensiero":
             if busy { status = L("Sta ragionando…") }
             live?.thinking += e["delta"] as? String ?? ""
@@ -272,7 +279,8 @@ final class AssistantController: ObservableObject {
         busy = true
         status = L("Invio la domanda…")
         draft = ""
-        send(["azione": "chiedi", "conversazione": current!, "testo": q])
+        send(["azione": "chiedi", "conversazione": current!, "testo": q,
+              "pagina": (NSApp.delegate as? App)?.main.chatContext() ?? ""])
     }
 
     func stop() { send(["azione": "ferma"]); status = L("Mi fermo…") }
@@ -297,9 +305,35 @@ final class AssistantController: ObservableObject {
 
 struct AssistantView: View {
     @ObservedObject var model: AssistantController
+    /// Colonna a destra di un'altra pagina (aperta dalla chat): solo la conversazione, con «apri intera» e «chiudi».
+    var column = false
     @FocusState private var inputFocused: Bool
 
     var body: some View {
+        if column { columnBody } else { pageBody }
+    }
+
+    private var columnBody: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 8) {
+                Label("Assistente", systemImage: "bubble.left.and.text.bubble.right").font(.headline)
+                Spacer()
+                Button { (NSApp.delegate as? App)?.main.pick(.assistant) } label: { Label("Pagina intera", systemImage: "arrow.up.left.and.arrow.down.right").labelStyle(.titleAndIcon) }
+                    .controlSize(.small).help("Torna alla chat a pagina intera, nella sua pagina «Assistente»")
+                Button {
+                    (NSApp.delegate as? App)?.main.chatColumn = false
+                    model.endChat()
+                } label: { Image(systemName: "xmark.circle.fill") }
+                    .buttonStyle(.borderless).help("Chiudi la colonna e termina la chat: il modello esce dalla memoria")
+            }
+            .padding(.horizontal, 12).padding(.vertical, 9)
+            Divider()
+            chat
+        }
+        .background(Color(nsColor: .windowBackgroundColor))
+    }
+
+    private var pageBody: some View {
         HSplitView {
             sidebar.frame(minWidth: 200, idealWidth: 240, maxWidth: 320)
             chat.frame(minWidth: 520)
@@ -356,7 +390,7 @@ struct AssistantView: View {
                         if let l = model.live { EntryView(entry: l, conv: model.current ?? "", model: model, streaming: true) }
                         Color.clear.frame(height: 1).id("fondo")
                     }
-                    .padding(20)
+                    .padding(column ? 12 : 20)
                     .frame(maxWidth: 980)
                     .frame(maxWidth: .infinity)
                 }
@@ -437,6 +471,12 @@ struct AssistantView: View {
         if !model.modelInstalled {
             Label("Il modello dell'assistente non è ancora installato: si installa con l'aggiornamento dell'app.",
                   systemImage: "exclamationmark.triangle").foregroundStyle(warningColor).padding(10)
+        }
+        if !model.notice.isEmpty, model.modelState == "acceso" {
+            Label(model.notice, systemImage: "info.circle").font(.caption).foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 14).padding(.vertical, 8)
+                .background(warningColor.opacity(0.12))
         }
     }
 

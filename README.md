@@ -25,7 +25,7 @@ The app and the manual are in English and Italian: choose the language in Settin
 | **Where they arrive** | Telegram (photo, video and buttons), announcements on Alexa Echo devices, Tuya alarm panel, automations with Tuya and Shelly lights and plugs. |
 | **Learns who belongs** | Family, neighbours, vehicles (also from the number plate) and animals that you classify no longer trigger needless alerts. |
 | **Forensic analysis** | An archive of people, vehicles, animals and objects; habits and days out of the ordinary; evidence to keep. |
-| **Assistant** | A chat in the app that answers questions about events with tables, charts, images and videos. It also knows the manual. |
+| **Assistant** | A chat in the app that answers questions about events with tables, charts, images and videos. It can open the app's pages and stay at the side as a copilot that knows which page you are on. It also knows the manual. |
 | **Presence simulation** | Shelly lights switched on and off in the evening, differently every day. |
 | **MCP server** | Connect Claude or another AI assistant to your surveillance data, with permissions you choose. |
 
@@ -66,7 +66,7 @@ Every detection is double-checked by a vision-language model that runs on the Ma
 | Model download | About 60 GB | About 10 GB |
 
 Everything else (cameras, areas, alerts, archive) works the same way with both; with the Light model the assistant
-chat remembers less of the conversation. The setup assistant looks at your Mac and recommends one, and you can switch
+chat remembers less of the conversation and is less reliable (the chat says so). The setup assistant looks at your Mac and recommends one, and you can switch
 at any time from Settings › General, without restarting anything.
 
 ## How it compares

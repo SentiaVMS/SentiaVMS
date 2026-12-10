@@ -68,6 +68,7 @@ def choices() -> dict:
     except (OSError, ValueError, KeyError):
         groups = []
     out = {g["scelta"]: {"gruppo": g["id"], "modello": g["modello"], "titolo": g.get("titolo_scelta") or g["scelta"],
+                         "chat": g.get("chat") or {},
                          "chat_memoria_minima_gb": g.get("chat_memoria_minima_gb", 0),
                          "chat_memoria_mac_gb": g.get("chat_memoria_mac_gb", 0),
                          "memoria_minima_gb": g.get("memoria_minima_gb", 0), "contesto": int(g.get("contesto") or CONTESTO)}

@@ -25,6 +25,25 @@ Example questions:
 The assistant can also **do** things: classify cards in the archive, turn cameras on or off, change settings. Its
 changes to the archive can be undone. It can never control the alarm panel or the automation devices.
 
+## The assistant at the side
+
+The assistant can work **next to the page you are looking at**, in a panel on the right:
+
+- at the top of every page there is the **Assistant** button: it opens (or hides) the side chat. If the chat is
+  already started it carries on there; if it is off you find **Start chat**;
+- you can also ask it to open a page (“open the people page”, “take me to the Telegram settings”, “open the card of
+  the entrance camera”): the page opens and the chat stays on the right.
+
+At the side the assistant **knows which page you are on**: you can write “raise this threshold”, “turn this camera
+on”, “what does this setting mean?”. It also sees the changes you have made in Settings and not saved yet; until you
+save them (or discard them) it cannot change settings for you.
+
+In the panel, **Full page** takes the chat back to its own page; the **X** closes the panel and ends the chat.
+
+> [!nota] With the **light model** the assistant is less reliable: it sometimes gets things wrong, or states as
+> certain something it has not read. The chat reminds you with a line at the top: for anything important, check on
+> the app's page.
+
 ## When it switches off
 
 The assistant uses the same model as the second check, which takes up a lot of memory: that is why it only gets ready

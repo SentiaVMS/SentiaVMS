@@ -50,8 +50,82 @@ final class MainWindowController: NSObject, NSWindowDelegate, ObservableObject {
         didSet { if testWindowSize == nil { UserDefaults.standard.set(columns == .detailOnly, forKey: Self.sidebarKey) } }
     }
     private(set) var window: NSWindow?
+    /// Chat dell'assistente in una colonna a destra della pagina mostrata: si accende quando l'assistente apre una
+    /// pagina dell'app (strumento «apri_pagina»), si spegne tornando alla pagina «Assistente», chiudendola dalla
+    /// colonna (= «Termina chat») o quando la chat finisce.
+    @Published var chatColumn = false
 
     private var app: App? { NSApp.delegate as? App }
+
+    /// Cosa ha davanti l'utente mentre la chat e' in colonna: va all'assistente insieme a ogni domanda, cosi' «alza
+    /// questa soglia» o «configura questa telecamera» si riferiscono alla pagina aperta. Vuoto a chat intera.
+    func chatContext() -> String {
+        guard chatColumn, window != nil, page != .assistant, let app else { return "" }
+        switch page {
+        case .live: return "Live view"
+        case .events: return "Eventi e registrazioni › " + (app.browser.model?.section.title ?? "")
+        case .forensic:
+            let tabs = [2: "Da classificare", 3: "Persone", 4: "Veicoli", 5: "Da archiviare", 6: "Imparati", 8: "Quadro"]
+            return "Analisi forense › " + (tabs[app.forensic.model?.tab ?? 2] ?? "")
+        case .settings:
+            guard let m = app.settings.model else { return "Impostazioni" }
+            let sel = m.selection ?? "generale"
+            var s = "Impostazioni › " + m.pageTitle(sel)
+            if sel.hasPrefix("cam:") { s += " (scheda della telecamera «\(m.pageTitle(sel))»)" }
+            else if sel.hasPrefix("sec:") { s += " (voce «\(sel.dropFirst(4))» delle impostazioni)" }
+            else if sel == "generale" { s += " (voci generali in cima alle impostazioni, per esempio spazio_libero_minimo_gb, giorni_conservazione, localita, e sezione «generale»)" }
+            let pending = m.unsavedChanges()
+            if !pending.isEmpty {
+                s += ". Modifiche fatte dall'utente nella finestra e NON ancora salvate (gli strumenti leggono ancora i valori di prima; finché non salva, le impostazioni non si possono cambiare con gli strumenti): " + pending.joined(separator: "; ")
+            } else if m.dirty { s += ". Ci sono modifiche non salvate nella finestra" }
+            return s
+        case .assistant: return ""
+        }
+    }
+
+    /// Pulsante comune a tutte le pagine: apre o chiude la chat di lato (chiuderla da qui non termina la chat).
+    func toggleChatColumn() {
+        guard page != .assistant else { return }
+        chatColumn.toggle()
+        if chatColumn { app?.assistant.pageEntered() }
+    }
+
+    /// Una pagina chiesta dalla chat (evento «apri» dell'assistente): la chat resta a destra.
+    @discardableResult func openFromChat(_ page: String, camera: String) -> Bool {
+        guard let app else { return false }
+        let wanted: AppPage = page == "live_view" ? .live
+            : ["eventi", "avvisi_inviati", "registrazioni"].contains(page) ? .events
+            : ["da_classificare", "persone", "veicoli", "da_archiviare", "imparati", "quadro"].contains(page) ? .forensic : .settings
+        chatColumn = true
+        switch page {
+        case "live_view": show(.live)
+        case "eventi": app.browser.show(section: .allEvents)
+        case "avvisi_inviati": app.browser.show(section: .alerts)
+        case "registrazioni": app.browser.show(section: .recordings)
+        case "da_classificare": app.forensic.show(tab: 2)
+        case "persone": app.forensic.show(tab: 3)
+        case "veicoli": app.forensic.show(tab: 4)
+        case "da_archiviare": app.forensic.show(tab: 5)
+        case "imparati": app.forensic.show(tab: 6)
+        case "quadro": app.forensic.show(tab: 8)
+        case "impostazioni": show(.settings)
+        case "cosa_ti_avvisa": app.settings.show(section: "avvisi")
+        case "programmazioni": app.settings.show(section: "programmazioni")
+        case "telegram": app.settings.show(section: "sec:notifiche_telegram")
+        case "alexa": app.settings.show(section: "sec:notifiche_alexa")
+        case "allarme": app.settings.show(section: "sec:allarme_tuya")
+        case "automazioni": app.settings.show(section: "sec:azioni_tuya")
+        case "simulazione_presenza": app.settings.show(section: "sec:simulazione_presenza")
+        case "spazio_su_disco": app.settings.show(section: "spazio")
+        case "prestazioni": app.settings.show(section: "prestazioni")
+        case "generale": app.settings.show(section: "generale")
+        case "server_mcp": app.settings.show(section: "mcp")
+        case "telecamera": app.settings.show(camera: camera)
+        default: return false
+        }
+        if self.page == .assistant { chatColumn = false }     // non si e' potuto cambiare pagina: resta la chat intera
+        return window != nil && self.page == wanted
+    }
 
     func isShowing(_ p: AppPage) -> Bool { window != nil && page == p }
 
@@ -65,6 +139,7 @@ final class MainWindowController: NSObject, NSWindowDelegate, ObservableObject {
             if page == .settings, !app.settings.confirmLeave(closing: false) { raise(); return false }
         }
         if p == .settings, !app.settings.prepare() { return false }
+        if p == .assistant { chatColumn = false }
         let entering = window == nil || p != page
         if window != nil, p != page { leave(page) }
         page = p
@@ -177,7 +252,13 @@ struct MainView: View {
         } detail: {
             // ogni pagina nel suo NSHostingController, nuovo a ogni entrata: titolo, barra della finestra e
             // scorciatoie sono sempre quelli della pagina mostrata, e il contenuto non eredita lo spazio del menu
-            PageHost(page: main.page, main: main, live: live).id(main.page)
+            HStack(spacing: 0) {
+                PageHost(page: main.page, main: main, live: live).id(main.page)
+                if main.chatColumn, main.page != .assistant, let a = (NSApp.delegate as? App)?.assistant {
+                    Divider()
+                    AssistantView(model: a, column: true).frame(width: 400)
+                }
+            }
         }
     }
 }
@@ -203,6 +284,22 @@ struct PageContent: View {
 
     var body: some View {
         let app = NSApp.delegate as? App
+        Group { pageBody(app) }
+            .toolbar {
+                if page != .assistant {
+                    ToolbarItem {
+                        Button { main.toggleChatColumn() } label: {
+                            Label("Assistente", systemImage: main.chatColumn ? "bubble.left.and.text.bubble.right.fill" : "bubble.left.and.text.bubble.right")
+                                .labelStyle(.titleAndIcon)
+                        }
+                        .help(main.chatColumn ? L("Nascondi la chat di lato (la chat resta avviata)")
+                                              : L("Apri l'assistente di lato: sa quale pagina hai davanti e ti aiuta da lì"))
+                    }
+                }
+            }
+    }
+
+    @ViewBuilder private func pageBody(_ app: App?) -> some View {
         switch page {
         case .live:
             if live.detached {

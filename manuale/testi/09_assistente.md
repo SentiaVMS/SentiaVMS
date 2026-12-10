@@ -26,6 +26,24 @@ L'assistente può anche **fare** cose: classificare schede dell'archivio, accend
 impostazioni. Le sue modifiche all'archivio si possono annullare. Non può mai comandare la centrale d'allarme né i
 dispositivi delle automazioni.
 
+## L'assistente di lato
+
+L'assistente può lavorare **accanto alla pagina che stai guardando**, in una colonna a destra:
+
+- in alto in ogni pagina c'è il pulsante **Assistente**: apre (o nasconde) la chat di lato. Se la chat è già avviata
+  prosegue lì; se è spenta trovi **Avvia chat**;
+- puoi anche chiedergli di aprire una pagina («apri la pagina delle persone», «portami alle impostazioni di Telegram»,
+  «apri la scheda della telecamera dell'ingresso»): la pagina si apre e la chat resta a destra.
+
+Di lato l'assistente **sa quale pagina hai davanti**: puoi scrivere «alza questa soglia», «accendi questa telecamera»,
+«che cosa vuol dire questa voce?». Vede anche le modifiche che hai fatto nelle Impostazioni e non hai ancora salvato;
+finché non le salvi (o le annulli) non può cambiare le impostazioni al posto tuo.
+
+Nella colonna, **Pagina intera** riporta la chat nella sua pagina; la **X** chiude la colonna e termina la chat.
+
+> [!nota] Con il **modello leggero** l'assistente è meno affidabile: a volte sbaglia, o dà per certo un dato che non
+> ha letto. La chat te lo ricorda con una riga in alto: per le cose importanti controlla nella pagina dell'app.
+
 ## Quando si spegne
 
 L'assistente usa lo stesso modello della seconda verifica, che occupa molta memoria: per questo si prepara solo quando

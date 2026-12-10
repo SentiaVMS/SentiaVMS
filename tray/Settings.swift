@@ -599,6 +599,37 @@ final class SettingsModel: ObservableObject {
         return .success(serialize(root) + (trailingNewline ? "\n" : ""))
     }
 
+    /// Le modifiche non ancora salvate, in parole («notifiche_telegram.attiva: false -> true»), per l'assistente in
+    /// colonna: gli strumenti leggono il file, quindi senza questo non le vedrebbe. Valori segreti mai scritti.
+    func unsavedChanges(limit: Int = 25) -> [String] {
+        guard let a = (try? JSONSerialization.jsonObject(with: Data(originalText.utf8))) as? [String: Any],
+              let b = (try? JSONSerialization.jsonObject(with: Data(serialize(root).utf8))) as? [String: Any] else { return [] }
+        var out: [String] = []
+        func show(_ key: String, _ v: Any?) -> String {
+            guard let v else { return "(assente)" }
+            if secretKeys.contains(key) { return "(valore riservato)" }
+            if v is [String: Any] || v is [Any] { return "(…)" }
+            if let n = v as? NSNumber, CFGetTypeID(n) == CFBooleanGetTypeID() { return n.boolValue ? "true" : "false" }
+            let s = "\(v)"
+            return String((s.contains("://") ? maskedURL(s).masked : s).prefix(80))
+        }
+        func walk(_ path: String, _ key: String, _ x: Any?, _ y: Any?) {
+            guard out.count < limit else { return }
+            if let dx = x as? [String: Any], let dy = y as? [String: Any] {
+                for k in Set(dx.keys).union(dy.keys).sorted() where !k.hasPrefix("_") { walk(path.isEmpty ? k : path + "." + k, k, dx[k], dy[k]) }
+            } else if let ax = x as? [Any], let ay = y as? [Any], ax.count == ay.count {
+                for i in ax.indices {
+                    let name = ((ay[i] as? [String: Any])?["nome"] as? String).map { "«\($0)»" } ?? "\(i + 1)"
+                    walk(path + "[" + name + "]", key, ax[i], ay[i])
+                }
+            } else if !((x as? NSObject)?.isEqual(y) ?? (y == nil)) {
+                out.append("\(path): \(show(key, x)) -> \(show(key, y))")
+            }
+        }
+        walk("", "", a, b)
+        return out
+    }
+
     var dirty: Bool {
         // confronto senza normalizzare (non modifica i campi mentre l'utente scrive)
         !pendingFolders.isEmpty || serialize(root) + (trailingNewline ? "\n" : "") != originalText

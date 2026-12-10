@@ -387,6 +387,21 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if CommandLine.arguments.contains("--scegli-telecamere") { DispatchQueue.main.async { self.openCameraChooser() } }   // solo per le prove
         if CommandLine.arguments.contains("--forense") { DispatchQueue.main.async { self.openForensic() } }
         if CommandLine.arguments.contains("--assistente") { DispatchQueue.main.async { self.main.show(.assistant) } }
+        // solo per le prove: --prova-colonna <pagina> apre la pagina come farebbe la chat, con la chat in colonna
+        if let i = CommandLine.arguments.firstIndex(of: "--prova-colonna"), i + 1 < CommandLine.arguments.count {
+            let p = CommandLine.arguments[i + 1]
+            DispatchQueue.main.async {
+                self.main.show(.assistant); self.main.openFromChat(p, camera: "")
+                // --prova-contesto: cambia senza salvare una voce normale, una riservata e un indirizzo, poi stampa
+                // cio' che la chat di lato riceverebbe
+                if CommandLine.arguments.contains("--prova-contesto"), let m = self.settings.model {
+                    m.root.child("spazio_libero_minimo_gb")?.text = "35"
+                    m.root.child("notifiche_telegram")?.child("bot_token")?.text = "segreto-di-prova"
+                    m.cameras?.children.first?.child("url")?.text = "rtsp://utente:parolachiave@192.0.2.9:554/stream1"
+                    print("CONTESTO: " + self.main.chatContext()); fflush(stdout)
+                }
+            }
+        }
         // solo per le prove: --prova-giro live,events,forensic,settings,... passa da una pagina all'altra ogni 5 s
         // (scrive i passi sullo standard output: chi prova conta da fuori gli ffmpeg della Live view). Altri passi:
         // stacca / riporta / chiudi-staccata (Live view a parte), esc (tasto Esc nella finestra unica)

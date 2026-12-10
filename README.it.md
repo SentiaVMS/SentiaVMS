@@ -25,7 +25,7 @@ L'app e il manuale sono in italiano e in inglese: la lingua si sceglie in Impost
 | **Dove arrivano** | Telegram (foto, filmato e pulsanti), annunci sugli Echo di Alexa, centrale d'allarme Tuya, automazioni con luci e prese Tuya e Shelly. |
 | **Impara chi è di casa** | Familiari, vicini, veicoli (anche dalla targa) e animali che classifichi non fanno più scattare avvisi inutili. |
 | **Analisi forense** | Archivio di persone, veicoli, animali e oggetti; abitudini e giornate fuori dal solito; prove da conservare. |
-| **Assistente** | Una chat nell'app che risponde a domande sugli eventi con tabelle, grafici, immagini e filmati. Conosce anche il manuale. |
+| **Assistente** | Una chat nell'app che risponde a domande sugli eventi con tabelle, grafici, immagini e filmati. Apre le pagine dell'app e resta di lato come copilota che sa quale pagina hai davanti. Conosce anche il manuale. |
 | **Simulazione di presenza** | Luci Shelly accese e spente la sera, in modo diverso ogni giorno. |
 | **Server MCP** | Collega Claude o un altro assistente AI ai dati della sorveglianza, con permessi che scegli tu. |
 

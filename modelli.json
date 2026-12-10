@@ -40,6 +40,7 @@
   },
   {
    "id": "verifica",
+   "chat": {"campionamento": {"temperature": 1.0, "top_p": 0.95, "top_k": 20}},
    "titolo": "Seconda verifica e assistente",
    "obbligatorio": true,
    "descrizione": "Controlla ogni rilevamento prima di avvisarti e risponde nella chat dell'assistente. È il modello più grande.",
@@ -216,13 +217,14 @@
   },
   {
    "id": "verifica_leggera",
+   "chat": {"campionamento": {"temperature": 0.7, "top_p": 0.8, "top_k": 20}, "avviso": "Con il modello leggero l'assistente è meno affidabile: a volte sbaglia o dà per certo un dato che non ha letto. Per le cose importanti controlla nella pagina dell'app.", "nota": "(Promemoria del programma, non dell'utente: i dati di SentiaVMS li conosci solo dagli strumenti. Se la risposta richiede dati, chiama lo strumento adatto prima di rispondere; non scrivere mai nomi, elenchi, numeri o tabelle che non vengono da un risultato di questa conversazione. Per aprire una pagina dell'app usa apri_pagina. Se una cosa non la puoi fare, dillo chiaramente. Non citare i nomi degli strumenti all'utente.)"},
    "titolo": "Seconda verifica e assistente (modello leggero)",
    "obbligatorio": true,
    "descrizione": "Controlla ogni rilevamento prima di avvisarti e risponde nella chat dell'assistente. È il modello per i Mac con meno memoria.",
    "scelta": "piccolo",
    "modello": "mlx-community/Qwen3-VL-8B-Instruct-8bit",
    "titolo_scelta": "Modello leggero",
-   "descrizione_scelta": "Per i Mac con meno memoria: funziona bene, ma è meno accurato e può scambiare più spesso un animale o un oggetto per una persona. In memoria occupa circa 11 GB; l'assistente in chat ricorda meno e richiede un Mac con almeno 32 GB.",
+   "descrizione_scelta": "Per i Mac con meno memoria: funziona bene, ma è meno accurato e può scambiare più spesso un animale o un oggetto per una persona. In memoria occupa circa 11 GB; l'assistente in chat ricorda meno, è meno affidabile e richiede un Mac con almeno 32 GB.",
    "memoria_minima_gb": 22,
    "memoria_mac_gb": 24,
    "contesto": 32768,

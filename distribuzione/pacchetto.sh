@@ -18,7 +18,7 @@
 #   SENTIAVMS_MODELLI    cartella da cui copiare i file piccoli «inclusi» (predefinita: modelli_inclusi/ dei sorgenti)
 set -euo pipefail
 QUI="$(cd "$(dirname "$0")" && pwd)"
-SRC="$(dirname "$QUI")"; VERSIONE="2.3"; FIRMA="-"; NOTAR=""; USCITA="$QUI/costruito"
+SRC="$(dirname "$QUI")"; VERSIONE="2.4"; FIRMA="-"; NOTAR=""; USCITA="$QUI/costruito"
 while [ $# -gt 0 ]; do
     case "$1" in
         --sorgenti) SRC="$(cd "$2" && pwd)"; shift 2 ;;

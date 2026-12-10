@@ -62,7 +62,7 @@ grafica del Mac e ti dice quale ti consiglia:
 - **Modello completo**: il più accurato, riduce molto i falsi allarmi. Occupa circa 60 GB di memoria: serve un Mac che
   ne abbia almeno 96.
 - **Modello leggero**: per i Mac con meno memoria (da 24 GB). Funziona bene, ma è meno accurato: può scambiare più
-  spesso un animale o un oggetto per una persona. Con questo modello l'assistente in chat ricorda meno e richiede un
+  spesso un animale o un oggetto per una persona. Con questo modello l'assistente in chat ricorda meno, è meno affidabile e richiede un
   Mac con almeno 32 GB.
 
 Puoi cambiare modello quando vuoi da **Impostazioni › Generale** (capitolo «Impostazioni di sistema»). Il

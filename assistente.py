@@ -69,6 +69,11 @@ MAX_RISULTATO = 16_000         # caratteri di un risultato passati al modello
 # nuova cambiava un messaggio lontano e il server rileggeva tutta la conversazione (70k token, ~57 s a passo).
 # Con Qwen4 un'immagine di 1280 px vale ~900 token: 24 immagini ~22k token.
 IMMAGINI_MAX = 24
+# Profilo di chat del modello in uso (10/12): ogni modello lavora bene con regolazioni sue. Sta in modelli.json, voce
+# «chat» della scelta: {"campionamento": {temperature, top_p, top_k, ...}, "nota": testo messo in coda a ogni
+# richiesta (solo se serve), "avviso": frase per l'utente}. Senza voce valgono le regolazioni consigliate per Qwen4.
+CAMPIONAMENTO = {"temperature": 1.0, "top_p": 0.95, "top_k": 20}
+PROFILO: dict = {}
 IMMAGINI_DOPO = 8
 MAX_TOKEN_RISPOSTA = 12_000     # ragionamento + risposta di un passo (con 6000 un ragionamento lungo restava senza risposta)
 # Ragionamento che esaurisce lo spazio di un passo: il programma lo riassume in appunti e il modello continua da li'
@@ -171,6 +176,12 @@ class ModelServer:
         self.key, self.model_id = st["chiave"], st.get("percorso") or self.model_id
         if st.get("contesto"):
             CONTESTO = int(st["contesto"])
+        global PROFILO
+        prima = PROFILO.get("avviso")
+        PROFILO = (modello_condiviso.choices().get(st.get("scelta") or "") or {}).get("chat") or {}
+        if PROFILO.get("avviso") != prima or not getattr(self, "_profilo_detto", False):
+            self._profilo_detto = True
+            emit(evento="profilo", avviso=t(PROFILO["avviso"]) if PROFILO.get("avviso") else "")
 
     def refresh(self, stop: threading.Event | None = None):
         """Prima di ogni richiesta: se dalle Impostazioni e' stato scelto un altro modello il programma lo sta
@@ -338,7 +349,7 @@ class Mcp:
             init = self.rpc("initialize", {"protocolVersion": "2025-06-18", "capabilities": {},
                                            "clientInfo": {"name": "assistente SentiaVMS", "version": "1"}}, 20)
             self.instructions = init.get("instructions") or ""
-            self.tools = self.rpc("tools/list", timeout=20).get("tools") or []
+            self.tools = (self.rpc("tools/list", timeout=20).get("tools") or []) + [APRI_PAGINA]
             self.level = t[2]
             return True
         except Exception:
@@ -351,7 +362,80 @@ class Mcp:
                 for t in self.tools]
 
     def call(self, name: str, args: dict) -> dict:
+        if name == "apri_pagina":
+            return open_page(args)
         return self.rpc("tools/call", {"name": name, "arguments": args})
+
+
+# Pagine dell'app che l'assistente puo' aprire (10/12): lo strumento «apri_pagina» esiste solo nella chat (non nel
+# server MCP: un'app esterna non comanda le finestre). L'assistente manda all'app l'evento «apri»; l'app mostra la
+# pagina e tiene la chat in una colonna a destra.
+PAGINE = {
+    "live_view": "Live view: il video in diretta delle telecamere",
+    "eventi": "Eventi e registrazioni: tutti gli eventi",
+    "avvisi_inviati": "Eventi e registrazioni › Avvisi inviati",
+    "registrazioni": "Eventi e registrazioni › Registrazioni continue",
+    "da_classificare": "Analisi forense › Da classificare",
+    "persone": "Analisi forense › Persone: l'elenco delle persone identificate",
+    "veicoli": "Analisi forense › Veicoli: l'elenco dei veicoli identificati",
+    "imparati": "Analisi forense › Imparati: animali e oggetti",
+    "da_archiviare": "Analisi forense › Da archiviare: le giornate analizzate",
+    "quadro": "Analisi forense › Quadro: le abitudini di persone e veicoli",
+    "impostazioni": "Impostazioni",
+    "cosa_ti_avvisa": "Impostazioni › Cosa ti avvisa",
+    "programmazioni": "Impostazioni › Programmazioni",
+    "telegram": "Impostazioni › Notifiche Telegram",
+    "alexa": "Impostazioni › Notifiche Alexa",
+    "allarme": "Impostazioni › Allarme (centrale)",
+    "automazioni": "Impostazioni › Automazioni",
+    "simulazione_presenza": "Impostazioni › Simulazione presenza",
+    "spazio_su_disco": "Impostazioni › Spazio su disco",
+    "prestazioni": "Impostazioni › Prestazioni",
+    "generale": "Impostazioni › Generale",
+    "server_mcp": "Impostazioni › Server MCP",
+    "telecamera": "Impostazioni › scheda di una telecamera (serve anche l'argomento «telecamera» col suo nome)",
+}
+APRI_PAGINA = {
+    "name": "apri_pagina",
+    "description": ("Apre una pagina dell'app SentiaVMS davanti all'utente; la chat resta visibile in una colonna a "
+                    "destra. Usalo quando l'utente chiede di aprire, mostrare o andare a una pagina dell'app. Pagine: "
+                    + "; ".join(f"{k} = {v}" for k, v in PAGINE.items()) + "."),
+    "inputSchema": {"type": "object", "required": ["pagina"], "properties": {
+        "pagina": {"type": "string", "enum": list(PAGINE)},
+        "telecamera": {"type": "string", "description": "nome della telecamera: OBBLIGATORIO con pagina «telecamera»"}}},
+}
+
+
+_page_ack = {"ev": threading.Event(), "ok": None}     # risposta dell'app all'evento «apri» (azione «aperta»)
+
+
+def open_page(args: dict) -> dict:
+    page = str((args or {}).get("pagina") or "")
+    if page not in PAGINE:
+        return {"isError": True, "content": [{"type": "text", "text": "pagina sconosciuta: scegli fra " + ", ".join(PAGINE)}]}
+    cam = str((args or {}).get("telecamera") or (args or {}).get("nome") or "")
+    if page == "telecamera":
+        names = [str(c.get("nome") or "") for c in load_cfg().get("telecamere") or [] if isinstance(c, dict)]
+        match = [n for n in names if n.lower() == cam.lower()] or [n for n in names if cam.lower() in n.lower()]
+        if not cam or len(match) != 1:
+            return {"isError": True, "content": [{"type": "text", "text":
+                    "PAGINA NON APERTA: " + (f"telecamera «{cam}» non trovata" if cam else "manca il nome della telecamera")
+                    + ". Le telecamere sono: " + ", ".join(names) + ". Richiama apri_pagina con tutti e due gli "
+                    'argomenti, per esempio {"pagina": "telecamera", "telecamera": "' + (names[0] if names else "nome") + '"}.'}]}
+        cam = match[0]
+    _page_ack["ev"].clear()
+    _page_ack["ok"] = None
+    emit(evento="apri", pagina=page, telecamera=cam)
+    name = PAGINE[page].split(":")[0] + (f" ({cam})" if cam else "")
+    if not _page_ack["ev"].wait(4):       # l'app sta chiedendo qualcosa all'utente (modifiche non salvate) o non c'e'
+        text = (f"Richiesta mandata all'app, ma la pagina «{name}» non risulta ancora aperta: forse l'app sta chiedendo "
+                "all'utente cosa fare delle modifiche non salvate. Dillo all'utente, non dire che e' aperta.")
+    elif _page_ack["ok"]:
+        text = f"Pagina aperta nell'app: {name}. La chat resta visibile a destra."
+    else:
+        text = (f"L'app NON ha aperto la pagina «{name}» (c'e' una finestra di dialogo aperta o l'utente ha scelto di "
+                "restare dov'e'). Dillo all'utente.")
+    return {"content": [{"type": "text", "text": text}], "isError": not _page_ack["ok"]}
 
 
 # --------------------------------------------------------------------------- conversazioni
@@ -650,8 +734,11 @@ class Turn:
         self.server.refresh(self.stop)
         body = {"model": self.server.model_id, "messages": messages, "stream": True,
                 "stream_options": {"include_usage": True},
-                "max_tokens": max_tokens, "temperature": 1.0, "top_p": 0.95, "top_k": 20,   # consigliati da Qwen4
+                "max_tokens": max_tokens, **{**CAMPIONAMENTO, **(PROFILO.get("campionamento") or {})},
                 "enable_thinking": thinking}
+        if PROFILO.get("nota") and not quiet:
+            # promemoria del profilo del modello, in coda (mai salvato nei messaggi: il prefisso resta uguale)
+            body["messages"] = messages + [{"role": "user", "content": PROFILO["nota"]}]
         if tools:
             body["tools"] = tools
             body["tool_choice"] = "auto"
@@ -1092,7 +1179,7 @@ class Turn:
         emit(evento="ripresa", conversazione=conv["id"])
         emit(evento="stato", testo=t("Riprendo la conversazione…"))
 
-    def run(self, cid: str, question: str):
+    def run(self, cid: str, question: str, page: str = ""):
         self.stop.clear()
         self.notes, self.resumes = "", 0
         self.running = True
@@ -1111,7 +1198,9 @@ class Turn:
             if not conv["titolo"]:
                 conv["titolo"] = question.strip().splitlines()[0][:80]
             conv["voci"].append({"ruolo": "utente", "testo": question, "ora": dt.datetime.now().isoformat(timespec="seconds")})
-            conv["messaggi"].append({"role": "user", "content": f"[ore {dt.datetime.now():%H:%M}] {question}",
+            # chat in colonna accanto a una pagina dell'app: la domanda dice quale (l'utente si riferisce a quella)
+            where = f" · l'utente ha davanti la pagina dell'app: {page}" if page else ""
+            conv["messaggi"].append({"role": "user", "content": f"[ore {dt.datetime.now():%H:%M}{where}] {question}",
                                      "_domanda": True})
             voice = {"ruolo": "assistente", "testo": "", "pensiero": "", "strumenti": [], "immagini": [],
                      "ora": dt.datetime.now().isoformat(timespec="seconds")}
@@ -1246,8 +1335,12 @@ def serve():
             except ValueError as e:
                 emit(evento="errore", testo=str(e))
                 continue
-            worker = threading.Thread(target=turn.run, args=(cid, str(req.get("testo") or "")), daemon=True)
+            worker = threading.Thread(target=turn.run, daemon=True,
+                                      args=(cid, str(req.get("testo") or ""), str(req.get("pagina") or "")[:4000]))
             worker.start()
+        elif a == "aperta":
+            _page_ack["ok"] = bool(req.get("ok"))
+            _page_ack["ev"].set()
         elif a == "ferma":
             turn.stop.set()
         elif a == "avvia":
