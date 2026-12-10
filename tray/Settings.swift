@@ -201,7 +201,6 @@ let sectionTitles: [String: String] = [
     "allarme_tuya": L("Allarme (centrale)"),
     "azioni_tuya": L("Automazioni"),
     "tuya": "Tuya Cloud",
-    "smart_life": L("Smart Life (eventi)"),
     "shelly": "Shelly Cloud",
     "simulazione_presenza": L("Simulazione presenza"),
     "log": L("Registro del programma"),
@@ -998,7 +997,7 @@ struct SettingsView: View {
     func groupKeys(_ g: SidebarGroup) -> [String] {
         var keys = g.keys
         if g.title == sidebarAdvancedGroup {
-            let known = Set(sidebarGroups.flatMap(\.keys)).union(["server_mcp", "assistente"])   // pagina «mcp» e pagina «Assistente»
+            let known = Set(sidebarGroups.flatMap(\.keys)).union(["server_mcp", "assistente", "smart_life"])   // pagina «mcp», pagina «Assistente»; «smart_life» = voce di versioni vecchie, non piu' usata
             keys += model.sections.map(\.key).filter { !known.contains($0) }
         }
         return keys.filter { settingsAppPages.contains($0) || model.root.child($0)?.kind == .object }
@@ -1501,7 +1500,6 @@ struct SectionForm: View {
             if node.key == "simulazione_presenza" { PresenceSchedule(section: node) }
             if node.key == "simulazione_presenza" { HomeLocationNote() }
             if node.key == "azioni_tuya", let list = node.child("azioni") { ActionsEditor(list: list) }
-            if node.key == "smart_life" { SmartLifePanel() }
             if node.key == "notifiche_telegram" { TelegramVerifyRow() }
             if node.key == "tuya" { ConnectionStatusRow(kind: "tuya") }
             if node.key == "shelly" { ConnectionStatusRow(kind: "shelly") }

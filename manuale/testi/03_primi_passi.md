@@ -23,11 +23,14 @@ Dall'icona si raggiunge tutto senza aprire la finestra:
 - **Live view…**, **Eventi e registrazioni…**, **Analisi forense…**, **Impostazioni…**, **Spazio su disco…**;
 - **Avanzate**: aprire la cartella delle registrazioni nel Finder, il registro del programma, il file delle
   impostazioni (per esperti), **Modelli di riconoscimento…**, **Manuale utente** e **Segnala un problema…**;
+- la **versione** installata: un clic controlla se ci sono aggiornamenti; quando ce n'è uno la voce ha un pallino e
+  dice **Aggiornamento disponibile…** (capitolo «Installazione»);
 - **Esci da SentiaVMS…**: chiude l'app e ferma la sorveglianza, dopo aver finito il lavoro in corso (per esempio un
   evento che si sta registrando).
 
 L'icona cambia aspetto: tutto bene, c'è un problema da guardare, sorveglianza ferma. Accanto può comparire un numero
-arancione: sono gli eventi ancora da classificare nell'analisi forense.
+arancione: sono gli eventi ancora da classificare nell'analisi forense. Un pallino blu dice che è uscita una versione
+nuova.
 
 > [!suggerimento] In **Impostazioni › Generale** scegli se SentiaVMS deve **restare attiva in background** quando chiudi
 > la finestra (di solito sì: la sorveglianza continua) e se deve **aprirsi all'accesso al Mac**.

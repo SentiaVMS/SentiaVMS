@@ -24,11 +24,13 @@ From the icon you can reach everything without opening the window:
 - **Live view…**, **Events and recordings…**, **Forensic analysis…**, **Settings…**, **Disk space…**;
 - **Advanced**: open the recordings folder in the Finder, the program log, the settings file (for experts),
   **Recognition models…**, **User manual** and **Report a problem…**;
+- the installed **version**: a click checks for updates; when there is one the item has a dot and says **Update
+  available…** (chapter “Installation”);
 - **Quit SentiaVMS…**: closes the app and stops the surveillance, after finishing the work in progress (for example an
   event that is being recorded).
 
 The icon changes its look: all well, there is a problem to look at, surveillance stopped. Next to it an orange number
-may appear: these are the events still to classify in the forensic analysis.
+may appear: these are the events still to classify in the forensic analysis. A blue dot says a new version is out.
 
 > [!suggerimento] In **Settings › General** choose whether SentiaVMS should **keep running in the background** when
 > you close the window (usually yes: the surveillance carries on) and whether it should **open when you log in to the

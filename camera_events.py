@@ -9,7 +9,6 @@ Fonti (sola lettura, nessuna impostazione della camera viene cambiata):
 - Eventi proposti per modello (pulizia 19/11, scelta dell'autore: un solo tipo di evento, quello che funziona):
   interne Tuya (ONVIF porta 6688) -> solo "onvif:RuleEngine/CellMotionDetector/Motion" (inizio e fine, il piu' veloce:
   provato dal vivo 19/11); esterne Xiongmai (ONVIF dichiarato ma sempre vuoto) -> Tuya locale DP 115/185 (da provare).
-  Smart Life (smartlife.py) funziona ma il servizio non lo usa (scelta dell'autore).
 - Tuya in rete locale (porta 6668, tinytuya, connessione persistente): DP 115 movement_detect_pic (movimento; con il
   "filtro umanoide" acceso nell'app solo persone), 185 alarm_message, 141 decibel_upload (rumore). Sulle interne il
   rilevamento si accende nell'app Smart Life (DP 134 motion_switch).

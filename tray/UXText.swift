@@ -22,7 +22,6 @@ let sectionIntros: [String: String] = [
     "allarme_tuya": L("La centrale d'allarme e cosa fa quando la fa partire una telecamera: «Allarme» scelto per «Estraneo nella proprietà» o «Telecamera accecata o oscurata» nella sua scheda."),
     "azioni_tuya": L("Interruttori Tuya e Shelly da comandare quando li fa partire una telecamera («Automazioni» scelto per un evento nella sua scheda), e quando riportarli allo stato di partenza."),
     "tuya": L("Le chiavi del progetto sul cloud Tuya. Servono per leggere nomi e chiavi dei dispositivi e per accendere o spegnere funzioni delle telecamere."),
-    "smart_life": L("Collegamento al tuo account Smart Life, come l'app. Oggi il servizio non lo usa: resta per provare gli eventi delle telecamere."),
     "shelly": L("La chiave del cloud Shelly: serve per accendere e spegnere luci e prese Shelly dalla simulazione di presenza e dalle automazioni."),
     "simulazione_presenza": L("Accende e spegne le luci di casa la sera, in modo diverso ogni giorno, per far sembrare la casa abitata."),
     "log": L("Per quanto tempo tenere il registro del programma sul disco."),

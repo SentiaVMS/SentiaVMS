@@ -209,6 +209,10 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     let presenceLine = NSMenuItem(title: "", action: nil, keyEquivalent: "")
     /// promemoria: rilevazioni ancora da classificare nell'analisi forense (elementi.py --da-fare)
     let forensicItem = NSMenuItem(title: L("Analisi forense…"), action: #selector(openForensic), keyEquivalent: "")
+    /// versione installata; con una versione nuova pubblicata diventa «● Aggiornamento disponibile…» (Updates.swift)
+    let versionItem = NSMenuItem(title: "", action: #selector(openUpdates), keyEquivalent: "")
+    let updates = UpdateController()
+    @objc func openUpdates() { updates.show() }
     var todo = 0
     var lastTodo = Date.distantPast
     func updateTodo(force: Bool = false) {
@@ -304,6 +308,8 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         advItem.submenu = adv
         menu.addItem(advItem)
         menu.addItem(.separator())
+        versionItem.target = self
+        menu.addItem(versionItem)
         menu.addItem(entry(L("Esci da SentiaVMS…"), #selector(askQuit)))
         menu.delegate = self
         item.menu = menu
@@ -412,6 +418,21 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
                         fflush(stdout)
                     }
                 }
+            }
+        }
+        // aggiornamenti: esito dell'ultimo, primo controllo e poi uno ogni ora (Updates.swift)
+        updates.surveillanceOn = { [weak self] in self?.running ?? false }
+        updates.begin { [weak self] in self?.updateIcon() }
+        let updateNow = CommandLine.arguments.contains("--aggiorna-subito") || ProcessInfo.processInfo.environment["SENTIAVMS_PROVA_AGGIORNA"] == "1"
+        if CommandLine.arguments.contains("--aggiornamenti") || updateNow {   // solo per le prove
+            DispatchQueue.main.async {
+                self.updates.model.check(manual: true) {
+                    if CommandLine.arguments.contains("--aggiornamenti") {
+                        print("voce: \(self.versionItem.attributedTitle?.string ?? self.versionItem.title) | icona: «\(self.item.button?.attributedTitle.string ?? "")»"); fflush(stdout)
+                    }
+                    if updateNow { self.updates.model.start() }
+                }
+                self.updates.show()
             }
         }
         // ogni 5 s solo icona, suggerimento e righe di stato; i sottomenu si ricostruiscono all'apertura del menu
@@ -612,18 +633,34 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
             + (watching && alertsBlocked ? " · " + L("nessun avviso può partire") : "")
             + (diskLow == nil ? "" : " · " + L("disco quasi pieno"))
             + (todo > 0 ? " · " + L("%lld da classificare nell'analisi forense", todo) : "")
+            + (updates.model.available == nil ? "" : " · " + L("aggiornamento disponibile"))
         // promemoria: numero arancione accanto all'icona finche' ci sono rilevazioni da classificare
+        // versione in fondo al menu; con un aggiornamento pubblicato: pallino sulla voce e accanto all'icona
+        let newVersion = updates.model.available?.version
+        let dot = NSAttributedString(string: "●", attributes: [.foregroundColor: NSColor.systemBlue, .font: NSFont.systemFont(ofSize: 9)])
+        if let v = newVersion {
+            let t = NSMutableAttributedString(attributedString: dot)
+            t.append(NSAttributedString(string: " " + L("Aggiornamento disponibile: versione %@…", v), attributes: [.font: NSFont.menuFont(ofSize: 0)]))
+            versionItem.attributedTitle = t
+        } else {
+            versionItem.attributedTitle = nil
+            versionItem.title = updates.model.current.isEmpty ? L("Aggiornamenti…") : "SentiaVMS \(updates.model.current)"
+        }
+        let mark = NSMutableAttributedString()
         if todo > 0 {
-            item.button?.imagePosition = .imageLeft
-            item.button?.attributedTitle = NSAttributedString(string: " \(todo)", attributes: [
-                .foregroundColor: NSColor.systemOrange, .font: NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .bold)])
+            mark.append(NSAttributedString(string: " \(todo)", attributes: [
+                .foregroundColor: NSColor.systemOrange, .font: NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .bold)]))
+        }
+        if newVersion != nil { mark.append(NSAttributedString(string: " ")); mark.append(dot) }
+        item.button?.imagePosition = mark.length > 0 ? .imageLeft : .imageOnly
+        if todo > 0 {
             forensicItem.attributedTitle = NSAttributedString(string: L("Analisi forense… (%lld da classificare)", todo),
                 attributes: [.foregroundColor: NSColor.systemOrange, .font: NSFont.menuFont(ofSize: 0)])
         } else {
-            item.button?.attributedTitle = NSAttributedString(string: "")
             forensicItem.attributedTitle = nil
             forensicItem.title = L("Analisi forense…")
         }
+        item.button?.attributedTitle = mark
     }
 
     /// Riga «Avvisi»: la casa e' avvisata davvero? Stessa frase del bot senza programmazioni (alertReadinessSummary = notifiche.readiness_summary).
@@ -887,6 +924,17 @@ if let i = CommandLine.arguments.firstIndex(of: "--prova-pulizia"), i + 1 < Comm
     let after = DiscoScanner.scan(root: dir, program: dir.appendingPathComponent("CODE"), known: [], minFreeGB: 20)
     print("spostati \(r.files) file, \(discoSize(r.bytes)), errori \(r.failed)")
     print("dopo:", after.entries.map { "\($0.cam) \($0.kind.title) \(discoDay($0.day))" }.sorted().joined(separator: " | "))
+    exit(0)
+}
+// solo per le prove: --prova-aggiornamenti <file JSON di una versione> [versione installata] stampa cosa leggerebbe l'app
+if let i = CommandLine.arguments.firstIndex(of: "--prova-aggiornamenti"), i + 1 < CommandLine.arguments.count {
+    let mine = i + 2 < CommandLine.arguments.count ? CommandLine.arguments[i + 2] : "0"
+    let lang = CommandLine.arguments.contains("--inglese") ? "en" : "it"
+    if let d = try? Data(contentsOf: URL(fileURLWithPath: CommandLine.arguments[i + 1])), let r = parseRelease(d, language: lang, allowLocal: true) {
+        let o: [String: Any] = ["versione": r.version, "nuova": versionNewer(r.version, than: mine), "novita": r.highlights,
+                                "pacchetto": r.package.absoluteString, "sha256": r.sha256, "dimensione": r.size]
+        print(String(data: try! JSONSerialization.data(withJSONObject: o, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]), encoding: .utf8)!)
+    } else { print("non valida") }
     exit(0)
 }
 // solo per le prove: --prova-grafico <file> apre una finestra con i blocchi ```grafico della chat (un JSON o un elenco

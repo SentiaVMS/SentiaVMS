@@ -89,9 +89,19 @@ keep using the Mac; if you close the app or the connection drops, next time it p
 
 ## Updating and uninstalling
 
-To **update**, just replace the app in Applications with the new one: settings, recordings, analyses and models stay
-where they are. If an update needs an extra permission or some extra setting up, the setup assistant opens again by
-itself.
+SentiaVMS **updates itself, when you decide**. At startup and then every hour it checks whether a new version is out:
+if there is one, a **dot** appears next to the icon in the menu bar and the version item at the bottom of the menu
+becomes **Update available…**. Click it to see the new version, yours and what changes in short; with **Update now**
+the app downloads the package, waits for any event in progress to finish, closes, replaces itself and reopens, with
+the same things on as before. A message that disappears by itself confirms the update.
+
+> [!nota] During the update (about a minute) the cameras are not analysed and no alerts are sent: the app reminds you
+> before it starts. Settings, recordings, analyses and models live outside the app and stay where they are. If
+> something goes wrong the previous version stays in place.
+
+The automatic check is turned off in **Settings › General › Check for updates automatically**; from the menu item you
+can always check by hand. Alternatively, just replace the app in Applications with the new one by hand. If an update
+needs an extra permission or some extra setting up, the setup assistant opens again by itself.
 
 To **uninstall**, quit SentiaVMS (icon › **Quit SentiaVMS…**) and move the app to the Bin. The data stays in
 `~/Library/Application Support/SentiaVMS` and the recordings in their folder: delete them by hand if you no longer need

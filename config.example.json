@@ -117,10 +117,6 @@
     "client_id": "INSERISCI_ACCESS_ID",
     "secret": "INSERISCI_ACCESS_SECRET"
   },
-  "smart_life": {
-    "_nota": "Canale delle notifiche dell'app Smart Life (SDK ufficiale Tuya, come Home Assistant): eventi delle camere in tempo reale, senza progetto sviluppatore e senza costi. Codice utente: app Smart Life -> Io -> ingranaggio in alto a destra -> Codice utente; salva, poi \"Collega con QR code\" qui sotto e inquadralo con l'app.",
-    "codice_utente": "INSERISCI_CODICE_UTENTE"
-  },
   "cartella_registrazioni": "~/Movies/SentiaVMS",
   "giorni_conservazione_predefiniti": 1,
   "spazio_libero_minimo_gb": 20,

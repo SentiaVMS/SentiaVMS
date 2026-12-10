@@ -87,9 +87,20 @@ usare il Mac; se chiudi o si interrompe il collegamento, la volta dopo riprende 
 
 ## Aggiornare e disinstallare
 
-Per **aggiornare** basta sostituire l'app in Applicazioni con quella nuova: impostazioni, registrazioni, analisi e
-modelli restano dove sono. Se un aggiornamento ha bisogno di un permesso o di una configurazione in più, l'assistente
-di installazione si riapre da solo.
+SentiaVMS **si aggiorna da sola, quando lo decidi tu**. All'avvio e poi ogni ora controlla se è uscita una versione
+nuova: se c'è, accanto all'icona nella barra dei menu compare un **pallino** e in fondo al menu la voce con la versione
+diventa **Aggiornamento disponibile…**. Cliccandola vedi la versione nuova, la tua e cosa cambia in breve; con
+**Aggiorna ora** l'app scarica il pacchetto, aspetta che finisca un eventuale evento in corso, si chiude, si
+sostituisce e si riapre, con accese le stesse cose di prima. Un messaggio che sparisce da solo conferma
+l'aggiornamento.
+
+> [!nota] Durante l'aggiornamento (circa un minuto) le telecamere non vengono analizzate e non partono avvisi: l'app te
+> lo ricorda prima di cominciare. Impostazioni, registrazioni, analisi e modelli stanno fuori dall'app e restano dove
+> sono. Se qualcosa va storto resta la versione di prima.
+
+Il controllo automatico si spegne in **Impostazioni › Generale › Cerca gli aggiornamenti da sola**; dalla voce del menu
+puoi sempre controllare a mano. In alternativa basta sostituire a mano l'app in Applicazioni con quella nuova. Se un
+aggiornamento ha bisogno di un permesso o di una configurazione in più, l'assistente di installazione si riapre da solo.
 
 Per **disinstallare** chiudi SentiaVMS (icona › **Esci da SentiaVMS…**) e sposta l'app nel Cestino. I dati restano in
 `~/Library/Application Support/SentiaVMS` e le registrazioni nella loro cartella: cancellali a mano se non ti servono

@@ -49,6 +49,14 @@ Troppo a destra si rischia di perdere una persona lontana e immobile nella nebbi
         Spento: chiudere la finestra chiude tutto il programma, sorveglianza compresa, sempre dopo una conferma.
         Vale subito dopo «Salva».
         """),
+    "cerca_aggiornamenti": L("""
+        Acceso: all'avvio e poi ogni ora l'app chiede al sito del progetto (GitHub) qual è l'ultima versione \
+        pubblicata. La richiesta non contiene niente di tuo: né impostazioni, né nomi, né immagini.
+        Se c'è una versione nuova compare un pallino accanto all'icona e sulla voce in fondo al menu: da lì vedi \
+        cosa cambia e decidi tu se e quando installarla.
+        Spento: nessun controllo automatico; puoi sempre controllare a mano dalla stessa voce del menu.
+        Vale subito dopo «Salva».
+        """),
     "apri_all_accesso": L("""
         Acceso: quando entri nel Mac SentiaVMS parte da sola, con la sola icona nella barra dei menu (finestra chiusa), e \
         accende la sorveglianza: analizzano le telecamere accese nelle impostazioni, le altre restano spente.
@@ -468,7 +476,6 @@ Troppo a destra si rischia di perdere una persona lontana e immobile nella nebbi
     smettono e l'analisi non parte. Sulle telecamere Tuya il rilevamento del movimento e della figura umanoide si accende \
     da questa scheda, scegliendo «Solo su evento»; il «filtro umanoide» limita il movimento alle persone.
     """),
-    "smart_life.codice_utente": L("Codice utente dell'account Smart Life: app Smart Life -> Io -> ingranaggio in alto a destra -> Codice utente. Serve solo per l'accesso con il QR code."),
     "telecamera.inseguimento": L("""
     Inseguimento automatico della telecamera Tuya (funzione «Inseguimento» dell'app Smart Life): la telecamera ruota \
     da sola per seguire chi si muove. Cambiando l'interruttore viene applicato subito alla telecamera dal cloud Tuya; il \

@@ -97,10 +97,11 @@ func lifeLog(_ s: String) {
 
 // ---------------------------------------------------------------- voci di Generale (config: generale › app)
 
-/// Le due voci dell'app (Generale): predefinite «si'» se mancano nel file.
+/// Le voci dell'app (Generale): predefinite «si'» se mancano nel file.
 enum AppSetting: String {
     case background = "resta_in_background"
     case login = "apri_all_accesso"
+    case updates = "cerca_aggiornamenti"
 }
 
 /// Valore della voce nel config (salvato o a video); senza blocco o voce: si'.
@@ -467,6 +468,10 @@ struct AppLifecycleSection: View {
                 appSetting(.login, model.root)
                     ? L("All'accesso parte l'app con la sola icona e la sorveglianza: analizzano le telecamere accese qui.")
                     : L("All'accesso non parte niente: la sorveglianza c'è solo dopo aver aperto SentiaVMS."))
+            row(.updates, L("Cerca gli aggiornamenti da sola"),
+                appSetting(.updates, model.root)
+                    ? L("All'avvio e poi ogni ora l'app controlla se è uscita una versione nuova e te lo segnala con un pallino sull'icona. Installarla lo decidi tu.")
+                    : L("L'app non controlla da sola: lo fai tu dalla voce con la versione in fondo al menu dell'icona."))
         }
     }
 }

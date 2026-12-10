@@ -12,12 +12,12 @@ struct SidebarGroup { let title: String; let keys: [String] }
 let sidebarGroups: [SidebarGroup] = [
     // «avvisi» = pagina di riepilogo «Cosa ti avvisa» (NotificationsUI.swift), non una sezione del file
     SidebarGroup(title: L("Notifiche e reazioni"), keys: ["avvisi", "programmazioni", "notifiche_telegram", "notifiche_alexa", "allarme_tuya", "azioni_tuya", "simulazione_presenza"]),
-    // 26/11 (l'autore): il vecchio gruppo «Riconoscimento» diviso in due; Smart Life (non usato) in fondo, in «Avanzate»
+    // 26/11 (l'autore): il vecchio gruppo «Riconoscimento» diviso in due
     SidebarGroup(title: L("Analisi forense"), keys: ["indagine", "veicoli", "eventi", "persone_note"]),
     SidebarGroup(title: L("Precisione (per esperti)"), keys: ["riconoscimento", "verifica_vlm", "oggetto_fisso", "filtro_sfocati"]),
     SidebarGroup(title: L("Collegamenti"), keys: ["tuya", "shelly"]),
     SidebarGroup(title: L("Sistema"), keys: ["prestazioni", "spazio", "generale", "mcp", "log"]),
-    SidebarGroup(title: sidebarAdvancedGroup, keys: ["smart_life"]),
+    SidebarGroup(title: sidebarAdvancedGroup, keys: []),
 ]
 /// Ultimo gruppo della barra laterale: vi finiscono anche le sezioni del file non elencate (prima «Altro»).
 let sidebarAdvancedGroup = L("Avanzate")
@@ -28,7 +28,6 @@ func hasPlaceholder(_ n: JNode) -> Bool { (n.kind == .string && n.text.contains(
 /// Etichetta di stato a destra nella barra laterale: "spento", "prova", "da completare" (nil = niente da segnalare).
 /// «da completare» e' la stessa parola della barra dei menu, delle Programmazioni e della Live view.
 func sectionBadge(_ node: JNode) -> (text: String, color: Color)? {
-    if node.key == "smart_life" { return (L("non usato"), .secondary) }
     if node.key == "notifiche_alexa", node.child("account")?.children.isEmpty ?? true { return (L("da configurare"), .secondary) }
     // versione 2 (2/12): canali senza interruttore; «da configurare» finche' mancano i dati (quelli con INSERISCI: sotto)
     if node.key == "notifiche_telegram", !hasPlaceholder(node), !telegramCommandsOn(JNode(kind: .object, children: [node])) {

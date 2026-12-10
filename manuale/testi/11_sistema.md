@@ -12,7 +12,8 @@
   mentre la sorveglianza continua, e cancella gli originali solo dopo aver verificato la copia.
 - **Conserva le registrazioni per (nuove telecamere)**: il valore di partenza per le telecamere che aggiungi.
 - **Tieni sempre liberi sul disco**: la riserva di spazio (di serie 20 GB).
-- **Resta attiva in background quando chiudi la finestra** e **Apri l'app all'accesso al Mac**.
+- **Resta attiva in background quando chiudi la finestra**, **Apri l'app all'accesso al Mac** e **Cerca gli
+  aggiornamenti da sola** (capitolo «Installazione»).
 - **Località di casa**: il comune, per alba e tramonto (programmazioni notturne, simulazione di presenza, buio).
   **Cambia località…** cerca il comune per nome.
 

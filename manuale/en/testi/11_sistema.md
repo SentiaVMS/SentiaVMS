@@ -12,7 +12,8 @@
   by copying it while the surveillance carries on, and it deletes the originals only after checking the copy.
 - **Keep recordings for (new cameras)**: the starting value for the cameras you add.
 - **Always keep free on the disk**: the space reserve (20 GB by default).
-- **Keep running in the background when you close the window** and **Open the app when you log in to the Mac**.
+- **Keep running in the background when you close the window**, **Open the app when you log in to the Mac** and
+  **Check for updates automatically** (chapter “Installation”).
 - **Home location**: the town, for sunrise and sunset (night-time schedules, presence simulation, darkness).
   **Change location…** looks up the town by name.
 
