@@ -159,7 +159,18 @@ def files_of(pid):
 check(row(PA)["foto"] and json.loads(row(PA)["ritagli"] or "[]"), "presenza con foto e ritagli nell'archivio")
 # classificazioni dell'utente come dalla pagina «Da classificare»
 elementi.classify(cfg, [{"id": rid(PA), "gruppo": "animali"}, {"id": rid(PO), "gruppo": "oggetti"},
-                        {"id": rid(PN), "gruppo": "animali"}, {"id": rid(PP), "gruppo": "vicini"}])
+                        {"id": rid(PP), "gruppo": "vicini"}])
+# 10/12: una rilevazione senza immagini non puo' piu' diventare un'identita' dalla classificazione
+try:
+    elementi.classify(cfg, [{"id": rid(PN), "gruppo": "animali"}])
+    check(False, "animale senza immagini: la classificazione doveva essere rifiutata")
+except ValueError:
+    check(True, "animale senza immagini: classificazione rifiutata")
+# gli archivi di prima possono ancora averne: lo stato si ricrea a mano, per provare che resta gestito
+_c = elementi.connect(cfg)
+elementi.set_label(_c, rid(PN), "animali")
+_c.execute("UPDATE rilevazioni SET da_classificare=0 WHERE id=?", (rid(PN),))
+_c.commit()
 check(dati(PO).get("da_insegnare"), "oggetto classificato: da insegnare")
 
 
@@ -250,7 +261,8 @@ ra = elementi.root_of(c, rid(PA))
 check(ra in ani and ani[ra]["stato"] == "filtrato" and ani[ra]["miniatura"] == th and ani[ra]["impronte"] == 1
       and ani[ra]["visto"] == 1 and ani[ra]["telecamere"] == [CAM], f"--imparati: animale filtrato con miniatura ({ani.get(ra)})")
 rn = elementi.root_of(c, rid(PN))
-check(ani[rn]["stato"] == "non filtrato", "animale senza immagini: «non filtrato»")
+# 10/12: un'identita' senza piu' nessuna immagine non si mostra (non si potrebbe riconoscere)
+check((rn in ani) == elementi.has_image(elementi.connect(cfg), rn), "«Imparati» mostra un animale solo se ne resta un'immagine")
 check(any(x["id"] == elementi.root_of(c, rid(PO)) and x["miniatura"] == tho for x in L["oggetti"]), "--imparati: oggetto con miniatura")
 json.dumps(L)
 

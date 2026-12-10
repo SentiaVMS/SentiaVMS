@@ -195,11 +195,19 @@ def _cards(E, c, doubt: list[dict]) -> tuple[list[dict], int]:
     def size(r):
         return (bool(nd(r)["nome"]), len(E.leaves(c, r)), r)
     seen, uniq = set(), []
+    shown: dict[str, bool] = {}
+
+    def visible(r):       # con almeno un'immagine: una proposta senza immagini non si puo' giudicare (10/12)
+        if r not in shown:
+            shown[r] = E.has_image(c, r)
+        return shown[r]
     for x in sorted(doubt, key=lambda x: -x["p"]):
         key = frozenset((x["a"], x["b"]))
         if key in seen:
             continue
         seen.add(key)
+        if not (visible(x["a"]) and visible(x["b"])):
+            continue
         if size(x["a"]) > size(x["b"]):
             x = {**x, "a": x["b"], "b": x["a"]}
         uniq.append(x)

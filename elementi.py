@@ -25,6 +25,7 @@ Riga di comando:
   elementi.py --imparati              oggetti e animali che il sistema riconosce e scarta (scheda «Imparati», JSON)
   elementi.py --dimentica-animale ID  animale tolto dalla galleria (senza immagini: eliminate; le altre da classificare)
   elementi.py --non-imparato ID       «Non e' un oggetto / animale»: le immagini tornano da classificare
+  elementi.py --pulisci-senza-immagine [--applica] [--tieni-con-nome]  toglie le identita' senza piu' nessuna immagine
   elementi.py --miniature [--applica] miniature mancanti di oggetti e animali (senza --applica: solo conteggi)
   elementi.py --da-classificare [GIORNI] / --da-fare [GIORNI]   schede e numero da classificare (predefinito 30)
   elementi.py --elimina-vuota ID      elimina un'identita' rimasta senza passaggi (con nome o targa)
@@ -596,6 +597,130 @@ def delete_detection(c, rid: str, chi="utente", motivo: str | None = None, in_as
                   "inizio": r["inizio"], "padre": n["padre"], "motivo": motivo}, None)
 
 
+def has_image(c, nid: str) -> bool:
+    """L'identita' ha ancora almeno un'immagine da mostrare (una miniatura, o un file da cui farla)? Gli eventi
+    sostituiti dalle loro figure non contano. Chi propone un'identita' all'utente (pagine, «Somiglia a», proposte di
+    accorpamento) passa da qui: senza immagine l'utente non puo' giudicare (10/12, l'autore)."""
+    for leaf in leaves(c, nid):
+        r = c.execute("SELECT foto, video, ritagli, dati FROM rilevazioni WHERE id=?", (leaf,)).fetchone()
+        if not r:
+            continue
+        d = json.loads(r["dati"] or "{}")
+        if d.get("sostituita_da"):
+            continue
+        # un file da cui la miniatura non si e' potuta fare (illeggibile, senza la figura) non e' un'immagine
+        if (d.get("miniatura") and Path(d["miniatura"]).exists()) or (_has_source(r) and not d.get("miniatura_mancante")):
+            return True
+    return False
+
+
+def _need_image(cfg, c, rid: str):
+    """Rifiuta (ValueError) se l'identita' di `rid`, appena classificata, non ha un'immagine: prima prova a fare
+    SUBITO la miniatura di `rid` (cosi' c'e' gia' quando la rotazione o la pulizia delle prove tolgono i file, e a
+    programma spento il giro che le fa non c'e'). 10/12 (l'autore): animali e un oggetto classificati a file gia'
+    ruotati, o con le prove tolte prima della miniatura, erano identita' con l'anteprima vuota. Va chiamata dentro la
+    transazione della classificazione: il rifiuto annulla tutto."""
+    root = node(c, root_of(c, rid))
+    if not root or root["gruppo"] in (None, NOISE):
+        return
+    r = c.execute("SELECT * FROM rilevazioni WHERE id=?", (rid,)).fetchone()
+    if r and cfg is not None:
+        try:
+            ensure_thumbnail(cfg, c, r)
+        except Exception as e:
+            log.warning("elementi: miniatura di %s alla classificazione: %s", rid, e)
+    if leaves(c, root["id"]) and not has_image(c, root["id"]):
+        raise ValueError(t("non resta nessuna immagine di questa rilevazione: non puo' diventare un'identita' "
+                           "(si puo' solo unire a una che ha gia' immagini, o segnare come disturbo)"))
+
+
+def _shown_roots(c) -> list:
+    """Le identita' che le pagine mostrano: radici classificate (non «disturbi») o raggruppate dal sistema."""
+    return c.execute("""SELECT * FROM nodi WHERE padre IS NULL AND COALESCE(gruppo, '') != ?
+                        AND (gruppo IS NOT NULL OR tipo='associazione')""", (NOISE,)).fetchall()
+
+
+def clean_imageless(cfg, apply: bool = False, keep_named: bool = False, chi="utente") -> dict:
+    """Toglie dall'archivio le identita' di cui non resta NESSUNA immagine (10/12, l'autore: ripartire puliti dopo le
+    anteprime perse; senza immagine non si riconoscono e finivano lo stesso nelle proposte di accorpamento). Via le
+    loro rilevazioni (le chiavi restano in `eliminate`: non si ricreano dai registri), le impronte e l'identita'.
+    Restano: le identita' con almeno un'immagine (anche se alcune loro rilevazioni non l'hanno piu'), i «disturbi»,
+    le rilevazioni mai classificate, gli oggetti della memoria della scena. Un oggetto insegnato alla memoria della
+    scena viene prima fatto dimenticare (`da_dimenticare` + `elimina_dopo`: lo toglie forget_pending nel programma).
+    MAI chiamata dal giro del programma: con il disco delle registrazioni scollegato ogni immagine sembra sparita;
+    per questo si rifiuta anche se la cartella delle miniature non c'e' o se nessuna identita' ha un'immagine.
+    `apply` falso: solo l'elenco."""
+    c = connect(cfg)
+    thumbs = Path(percorsi.analisi(cfg)) / "elementi" / "miniature"
+    gone, kept = [], 0
+    for n in _shown_roots(c):
+        if not leaves(c, n["id"]) and not n["nome"]:
+            continue
+        if has_image(c, n["id"]):
+            kept += 1
+        elif not (keep_named and n["nome"]):
+            gone.append(n)
+    rep = {"applicata": False, "con_immagine": kept, "senza_immagine": len(gone), "per_tipo": {}, "con_nome": [],
+           "rilevazioni": 0, "oggetti_da_dimenticare": 0}
+    for n in gone:
+        k = f"{n['specie'] or '-'} / {n['gruppo'] or 'senza gruppo'}"
+        rep["per_tipo"][k] = rep["per_tipo"].get(k, 0) + 1
+        rep["rilevazioni"] += len(leaves(c, n["id"]))
+        if n["nome"]:
+            rep["con_nome"].append({"id": n["id"], "nome": n["nome"], "gruppo": n["gruppo"], "specie": n["specie"],
+                                    "passaggi": len(leaves(c, n["id"]))})
+    if not apply or not gone:
+        return rep
+    if not thumbs.is_dir() or not kept:
+        raise ValueError(t("le immagini dell'archivio non si leggono (disco non collegato?): non elimino niente"))
+    c.execute("BEGIN IMMEDIATE")
+    try:
+        for n in gone:
+            wait = False
+            for leaf in leaves(c, n["id"]):
+                r = c.execute("SELECT fonte, dati FROM rilevazioni WHERE id=?", (leaf,)).fetchone()
+                if not r or children(c, leaf):
+                    continue
+                d = json.loads(r["dati"] or "{}")
+                taught = (d.get("insegnato") or {}).get("ok") and not d.get("dimenticato")
+                if r["fonte"] == "scena" or taught:
+                    # ancora usato dal filtro: prima lo dimentica la memoria della scena, poi si toglie
+                    d.update(da_dimenticare=True, elimina_dopo=True)
+                    c.execute("UPDATE rilevazioni SET dati=? WHERE id=?", (_j(d), leaf))
+                    rep["oggetti_da_dimenticare"] += 1
+                    wait = True
+                    continue
+                delete_detection(c, leaf, chi=chi, motivo="identita' senza immagini", in_association=True)
+            if not wait:
+                _drop_empty_nodes(c, n["id"], chi)
+        c.execute("COMMIT")
+    except Exception:
+        c.execute("ROLLBACK")
+        raise
+    _gallery_cache.clear()
+    _ds_cache.clear()
+    rep["applicata"] = True
+    return rep
+
+
+def _drop_empty_nodes(c, rid: str, chi="utente") -> int | None:
+    """Via le associazioni rimaste senza figli sotto `rid` (dalle foglie alla radice)."""
+    stack, order, a = [rid], [], None
+    while stack:
+        x = stack.pop()
+        if node(c, x) is None:
+            continue
+        order.append(x)
+        stack += [ch["id"] for ch in children(c, x)]
+    for x in reversed(order):
+        nx = node(c, x)
+        if nx and nx["tipo"] == "associazione" and not children(c, x):
+            for tab in ("nodi", "profili", "attributi"):
+                c.execute(f"DELETE FROM {tab} WHERE id=?", (x,))
+            a = audit(c, chi, "detto", "identita' vuota eliminata", x, {k: nx[k] for k in ("gruppo", "nome", "nota")}, None)
+    return a
+
+
 _regime_cache: dict = {}
 
 
@@ -884,6 +1009,47 @@ def dataset_ids(cfg, c) -> set:
     return ids
 
 
+def _has_source(r) -> bool:
+    """La rilevazione ha ancora un file (foto, filmato, ritagli) da cui fare la miniatura?"""
+    return any(f and Path(f).exists() for f in [r["foto"], r["video"]] + (json.loads(r["ritagli"] or "null") or []))
+
+
+def portrait_anchors(cfg, c, ds: set) -> set:
+    """Un'immagine per OGNI persona e veicolo classificati, anche fuori dal dataset (10/12, l'autore: anteprime sparite
+    in Analisi forense › Persone). La miniatura si teneva solo per le immagini del dataset: un'identita' senza nessuna
+    immagine nel dataset (senza impronta del corpo, figura di una scena con piu' persone, presenza dell'indagine,
+    veicolo con una sola forma utile…) restava senza anteprima appena la foto dell'evento ruotava. Per ogni identita'
+    che non ha nel dataset un'immagine con la miniatura o ancora rifacibile si tiene quella che fa da anteprima: la
+    scelta dell'utente e' gia' nel dataset; qui la migliore del sistema, prima quelle che hanno gia' la miniatura
+    (cosi' resta sempre la stessa). Una sola per identita': il resto segue la regola del dataset."""
+    out = set()
+    for n in c.execute("""SELECT id FROM nodi WHERE padre IS NULL AND specie IN ('persona', 'veicolo')
+                          AND gruppo IS NOT NULL AND gruppo NOT IN ('oggetti', 'animali', ?)""", (NOISE,)):
+        best = None
+        covered = False
+        for leaf in leaves(c, n["id"]):
+            r = c.execute("SELECT * FROM rilevazioni WHERE id=?", (leaf,)).fetchone()
+            if not r:
+                continue
+            d = json.loads(r["dati"] or "{}")
+            if d.get("sostituita_da"):
+                continue
+            th = bool(d.get("miniatura")) and Path(d["miniatura"]).exists()
+            src = _has_source(r)
+            if not (th or (src and not d.get("miniatura_mancante"))):
+                continue
+            if leaf in ds:
+                covered = True
+                break
+            v = _portrait_view(c, r)
+            k = (th, v[0] if v else (), r["inizio"] or "")
+            if best is None or k > best[0]:
+                best = (k, leaf)
+        if not covered and best:
+            out.add(best[1])
+    return out
+
+
 def _person_items(cfg, c) -> list[dict]:
     """Rilevazioni di persone con impronta del corpo: radice, giorno, regime, una figura."""
     out = []
@@ -938,7 +1104,9 @@ def candidates(cfg, c, rid: str, items: list | None = None, top: int = 3) -> lis
         if same and o["una"] and o["fidata"]:
             b["p_auto"] = max(b["p_auto"], round(pr, 4))
             b["sostegno_giorno"] += pr >= 0.8
-    out = sorted((b for b in by.values() if b["p"] >= SOGLIE["proposta"]), key=lambda b: -b["p"])[:top]
+    # mai un'identita' di cui non resta nessuna immagine: l'utente non potrebbe giudicare la proposta (10/12)
+    out = [b for b in sorted((b for b in by.values() if b["p"] >= SOGLIE["proposta"]), key=lambda b: -b["p"])
+           if has_image(c, b["radice"])][:top]
     for b in out:
         # soglia del nome (0,95) solo per le identita' CON un nome (misurata su quelle); le identita' senza nome e il solo
         # gruppo restano a 0,98 (30/11)
@@ -2072,6 +2240,7 @@ def classify(cfg, items: list[dict], chi="utente") -> dict:
         first = c.execute("SELECT COALESCE(MAX(n), 0) FROM audit").fetchone()[0]
         for it in items:
             rid = _classify_item(c, it, chi)
+            _need_image(cfg, c, rid)      # mai un'identita' senza immagine; la miniatura nasce qui
             done.append(rid)
         ns = [r[0] for r in c.execute("SELECT n FROM audit WHERE n>? AND azione IN ('associa','etichetta') ORDER BY n",
                                       (first,))]
@@ -2156,6 +2325,8 @@ def page(cfg, which: str) -> dict:
         if lv:              # come nel dettaglio: l'evento sostituito dalle sue figure non conta come passaggio
             lv = [x[0] for x in c.execute(f"SELECT id, dati FROM rilevazioni WHERE id IN ({','.join('?' * len(lv))})", lv)
                   if not json.loads(x[1] or "{}").get("sostituita_da")]
+        if lv and not has_image(c, n["id"]):
+            continue        # senza piu' nessuna immagine non si riconosce: non si mostra (--pulisci-senza-immagine)
         if not lv and not n["nome"]:
             # niente da mostrare: evento intero sostituito dalle sue figure (classificate a parte) o associazione vuota
             continue
@@ -2962,6 +3133,16 @@ def figure_views(cfg, c, r) -> dict:
     else:                                         # indagine, scena, veicoli
         box = d.get("riquadro_foto") or _frac(r["riquadro"], d)
     out["immagine"] = None
+    if not out["ritagli"] and not (path and Path(path).exists()) and r["video"] and Path(r["video"]).exists():
+        # resta solo il filmato (presenza dell'indagine senza ritagli, foto dell'evento gia' tolta): il fotogramma
+        # all'istante della rilevazione, col suo riquadro. 10/12: prima queste restavano senza miniatura
+        out["file"] = True
+        try:
+            path = frame(cfg, r["id"])
+        except Exception as e:
+            log.warning("elementi: fotogramma di %s per la miniatura: %s", r["id"], e)
+            path = None
+        box = _frac(r["riquadro"], d)
     if path and Path(path).exists():
         out["file"] = True
         im = cv2.imread(path)
@@ -3214,7 +3395,8 @@ def attach_thumbnails(cfg, limit: int = 40) -> int:
             # persone e veicoli (1/12, l'autore): la miniatura serve solo a vedere le immagini del DATASET (il modello
             # riconosce dalle impronte); quelle che non ci sono o ne escono non si tengono
             if ds is None:
-                ds = dataset_ids(cfg, c)
+                ds = set(dataset_ids(cfg, c))
+                ds |= portrait_anchors(cfg, c, ds)     # ogni identita' tiene almeno la sua anteprima
             if r["id"] not in ds:
                 if d.get("miniatura"):
                     Path(d["miniatura"]).unlink(missing_ok=True)
@@ -3296,6 +3478,8 @@ def learned(cfg) -> dict:
                 rows.append(r)
         if not rows and not n["nome"]:
             continue
+        if rows and not has_image(c, n["id"]) and not any(r["fonte"] == "scena" for r in rows):
+            continue        # senza piu' nessuna immagine: non si mostra (--pulisci-senza-immagine)
         times = sorted(r["inizio"] for r in rows if r["inizio"])
         cams = sorted({r["camera"] for r in rows if r["camera"]})
         thumb, files = None, 0
@@ -3367,21 +3551,7 @@ def forget_animal(c, nid: str, chi="utente") -> dict:
         _requeue(c, rid)
     else:
         # nessuna immagine rimasta: via anche le associazioni rimaste vuote (dalle foglie alla radice)
-        stack, order = [rid], []
-        while stack:
-            x = stack.pop()
-            if node(c, x) is None:
-                continue
-            order.append(x)
-            stack += [ch["id"] for ch in children(c, x)]
-        for x in reversed(order):
-            nx = node(c, x)
-            if nx and nx["tipo"] == "associazione" and not children(c, x):
-                c.execute("DELETE FROM nodi WHERE id=?", (x,))
-                c.execute("DELETE FROM profili WHERE id=?", (x,))
-                c.execute("DELETE FROM attributi WHERE id=?", (x,))
-                a = audit(c, chi, "detto", "identita' vuota eliminata", x,
-                          {k: nx[k] for k in ("gruppo", "nome", "nota")}, None)
+        a = _drop_empty_nodes(c, rid, chi)
     _gallery_cache.clear()
     return {"radice": rid, "eliminate": gone, "tornate": kept, "audit": a}
 
@@ -3687,7 +3857,7 @@ def forget_pending(cfg, forget) -> int:
             continue
         root = node(c, root_of(c, r["id"]))
         if d.get("da_dimenticare"):
-            if root["gruppo"] == "oggetti":     # riclassificato «oggetti» nel frattempo: resta
+            if root["gruppo"] == "oggetti" and not d.get("elimina_dopo"):   # riclassificato «oggetti» nel frattempo: resta
                 d.pop("da_dimenticare", None)
                 c.execute("UPDATE rilevazioni SET dati=? WHERE id=?", (_j(d), r["id"]))
                 continue
@@ -3705,6 +3875,9 @@ def forget_pending(cfg, forget) -> int:
         if d.get("insegnato"):
             d["insegnato"]["ok"] = False
         c.execute("UPDATE rilevazioni SET dati=? WHERE id=?", (_j(d), r["id"]))
+        if d.get("elimina_dopo") and not children(c, r["id"]):      # pulizia delle identita' senza immagini
+            delete_detection(c, r["id"], motivo="identita' senza immagini", in_association=True)
+            _drop_empty_nodes(c, root["id"])
         n += bool(ok)
         log.info("[%s] oggetto tolto dagli oggetti nell'app: memoria della scena %s", r["camera"],
                  "aggiornata" if ok else "senza quell'oggetto")
@@ -4473,6 +4646,8 @@ def main(argv: list[str]) -> int:
         out = aggregate_objects(cfg, apply="--applica" in argv, force=True)
     elif cmd == "--imparati":
         out = learned(cfg)
+    elif cmd == "--pulisci-senza-immagine":
+        out = clean_imageless(cfg, apply="--applica" in argv, keep_named="--tieni-con-nome" in argv)
     elif cmd == "--miniature":
         out = migrate_thumbnails(cfg, apply="--applica" in argv)
     elif cmd == "--ritaglio":
@@ -4560,6 +4735,9 @@ def main(argv: list[str]) -> int:
                 # nessuno; l'app li passa dal piu' recente
                 nodes = [undo(c, int(x)) for x in argv[1:]]
                 out = {"nodo": nodes[-1] if nodes else None}
+            if cmd in ("--gruppo", "--nome", "--associa", "--correggi", "--verifica") and len(argv) > 1 \
+                    and c.execute("SELECT 1 FROM rilevazioni WHERE id=?", (argv[1],)).fetchone():
+                _need_image(cfg, c, argv[1])      # come nella classificazione: mai un'identita' senza immagine
             c.execute("COMMIT")
         except Exception as e:
             c.execute("ROLLBACK")

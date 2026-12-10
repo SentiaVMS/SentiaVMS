@@ -5,9 +5,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import elementi as E
 
 tmp = tempfile.mkdtemp()
+FOTO = str(Path(tmp) / "foto.jpg")       # ogni rilevazione ha un'immagine: senza, non puo' diventare un'identita'
+import numpy as np, cv2
+cv2.imwrite(FOTO, np.random.default_rng(1).integers(0, 255, (360, 640, 3), dtype=np.uint8))
 cfg = {"cartella_registrazioni": tmp}
 c = E.connect(cfg)
-r = [E.add_detection(c, "prova", f"k{i}", "persona", {"camera": "x"})[0] for i in range(5)]
+r = [E.add_detection(c, "prova", f"k{i}", "persona", {"camera": "x", "foto": FOTO})[0] for i in range(5)]
 # associazione con nome
 t = E.associate(c, [r[0], r[1]], "vicini", "Dario")
 assert E.node(c, t)["nome"] == "Dario" and E.root_of(c, r[0]) == t
@@ -52,7 +55,7 @@ def classify_undo(items):
     cc.execute("COMMIT")
     return cc
 
-q = [E.add_detection(c, "prova", f"q{i}", "persona", {"camera": "x"})[0] for i in range(4)]
+q = [E.add_detection(c, "prova", f"q{i}", "persona", {"camera": "x", "foto": FOTO})[0] for i in range(4)]
 for x in q:
     c.execute("UPDATE rilevazioni SET da_classificare=1 WHERE id=?", (x,))
 c.commit()
@@ -62,7 +65,7 @@ def queued(cc, x):
 cc = classify_undo([{"id": q[0], "gruppo": "vicini"}])
 assert E.root_of(cc, q[0]) == q[0] and E.node(cc, q[0])["gruppo"] is None and queued(cc, q[0])
 # «oggetti»: annullata prima dell'insegnamento, nessun oggetto da insegnare (teach_pending guarda il gruppo)
-ob = E.add_detection(c, "sorveglianza", "esito:EVPROVA", "persona", {"camera": "x", "evento": "EVPROVA"})[0]
+ob = E.add_detection(c, "sorveglianza", "esito:EVPROVA", "persona", {"camera": "x", "evento": "EVPROVA", "foto": FOTO})[0]
 c.execute("UPDATE rilevazioni SET da_classificare=1 WHERE id=?", (ob,)); c.commit()
 cc = classify_undo([{"id": ob, "gruppo": "oggetti"}])
 assert E.node(cc, ob)["gruppo"] is None and queued(cc, ob)
@@ -88,7 +91,7 @@ assert queued(cc, q[0])
 tmp2 = tempfile.mkdtemp()
 cfg2 = {"cartella_registrazioni": tmp2}
 c2 = E.connect(cfg2)
-v = [E.add_detection(c2, "prova", f"n{i}", "persona", {"camera": "x"})[0] for i in range(6)]
+v = [E.add_detection(c2, "prova", f"n{i}", "persona", {"camera": "x", "foto": FOTO})[0] for i in range(6)]
 for x in v:
     E.set_label(c2, x, "vicini")
 num = E.ensure_numbers(c2)
@@ -108,7 +111,7 @@ gone = num[v[5]]
 E.delete_detection(c2, v[5], in_association=True)
 n3 = E.ensure_numbers(c2)
 assert all(n3[x] == num[x] for x in v[1:5]), n3
-w = E.add_detection(c2, "prova", "n-nuova", "persona", {"camera": "x"})[0]
+w = E.add_detection(c2, "prova", "n-nuova", "persona", {"camera": "x", "foto": FOTO})[0]
 E.set_label(c2, w, "vicini")
 n4 = E.ensure_numbers(c2)
 assert n4[w] == 7 and n4[w] != gone, n4
@@ -126,7 +129,7 @@ assert E.node(c2, a) is None and n7[low] == num[low], n7      # associazione tol
 roots = [k for k in n7 if E.node(c2, k)]
 assert len({n7[k] for k in roots}) == len(roots), n7           # mai due radici con lo stesso numero
 # «Annulla» di una classificazione su una proposta di un'immagine sola (diventa un'associazione): stesso numero
-q2 = E.add_detection(c2, "prova", "n-q", "persona", {"camera": "x"})[0]
+q2 = E.add_detection(c2, "prova", "n-q", "persona", {"camera": "x", "foto": FOTO})[0]
 c2.execute("UPDATE rilevazioni SET da_classificare=1 WHERE id=?", (q2,))
 before = E.ensure_numbers(c2)[v[4]]
 out = E.classify(cfg2, [{"id": q2, "gruppo": "vicini", "radice": v[4]}])
@@ -165,7 +168,7 @@ assert n8[v[3]] == 1 and E.display_name(E.node(c2, v[3])) == "Sconosciuto senza 
 E.set_label(c2, v[3], "vicini")
 assert E.ensure_numbers(c2)[v[3]] == num[v[3]]
 # veicoli: «Veicolo di un vicino n. 1» (non «senza nome»: il vicino un nome ce l'ha)
-car = E.add_detection(c2, "prova", "auto", "veicolo", {"camera": "x"})[0]
+car = E.add_detection(c2, "prova", "auto", "veicolo", {"camera": "x", "foto": FOTO})[0]
 E.set_label(c2, car, "vicini")
 E.ensure_numbers(c2)
 assert E.display_name(E.node(c2, car)) == "Veicolo di un vicino n. 1", E.display_name(E.node(c2, car))
@@ -175,7 +178,7 @@ assert E.detail(cfg2, v[4])["nome"] is None
 tmp3 = tempfile.mkdtemp()
 cfg3 = {"cartella_registrazioni": tmp3}
 c3 = E.connect(cfg3)
-old = [E.add_detection(c3, "prova", f"o{i}", "persona", {"camera": "x"})[0] for i in range(3)]
+old = [E.add_detection(c3, "prova", f"o{i}", "persona", {"camera": "x", "foto": FOTO})[0] for i in range(3)]
 for x in old:
     E.set_label(c3, x, "familiari")
 c3.execute("DROP TABLE numeri")
@@ -189,7 +192,7 @@ E._local.conns.pop(str(E.db_path(cfg3)))
 c3 = E.connect(cfg3)
 assert E.ensure_numbers(c3) == m1 and c3.execute("SELECT COUNT(*) FROM numeri").fetchone()[0] == 3
 # sola lettura (servizio): nessun numero nuovo
-x = E.add_detection(c3, "prova", "o-nuova", "persona", {"camera": "x"})[0]
+x = E.add_detection(c3, "prova", "o-nuova", "persona", {"camera": "x", "foto": FOTO})[0]
 E.set_label(c3, x, "familiari")
 assert x not in E.ensure_numbers(c3, assign=False)
 assert c3.execute("SELECT COUNT(*) FROM numeri").fetchone()[0] == 3

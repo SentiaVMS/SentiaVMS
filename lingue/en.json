@@ -3951,5 +3951,7 @@
  "Chiudi la colonna e termina la chat: il modello esce dalla memoria": "Close the side panel and end the chat: the model leaves memory",
  "Nascondi la chat di lato (la chat resta avviata)": "Hide the side chat (the chat stays started)",
  "Apri l'assistente di lato: sa quale pagina hai davanti e ti aiuta da lì": "Open the assistant at the side: it knows which page you are on and helps you from there",
- "Con il modello leggero l'assistente è meno affidabile: a volte sbaglia o dà per certo un dato che non ha letto. Per le cose importanti controlla nella pagina dell'app.": "With the light model the assistant is less reliable: it sometimes gets things wrong or states as certain something it has not read. For anything important, check on the app's page."
+ "Con il modello leggero l'assistente è meno affidabile: a volte sbaglia o dà per certo un dato che non ha letto. Per le cose importanti controlla nella pagina dell'app.": "With the light model the assistant is less reliable: it sometimes gets things wrong or states as certain something it has not read. For anything important, check on the app's page.",
+ "le immagini dell'archivio non si leggono (disco non collegato?): non elimino niente": "the archive images cannot be read (disk not connected?): nothing deleted",
+ "non resta nessuna immagine di questa rilevazione: non puo' diventare un'identita' (si puo' solo unire a una che ha gia' immagini, o segnare come disturbo)": "no image of this detection is left: it cannot become an identity (it can only be merged into one that already has images, or marked as noise)"
 }
