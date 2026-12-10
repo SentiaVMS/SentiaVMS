@@ -3,7 +3,6 @@
 Quando sei via, SentiaVMS può accendere e spegnere le luci di casa la sera, in modo diverso ogni giorno, perché la casa
 sembri abitata. Usa le prese e gli interruttori **Shelly**, attraverso l'account Shelly Cloud.
 
-![La simulazione di presenza](presenza.png)
 
 ## Prepararla
 

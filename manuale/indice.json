@@ -47,13 +47,8 @@
    "id": "installazione/1-copia-l-app-in-applicazioni",
    "capitolo": "Installazione",
    "titolo": "1. Copia l'app in Applicazioni",
-   "testo": "Apri SentiaVMS.dmg. Nella finestra del disco trovi i passi a vista: trascina l'icona di SentiaVMS sulla cartella Applicazioni e aspetta che la copia finisca (circa mezzo minuto). Accanto c'è anche una guida illustrata degli stessi passi da aprire nel browser, in due copie: «Inizia da qui» e «Start here» (stessa guida, in italiano e inglese).\n[Immagine: La finestra del disco: trascina SentiaVMS nella cartella Applicazioni]",
-   "immagini": [
-    {
-     "file": "immagini/finestra_disco.png",
-     "didascalia": "La finestra del disco: trascina SentiaVMS nella cartella Applicazioni"
-    }
-   ]
+   "testo": "Apri SentiaVMS.dmg. Nella finestra del disco trovi i passi a vista: trascina l'icona di SentiaVMS sulla cartella Applicazioni e aspetta che la copia finisca (circa mezzo minuto). Accanto c'è anche una guida illustrata degli stessi passi da aprire nel browser, in due copie: «Inizia da qui» e «Start here» (stessa guida, in italiano e inglese).",
+   "immagini": []
   },
   {
    "id": "installazione/2-il-primo-avvio-apri-comunque",
@@ -66,29 +61,8 @@
    "id": "installazione/3-l-assistente-di-installazione",
    "capitolo": "Installazione",
    "titolo": "3. L'assistente di installazione",
-   "testo": "Al primo avvio si apre l'assistente di installazione. Ti guida in pochi passi, e torna da solo se manca qualcosa.\n[Immagine: Il primo passo: SentiaVMS controlla che il Mac sia adatto]\nBenvenuto. L'assistente controlla il processore, la memoria e lo spazio libero e ti dice se il Mac va bene.\nPermessi di macOS. A SentiaVMS serve un solo permesso: vedere le telecamere sulla rete di casa. Premi Chiedi il permesso adesso: macOS mostra una finestra «\"SentiaVMS\" vorrebbe trovare dispositivi sulle reti locali». Premi Consenti (può comparire due volte, una per l'app e una per la sorveglianza in sottofondo). L'assistente verifica subito che il permesso funzioni.\n[Immagine: Il permesso «Rete locale» spiegato prima che macOS lo chieda]\nNota: Le registrazioni vanno di serie nella cartella Filmati (~/Movies/SentiaVMS): per scriverci macOS non chiede niente. Se più avanti scegli un'altra cartella, per esempio sulla Scrivania o su un disco esterno, macOS chiederà il permesso per quella: premi «Consenti».\nCosa vuoi installare. Per prima cosa scegli quale modello usare. L'assistente guarda memoria, processore e grafica del Mac e ti dice quale ti consiglia:\n- Modello completo: il più accurato, riduce molto i falsi allarmi. Occupa circa 60 GB di memoria: serve un Mac che\n  ne abbia almeno 96.\n- Modello leggero: per i Mac con meno memoria (da 24 GB). Funziona bene, ma è meno accurato: può scambiare più\n  spesso un animale o un oggetto per una persona. Con questo modello l'assistente in chat ricorda meno, è meno affidabile e richiede un\n  Mac con almeno 32 GB.\nPuoi cambiare modello quando vuoi da Impostazioni › Generale (capitolo «Impostazioni di sistema»). Il riconoscimento e il modello scelto servono sempre; le altre parti aggiungono funzioni e si possono aggiungere o togliere più avanti.\n[Immagine: Scegli le funzioni: accanto a ognuna lo spazio che occupa]\nFunzione | A cosa serve\nRiconoscimento di persone e veicoli | trova persone, veicoli e animali nelle immagini (sempre)\nSeconda verifica e assistente | controlla ogni rilevamento prima di avvisarti e risponde nella chat (sempre)\nRiconoscere chi è già passato | riconosce familiari e vicini da corporatura e vestiti\nVeicoli e targhe | riconosce i veicoli che tornano e legge le targhe abbastanza vicine\nRiconoscimento del volto | riconosce le persone dal volto quando la telecamera è abbastanza vicina\nIngrandimento delle immagini | permette all'assistente di ingrandire un particolare di una foto o di un filmato\nDa dove arrivano i modelli. I modelli di riconoscimento non sono di SentiaVMS: ognuno ha i suoi autori e le sue condizioni d'uso, mostrati con il link alla pagina del modello. Per continuare le accetti.\n[Immagine: Autori e licenze dei modelli]\nScarico i modelli. Il Mac li scarica direttamente dai loro distributori (in tutto circa 62 GB). Puoi continuare a usare il Mac; se chiudi o si interrompe il collegamento, la volta dopo riprende da dove era arrivato.\nTutto pronto. L'app si apre sulla pagina «Per iniziare».\n[Immagine: Fine dell'installazione]\nSuggerimento: Per aggiungere o togliere una funzione più avanti: icona di SentiaVMS nella barra dei menu › Avanzate › Modelli di riconoscimento…",
-   "immagini": [
-    {
-     "file": "immagini/installazione_1.png",
-     "didascalia": "Il primo passo: SentiaVMS controlla che il Mac sia adatto"
-    },
-    {
-     "file": "immagini/installazione_2.png",
-     "didascalia": "Il permesso «Rete locale» spiegato prima che macOS lo chieda"
-    },
-    {
-     "file": "immagini/installazione_3.png",
-     "didascalia": "Scegli le funzioni: accanto a ognuna lo spazio che occupa"
-    },
-    {
-     "file": "immagini/installazione_4.png",
-     "didascalia": "Autori e licenze dei modelli"
-    },
-    {
-     "file": "immagini/installazione_6.png",
-     "didascalia": "Fine dell'installazione"
-    }
-   ]
+   "testo": "Al primo avvio si apre l'assistente di installazione. Ti guida in pochi passi, e torna da solo se manca qualcosa.\nBenvenuto. L'assistente controlla il processore, la memoria e lo spazio libero e ti dice se il Mac va bene.\nPermessi di macOS. A SentiaVMS serve un solo permesso: vedere le telecamere sulla rete di casa. Premi Chiedi il permesso adesso: macOS mostra una finestra «\"SentiaVMS\" vorrebbe trovare dispositivi sulle reti locali». Premi Consenti (può comparire due volte, una per l'app e una per la sorveglianza in sottofondo). L'assistente verifica subito che il permesso funzioni.\nNota: Le registrazioni vanno di serie nella cartella Filmati (~/Movies/SentiaVMS): per scriverci macOS non chiede niente. Se più avanti scegli un'altra cartella, per esempio sulla Scrivania o su un disco esterno, macOS chiederà il permesso per quella: premi «Consenti».\nCosa vuoi installare. Per prima cosa scegli quale modello usare. L'assistente guarda memoria, processore e grafica del Mac e ti dice quale ti consiglia:\n- Modello completo: il più accurato, riduce molto i falsi allarmi. Occupa circa 60 GB di memoria: serve un Mac che\n  ne abbia almeno 96.\n- Modello leggero: per i Mac con meno memoria (da 24 GB). Funziona bene, ma è meno accurato: può scambiare più\n  spesso un animale o un oggetto per una persona. Con questo modello l'assistente in chat ricorda meno, è meno affidabile e richiede un\n  Mac con almeno 32 GB.\nPuoi cambiare modello quando vuoi da Impostazioni › Generale (capitolo «Impostazioni di sistema»). Il riconoscimento e il modello scelto servono sempre; le altre parti aggiungono funzioni e si possono aggiungere o togliere più avanti.\nFunzione | A cosa serve\nRiconoscimento di persone e veicoli | trova persone, veicoli e animali nelle immagini (sempre)\nSeconda verifica e assistente | controlla ogni rilevamento prima di avvisarti e risponde nella chat (sempre)\nRiconoscere chi è già passato | riconosce familiari e vicini da corporatura e vestiti\nVeicoli e targhe | riconosce i veicoli che tornano e legge le targhe abbastanza vicine\nRiconoscimento del volto | riconosce le persone dal volto quando la telecamera è abbastanza vicina\nIngrandimento delle immagini | permette all'assistente di ingrandire un particolare di una foto o di un filmato\nDa dove arrivano i modelli. I modelli di riconoscimento non sono di SentiaVMS: ognuno ha i suoi autori e le sue condizioni d'uso, mostrati con il link alla pagina del modello. Per continuare le accetti.\nScarico i modelli. Il Mac li scarica direttamente dai loro distributori (in tutto circa 62 GB). Puoi continuare a usare il Mac; se chiudi o si interrompe il collegamento, la volta dopo riprende da dove era arrivato.\nTutto pronto. L'app si apre sulla pagina «Per iniziare».\nSuggerimento: Per aggiungere o togliere una funzione più avanti: icona di SentiaVMS nella barra dei menu › Avanzate › Modelli di riconoscimento…",
+   "immagini": []
   },
   {
    "id": "installazione/aggiornare-e-disinstallare",
@@ -122,19 +96,14 @@
    "id": "primi-passi/la-pagina-per-iniziare",
    "capitolo": "Primi passi",
    "titolo": "La pagina «Per iniziare»",
-   "testo": "Finché manca qualcosa per ricevere i primi avvisi, le Impostazioni si aprono su «Per iniziare». Sono tre passi, e ognuno si può rifare quando vuoi:\n1. Aggiungi una telecamera (capitolo «Telecamere»);\n2. Disegna le aree «dentro» la proprietà sull'immagine della telecamera: senza un'area «dentro» l'avviso\n   «Estraneo nella proprietà» non scatta mai;\n3. Collega Telegram e invia un messaggio di prova (capitolo «Avvisi e canali»).\n[Immagine: La pagina «Per iniziare» con i tre passi completati]",
-   "immagini": [
-    {
-     "file": "immagini/iniziare.png",
-     "didascalia": "La pagina «Per iniziare» con i tre passi completati"
-    }
-   ]
+   "testo": "Finché manca qualcosa per ricevere i primi avvisi, le Impostazioni si aprono su «Per iniziare». Sono tre passi, e ognuno si può rifare quando vuoi:\n1. Aggiungi una telecamera (capitolo «Telecamere»);\n2. Disegna le aree «dentro» la proprietà sull'immagine della telecamera: senza un'area «dentro» l'avviso\n   «Estraneo nella proprietà» non scatta mai;\n3. Collega Telegram e invia un messaggio di prova (capitolo «Avvisi e canali»).",
+   "immagini": []
   },
   {
    "id": "primi-passi/salvare-le-modifiche",
    "capitolo": "Primi passi",
    "titolo": "Salvare le modifiche",
-   "testo": "Nelle Impostazioni le modifiche si scrivono con Salva (in basso a destra, oppure ⌘S). In basso a sinistra c'è sempre lo stato: «Tutto salvato» oppure «Modifiche non salvate». Non serve riavviare niente: la sorveglianza mette in uso da sola le modifiche, entro pochi secondi, e solo quelle cambiate. Se cambi telecamera o pagina con modifiche non salvate, l'app chiede se salvarle.\nIn alto a sinistra nelle Impostazioni c'è Cerca un'impostazione: scrivi una parola («pausa», «nebbia», «Telegram») e salti alla voce giusta. Le voci con la i accanto hanno una spiegazione: passaci sopra con il mouse.\nQuesto manuale è sempre a portata di mano: menu Aiuto › Manuale utente (⌘?). E puoi chiedere direttamente all'assistente («come si collega Telegram?»): conosce il manuale e ti mostra le schermate giuste.",
+   "testo": "Nelle Impostazioni le modifiche si scrivono con Salva (in basso a destra, oppure ⌘S). In basso a sinistra c'è sempre lo stato: «Tutto salvato» oppure «Modifiche non salvate». Non serve riavviare niente: la sorveglianza mette in uso da sola le modifiche, entro pochi secondi, e solo quelle cambiate. Se cambi telecamera o pagina con modifiche non salvate, l'app chiede se salvarle.\nIn alto a sinistra nelle Impostazioni c'è Cerca un'impostazione: scrivi una parola («pausa», «nebbia», «Telegram») e salti alla voce giusta. Le voci con la i accanto hanno una spiegazione: passaci sopra con il mouse.\nQuesto manuale è sempre a portata di mano: menu Aiuto › Manuale utente (⌘?). E puoi chiedere direttamente all'assistente («come si collega Telegram?»): conosce il manuale e ti guida passo passo.",
    "immagini": []
   },
   {
@@ -148,21 +117,8 @@
    "id": "telecamere/aggiungere-una-telecamera",
    "capitolo": "Telecamere",
    "titolo": "Aggiungere una telecamera",
-   "testo": "In Impostazioni, sotto l'elenco delle telecamere, premi Aggiungi telecamera…. Si apre una procedura in quattro passi: Marca, Telecamera, Collegamento, Riepilogo.\n\n1. Marca:\nCerca la marca scrivendone il nome, oppure sceglila tra Le più diffuse o in Tutte le marche. Se non sai la marca, o vuoi vedere cosa c'è in rete, premi Cerca le telecamere in rete: in circa 25 secondi SentiaVMS elenca le telecamere che rispondono, con Usa questa per compilare da sola modello e indirizzo. Quelle già aggiunte sono segnate «Già aggiunta».\n[Immagine: Scegli la marca della telecamera]\nPer Tuya / Smart Life ed EZVIZ il secondo passo è una ricerca automatica. Con Tuya, se hai collegato il tuo account Tuya Cloud (Impostazioni › Tuya Cloud), l'elenco mostra le telecamere dell'account con i loro nomi, e i comandi per muoverle arrivano già pronti.\n\n2. Telecamera:\nScegli il modello. Se la marca non ha un percorso fisso per il video, scegli Ho l'indirizzo RTSP: lo trovi nel manuale o nell'app della telecamera.\n\n3. Collegamento:\nIn alto, Prima di continuare spiega cosa accendere sulla telecamera perché il Mac possa leggerla (per esempio RTSP o ONVIF nell'app del produttore). Poi scrivi nome, indirizzo IP, utente e password e premi Prova collegamento: SentiaVMS prende un fotogramma e te lo mostra. La prova serve per andare avanti.\n[Immagine: Collegamento: le istruzioni del produttore, poi indirizzo e credenziali]\nSuggerimento: L'indirizzo IP della telecamera lo trovi nell'app del produttore o nell'elenco dei dispositivi del router. Conviene riservarlo nel router (DHCP): così non cambia e SentiaVMS la ritrova sempre.\n\n4. Riepilogo:\nIndica se la telecamera è motorizzata (si gira e si inclina: nella Live view compaiono i comandi per muoverla) e dove si trova: in casa o all'esterno. La posizione serve per accendere e spegnere insieme le telecamere interne o esterne, dal menu e da Telegram. Con Attiva subito la telecamera inizia ad analizzare persone e veicoli appena salvi.\n[Immagine: Il riepilogo prima di aggiungere]\nPremi Aggiungi, poi Salva in basso: solo allora la telecamera parte.",
-   "immagini": [
-    {
-     "file": "immagini/aggiungi_marca.png",
-     "didascalia": "Scegli la marca della telecamera"
-    },
-    {
-     "file": "immagini/aggiungi_collegamento.png",
-     "didascalia": "Collegamento: le istruzioni del produttore, poi indirizzo e credenziali"
-    },
-    {
-     "file": "immagini/aggiungi_riepilogo.png",
-     "didascalia": "Il riepilogo prima di aggiungere"
-    }
-   ]
+   "testo": "In Impostazioni, sotto l'elenco delle telecamere, premi Aggiungi telecamera…. Si apre una procedura in quattro passi: Marca, Telecamera, Collegamento, Riepilogo.\n\n1. Marca:\nCerca la marca scrivendone il nome, oppure sceglila tra Le più diffuse o in Tutte le marche. Se non sai la marca, o vuoi vedere cosa c'è in rete, premi Cerca le telecamere in rete: in circa 25 secondi SentiaVMS elenca le telecamere che rispondono, con Usa questa per compilare da sola modello e indirizzo. Quelle già aggiunte sono segnate «Già aggiunta».\nPer Tuya / Smart Life ed EZVIZ il secondo passo è una ricerca automatica. Con Tuya, se hai collegato il tuo account Tuya Cloud (Impostazioni › Tuya Cloud), l'elenco mostra le telecamere dell'account con i loro nomi, e i comandi per muoverle arrivano già pronti.\n\n2. Telecamera:\nScegli il modello. Se la marca non ha un percorso fisso per il video, scegli Ho l'indirizzo RTSP: lo trovi nel manuale o nell'app della telecamera.\n\n3. Collegamento:\nIn alto, Prima di continuare spiega cosa accendere sulla telecamera perché il Mac possa leggerla (per esempio RTSP o ONVIF nell'app del produttore). Poi scrivi nome, indirizzo IP, utente e password e premi Prova collegamento: SentiaVMS prende un fotogramma e te lo mostra. La prova serve per andare avanti.\nSuggerimento: L'indirizzo IP della telecamera lo trovi nell'app del produttore o nell'elenco dei dispositivi del router. Conviene riservarlo nel router (DHCP): così non cambia e SentiaVMS la ritrova sempre.\n\n4. Riepilogo:\nIndica se la telecamera è motorizzata (si gira e si inclina: nella Live view compaiono i comandi per muoverla) e dove si trova: in casa o all'esterno. La posizione serve per accendere e spegnere insieme le telecamere interne o esterne, dal menu e da Telegram. Con Attiva subito la telecamera inizia ad analizzare persone e veicoli appena salvi.\nPremi Aggiungi, poi Salva in basso: solo allora la telecamera parte.",
+   "immagini": []
   },
   {
    "id": "telecamere/le-marche-nel-catalogo",
@@ -175,13 +131,8 @@
    "id": "telecamere/la-scheda-della-telecamera",
    "capitolo": "Telecamere",
    "titolo": "La scheda della telecamera",
-   "testo": "Ogni telecamera ha la sua scheda nelle Impostazioni. Le sezioni sono in ordine di importanza.\n[Immagine: La scheda di una telecamera]\nTelecamera. Nome, posizione (interna o esterna), marca e modello, indirizzo IP, utente e password. Telecamera accesa la fa guardare e analizzare. Prova collegamento controlla che il video arrivi. Avanzate del collegamento mostra l'indirizzo completo, per chi deve correggerlo a mano.\nAvvisi da questa telecamera. Una riga dice, in parole, se la telecamera avvisa davvero e per cosa: «Pronta: ti avvisa per Estraneo su Telegram…», oppure cosa manca, con il pulsante per sistemarlo.\nNotifiche. I due eventi che possono avvisare, ognuno con il suo interruttore, i canali (Telegram, Alexa), cosa far partire (Allarme (centrale), Automazioni) e la pausa fra due avvisi. Il capitolo «Avvisi e canali» li spiega in dettaglio. Invia un avviso di prova manda un avviso finto sui canali scelti.\nAree della proprietà. Le aree «dentro» e «fuori» disegnate sull'immagine (vedi sotto).\nRegistrazione. Con Registrazione continua spenta (di serie) si salvano solo gli eventi, con qualche secondo prima e dopo. Accesa, la telecamera registra tutto il giorno, un file per giorno. Conserva le registrazioni per quanti giorni (1 = oggi e ieri).\nProtezione dell'inquadratura. La sensibilità del controllo dell'accecamento e la compensazione delle alte luci (HLC): di notte attenua i fari e le torce per vedere meglio chi c'è. Le registrazioni non cambiano.\nAltre regolazioni. Voci di precisione, come il filtro nebbia (di serie automatico). Di solito non servono.\nElimina telecamera la toglie dalle Impostazioni; le registrazioni già fatte restano nella loro cartella.",
-   "immagini": [
-    {
-     "file": "immagini/telecamera.png",
-     "didascalia": "La scheda di una telecamera"
-    }
-   ]
+   "testo": "Ogni telecamera ha la sua scheda nelle Impostazioni. Le sezioni sono in ordine di importanza.\nTelecamera. Nome, posizione (interna o esterna), marca e modello, indirizzo IP, utente e password. Telecamera accesa la fa guardare e analizzare. Prova collegamento controlla che il video arrivi. Avanzate del collegamento mostra l'indirizzo completo, per chi deve correggerlo a mano.\nAvvisi da questa telecamera. Una riga dice, in parole, se la telecamera avvisa davvero e per cosa: «Pronta: ti avvisa per Estraneo su Telegram…», oppure cosa manca, con il pulsante per sistemarlo.\nNotifiche. I due eventi che possono avvisare, ognuno con il suo interruttore, i canali (Telegram, Alexa), cosa far partire (Allarme (centrale), Automazioni) e la pausa fra due avvisi. Il capitolo «Avvisi e canali» li spiega in dettaglio. Invia un avviso di prova manda un avviso finto sui canali scelti.\nAree della proprietà. Le aree «dentro» e «fuori» disegnate sull'immagine (vedi sotto).\nRegistrazione. Con Registrazione continua spenta (di serie) si salvano solo gli eventi, con qualche secondo prima e dopo. Accesa, la telecamera registra tutto il giorno, un file per giorno. Conserva le registrazioni per quanti giorni (1 = oggi e ieri).\nProtezione dell'inquadratura. La sensibilità del controllo dell'accecamento e la compensazione delle alte luci (HLC): di notte attenua i fari e le torce per vedere meglio chi c'è. Le registrazioni non cambiano.\nAltre regolazioni. Voci di precisione, come il filtro nebbia (di serie automatico). Di solito non servono.\nElimina telecamera la toglie dalle Impostazioni; le registrazioni già fatte restano nella loro cartella.",
+   "immagini": []
   },
   {
    "id": "telecamere/le-aree-dentro-e-fuori",
@@ -227,85 +178,50 @@
    "id": "avvisi-e-canali/dove-si-sceglie",
    "capitolo": "Avvisi e canali",
    "titolo": "Dove si sceglie",
-   "testo": "Ogni telecamera decide per sé, nella sua scheda, sezione Notifiche: per ognuno dei due eventi un interruttore, Invia su (Telegram, Alexa), Fa partire (Allarme (centrale), Automazioni) e la pausa fra due avvisi (per non ricevere dieci messaggi per lo stesso passaggio).\nLa pagina Cosa ti avvisa (Impostazioni, in cima a «Notifiche e reazioni») riassume tutto: per ogni telecamera dice se è pronta, per quali eventi e su quali canali, oppure cosa manca.\n[Immagine: «Cosa ti avvisa»: lo stato degli avvisi di tutte le telecamere]\nNota: «Pronta» vuol dire che l'avviso arriva davvero: la telecamera è accesa, l'evento è attivo, c'è un'area «dentro», il canale è configurato e qualcuno lo riceve. Se manca qualcosa, la riga lo dice con il pulsante per sistemarlo.",
-   "immagini": [
-    {
-     "file": "immagini/avvisi.png",
-     "didascalia": "«Cosa ti avvisa»: lo stato degli avvisi di tutte le telecamere"
-    }
-   ]
+   "testo": "Ogni telecamera decide per sé, nella sua scheda, sezione Notifiche: per ognuno dei due eventi un interruttore, Invia su (Telegram, Alexa), Fa partire (Allarme (centrale), Automazioni) e la pausa fra due avvisi (per non ricevere dieci messaggi per lo stesso passaggio).\nLa pagina Cosa ti avvisa (Impostazioni, in cima a «Notifiche e reazioni») riassume tutto: per ogni telecamera dice se è pronta, per quali eventi e su quali canali, oppure cosa manca.\nNota: «Pronta» vuol dire che l'avviso arriva davvero: la telecamera è accesa, l'evento è attivo, c'è un'area «dentro», il canale è configurato e qualcuno lo riceve. Se manca qualcosa, la riga lo dice con il pulsante per sistemarlo.",
+   "immagini": []
   },
   {
    "id": "avvisi-e-canali/telegram",
    "capitolo": "Avvisi e canali",
    "titolo": "Telegram",
-   "testo": "Telegram è il canale principale: arrivano la foto della persona con il riquadro, poi il filmato dell'evento, e i pulsanti per rispondere (per esempio fermare l'allarme o le automazioni).\nCollegare il bot.\n1. In Telegram apri @BotFather, scrivi /newbot e segui le istruzioni: alla fine ricevi il codice del bot.\n2. In SentiaVMS apri Impostazioni › Notifiche Telegram e incolla il codice in Codice del bot.\n3. In Chi riceve le notifiche aggiungi il nome utente Telegram di ogni persona (per esempio @nome).\n4. Ogni persona apre il bot in Telegram e preme Avvia: accanto al suo nome compare «collegato».\n5. Premi Invia messaggio di prova.\n[Immagine: Il bot e chi riceve le notifiche]\nPermessi delle persone. Alla persona che aggiungi dai un ruolo: Famiglia riceve tutto e può comandare la casa; Vicino riceve solo le foto delle telecamere scelte, senza allarme, automazioni o comandi. Con Permessi… si sceglie voce per voce: allarme, automazioni, comandi, telecamere viste.\nSuggerimento: Con i vicini che collaborano alla sicurezza della via, scegli per loro solo le telecamere esterne: vedranno chi passa davanti a casa, mai l'interno.",
-   "immagini": [
-    {
-     "file": "immagini/telegram.png",
-     "didascalia": "Il bot e chi riceve le notifiche"
-    }
-   ]
+   "testo": "Telegram è il canale principale: arrivano la foto della persona con il riquadro, poi il filmato dell'evento, e i pulsanti per rispondere (per esempio fermare l'allarme o le automazioni).\nCollegare il bot.\n1. In Telegram apri @BotFather, scrivi /newbot e segui le istruzioni: alla fine ricevi il codice del bot.\n2. In SentiaVMS apri Impostazioni › Notifiche Telegram e incolla il codice in Codice del bot.\n3. In Chi riceve le notifiche aggiungi il nome utente Telegram di ogni persona (per esempio @nome).\n4. Ogni persona apre il bot in Telegram e preme Avvia: accanto al suo nome compare «collegato».\n5. Premi Invia messaggio di prova.\nPermessi delle persone. Alla persona che aggiungi dai un ruolo: Famiglia riceve tutto e può comandare la casa; Vicino riceve solo le foto delle telecamere scelte, senza allarme, automazioni o comandi. Con Permessi… si sceglie voce per voce: allarme, automazioni, comandi, telecamere viste.\nSuggerimento: Con i vicini che collaborano alla sicurezza della via, scegli per loro solo le telecamere esterne: vedranno chi passa davanti a casa, mai l'interno.",
+   "immagini": []
   },
   {
    "id": "avvisi-e-canali/alexa",
    "capitolo": "Avvisi e canali",
    "titolo": "Alexa",
-   "testo": "SentiaVMS può far annunciare gli avvisi dagli Echo di casa, con la foto sugli Echo Show. Serve un account gratuito di Voice Monkey, il servizio che fa parlare gli Echo. Impostazioni › Notifiche Alexa › Configura Alexa… apre una procedura guidata, un passo alla volta, con i pulsanti per aprire le pagine giuste. Per la foto sugli Echo Show la procedura aiuta a creare uno spazio gratuito su Cloudflare R2, dove la foto resta solo per poco tempo.\n[Immagine: Account Alexa, Echo e frasi degli annunci]\nIn Cosa dice Alexa scrivi l'inizio della frase per ogni evento e scegli se dire quale telecamera e l'ora: sotto vedi l'anteprima («Alexa dirà: …»). Alexa solo annuncia: le risposte si danno da Telegram.",
-   "immagini": [
-    {
-     "file": "immagini/alexa.png",
-     "didascalia": "Account Alexa, Echo e frasi degli annunci"
-    }
-   ]
+   "testo": "SentiaVMS può far annunciare gli avvisi dagli Echo di casa, con la foto sugli Echo Show. Serve un account gratuito di Voice Monkey, il servizio che fa parlare gli Echo. Impostazioni › Notifiche Alexa › Configura Alexa… apre una procedura guidata, un passo alla volta, con i pulsanti per aprire le pagine giuste. Per la foto sugli Echo Show la procedura aiuta a creare uno spazio gratuito su Cloudflare R2, dove la foto resta solo per poco tempo.\nIn Cosa dice Alexa scrivi l'inizio della frase per ogni evento e scegli se dire quale telecamera e l'ora: sotto vedi l'anteprima («Alexa dirà: …»). Alexa solo annuncia: le risposte si danno da Telegram.",
+   "immagini": []
   },
   {
    "id": "avvisi-e-canali/allarme-centrale",
    "capitolo": "Avvisi e canali",
    "titolo": "Allarme (centrale)",
-   "testo": "Se hai una centrale d'allarme Tuya, SentiaVMS può farla suonare. Impostazioni › Allarme (centrale) › Scegli la centrale dal tuo account Tuya… (serve Tuya Cloud collegato).\n[Immagine: La centrale d'allarme e le sue regole]\n- Modalità prova: accesa, non suona mai e scrive solo cosa avrebbe fatto. Comincia così.\n- Suona solo se confermato da Telegram: con la foto arriva la domanda «Suona allarme» / «Ignora»; la sirena parte\n  solo se qualcuno preme «Suona allarme».\n- Solo se la centrale è armata e Tempo per annullare prima della sirena: senza conferma da Telegram, parte un\n  conto alla rovescia annullabile, e solo con la centrale armata.\n- Non suonare di nuovo prima di: tempo minimo fra due allarmi.\nAttenzione: L'allarme vero suona solo se lo decide una persona su Telegram, a meno che tu non spenga «Suona solo se confermato da Telegram». L'assistente e le app collegate non possono mai comandare la centrale.",
-   "immagini": [
-    {
-     "file": "immagini/allarme.png",
-     "didascalia": "La centrale d'allarme e le sue regole"
-    }
-   ]
+   "testo": "Se hai una centrale d'allarme Tuya, SentiaVMS può farla suonare. Impostazioni › Allarme (centrale) › Scegli la centrale dal tuo account Tuya… (serve Tuya Cloud collegato).\n- Modalità prova: accesa, non suona mai e scrive solo cosa avrebbe fatto. Comincia così.\n- Suona solo se confermato da Telegram: con la foto arriva la domanda «Suona allarme» / «Ignora»; la sirena parte\n  solo se qualcuno preme «Suona allarme».\n- Solo se la centrale è armata e Tempo per annullare prima della sirena: senza conferma da Telegram, parte un\n  conto alla rovescia annullabile, e solo con la centrale armata.\n- Non suonare di nuovo prima di: tempo minimo fra due allarmi.\nAttenzione: L'allarme vero suona solo se lo decide una persona su Telegram, a meno che tu non spenga «Suona solo se confermato da Telegram». L'assistente e le app collegate non possono mai comandare la centrale.",
+   "immagini": []
   },
   {
    "id": "avvisi-e-canali/automazioni",
    "capitolo": "Avvisi e canali",
    "titolo": "Automazioni",
-   "testo": "Le automazioni accendono interruttori Tuya o Shelly quando una telecamera lo fa partire: un faro, le luci del portico, una sirena da esterno. Impostazioni › Automazioni › Aggiungi azione: scegli il dispositivo, cosa fare (acceso / spento), dopo quanto e per quanto tempo; poi torna com'era.\n[Immagine: Le automazioni]\n- Con Annulla da Telegram, il messaggio dell'avviso ha il pulsante «Annulla e ripristina» che riporta subito i\n  dispositivi allo stato di partenza.\n- Dopo un annullamento resta fermo per: per qualche minuto le automazioni non ripartono (arriva comunque l'avviso,\n  con il pulsante «Attiva adesso»).\n- Quando un'azione ha una durata, anche il dispositivo riceve un timer di sicurezza: se il Mac si ferma, torna da\n  solo allo stato di partenza. Un'azione che resta accesa fino a «Annulla e ripristina» non ha questo timer.\nPer vedere i dispositivi servono i collegamenti Tuya Cloud e Shelly Cloud (Impostazioni › Collegamenti); poi Aggiorna l'elenco dei dispositivi. I comandi viaggiano in rete locale quando possibile.",
-   "immagini": [
-    {
-     "file": "immagini/automazioni.png",
-     "didascalia": "Le automazioni"
-    }
-   ]
+   "testo": "Le automazioni accendono interruttori Tuya o Shelly quando una telecamera lo fa partire: un faro, le luci del portico, una sirena da esterno. Impostazioni › Automazioni › Aggiungi azione: scegli il dispositivo, cosa fare (acceso / spento), dopo quanto e per quanto tempo; poi torna com'era.\n- Con Annulla da Telegram, il messaggio dell'avviso ha il pulsante «Annulla e ripristina» che riporta subito i\n  dispositivi allo stato di partenza.\n- Dopo un annullamento resta fermo per: per qualche minuto le automazioni non ripartono (arriva comunque l'avviso,\n  con il pulsante «Attiva adesso»).\n- Quando un'azione ha una durata, anche il dispositivo riceve un timer di sicurezza: se il Mac si ferma, torna da\n  solo allo stato di partenza. Un'azione che resta accesa fino a «Annulla e ripristina» non ha questo timer.\nPer vedere i dispositivi servono i collegamenti Tuya Cloud e Shelly Cloud (Impostazioni › Collegamenti); poi Aggiorna l'elenco dei dispositivi. I comandi viaggiano in rete locale quando possibile.",
+   "immagini": []
   },
   {
    "id": "avvisi-e-canali/programmazioni",
    "capitolo": "Avvisi e canali",
    "titolo": "Programmazioni",
-   "testo": "Una programmazione accende alcune telecamere solo in certi giorni e orari, anche se nella loro scheda sono spente: per esempio le esterne ogni notte, dal tramonto all'alba. Cosa inviano e cosa fanno partire lo decide sempre la loro scheda. Quando la programmazione finisce, o la interrompi, le telecamere tornano come erano.\n[Immagine: Una programmazione notturna]\nNuova programmazione… chiede il nome, quando (ogni giorno, alcuni giorni della settimana, date o periodi; tutto il giorno, di notte, di giorno o in certi orari) e quali telecamere. Alba e tramonto si calcolano ogni giorno per la località di casa (Impostazioni › Generale). Interrompi ora ferma l'occorrenza in corso; si può fare anche da Telegram. A ogni inizio e fine arriva un messaggio su Telegram.",
-   "immagini": [
-    {
-     "file": "immagini/programmazioni.png",
-     "didascalia": "Una programmazione notturna"
-    }
-   ]
+   "testo": "Una programmazione accende alcune telecamere solo in certi giorni e orari, anche se nella loro scheda sono spente: per esempio le esterne ogni notte, dal tramonto all'alba. Cosa inviano e cosa fanno partire lo decide sempre la loro scheda. Quando la programmazione finisce, o la interrompi, le telecamere tornano come erano.\nNuova programmazione… chiede il nome, quando (ogni giorno, alcuni giorni della settimana, date o periodi; tutto il giorno, di notte, di giorno o in certi orari) e quali telecamere. Alba e tramonto si calcolano ogni giorno per la località di casa (Impostazioni › Generale). Interrompi ora ferma l'occorrenza in corso; si può fare anche da Telegram. A ogni inizio e fine arriva un messaggio su Telegram.",
+   "immagini": []
   },
   {
    "id": "live-view",
    "capitolo": "Live view",
    "titolo": "Live view",
-   "testo": "La Live view mostra le telecamere in diretta. A sinistra scegli quali vedere; i riquadri si dispongono da soli in una griglia. La scelta e la disposizione si salvano da sole.\n[Immagine: La Live view con tre telecamere]",
-   "immagini": [
-    {
-     "file": "immagini/live.png",
-     "didascalia": "La Live view con tre telecamere"
-    }
-   ]
+   "testo": "La Live view mostra le telecamere in diretta. A sinistra scegli quali vedere; i riquadri si dispongono da soli in una griglia. La scelta e la disposizione si salvano da sole.",
+   "immagini": []
   },
   {
    "id": "live-view/nella-griglia",
@@ -325,13 +241,8 @@
    "id": "live-view/a-pieno-riquadro",
    "capitolo": "Live view",
    "titolo": "A pieno riquadro",
-   "testo": "[Immagine: Una telecamera a pieno riquadro]\n- Mirino: mostra cosa riconosce il sistema, con i riquadri sopra il video. Rosso: persona che conta; giallo\n  tratteggiato: persona che non conta (troppo piccola o sfocata); azzurro: altri oggetti. Se la telecamera ha aree\n  disegnate, compaiono anche quelle. Se la telecamera non è in analisi, SentiaVMS chiede conferma e la analizza solo\n  per la Live view, senza eventi né avvisi.\n- Comandi di movimento: sulle telecamere motorizzate compare una croce di frecce. Tieni premuta una freccia per\n  muovere la telecamera; quando la lasci si ferma.\nAttenzione: Se giri una telecamera che ha aree disegnate, le aree non corrispondono più finché non torna nella posizione di prima. SentiaVMS lo segnala.",
-   "immagini": [
-    {
-     "file": "immagini/live_pieno.png",
-     "didascalia": "Una telecamera a pieno riquadro"
-    }
-   ]
+   "testo": "- Mirino: mostra cosa riconosce il sistema, con i riquadri sopra il video. Rosso: persona che conta; giallo\n  tratteggiato: persona che non conta (troppo piccola o sfocata); azzurro: altri oggetti. Se la telecamera ha aree\n  disegnate, compaiono anche quelle. Se la telecamera non è in analisi, SentiaVMS chiede conferma e la analizza solo\n  per la Live view, senza eventi né avvisi.\n- Comandi di movimento: sulle telecamere motorizzate compare una croce di frecce. Tieni premuta una freccia per\n  muovere la telecamera; quando la lasci si ferma.\nAttenzione: Se giri una telecamera che ha aree disegnate, le aree non corrispondono più finché non torna nella posizione di prima. SentiaVMS lo segnala.",
+   "immagini": []
   },
   {
    "id": "live-view/se-il-video-non-arriva",
@@ -344,13 +255,8 @@
    "id": "eventi-e-registrazioni",
    "capitolo": "Eventi e registrazioni",
    "titolo": "Eventi e registrazioni",
-   "testo": "Questa pagina raccoglie tutto ciò che è stato salvato: gli eventi con foto e filmato, le registrazioni continue, le clip e gli screenshot presi dalla Live view. Si aggiorna da sola appena arriva un file nuovo (segnato «Nuovo»).\n[Immagine: Eventi e registrazioni: raccolte, schede del giorno e dettaglio]",
-   "immagini": [
-    {
-     "file": "immagini/eventi.png",
-     "didascalia": "Eventi e registrazioni: raccolte, schede del giorno e dettaglio"
-    }
-   ]
+   "testo": "Questa pagina raccoglie tutto ciò che è stato salvato: gli eventi con foto e filmato, le registrazioni continue, le clip e gli screenshot presi dalla Live view. Si aggiorna da sola appena arriva un file nuovo (segnato «Nuovo»).",
+   "immagini": []
   },
   {
    "id": "eventi-e-registrazioni/le-raccolte",
@@ -391,25 +297,15 @@
    "id": "analisi-forense/da-classificare",
    "capitolo": "Analisi forense",
    "titolo": "Da classificare",
-   "testo": "Qui arrivano le rilevazioni che il sistema non sa ancora attribuire: eventi con persone, figure viste dalle telecamere, veicoli. A sinistra l'elenco, con filtri per tipo (eventi registrati, presenze), telecamera e genere; a destra la scena con la figura evidenziata nel riquadro giallo.\n[Immagine: Da classificare: la figura da classificare è nel riquadro giallo]\nPer ogni figura scegli il gruppo:\nGruppo | Quando\nFamiliari | chi vive in casa\nVicini | vicini, parenti, persone note che passano spesso\nSconosciuti | chi non conosci\nAnimali | il cane di casa, un gatto, un animale selvatico\nOggetti | qualcosa di fermo scambiato per una figura (un telo, un vaso, un cespuglio)\nDisturbo | pioggia, nebbia, insetti, riflessi\nPuoi dare anche un nome (facoltativo): scrivilo, oppure usa Nomi già usati o Scegli fra le persone…. Con un nome, tutte le immagini di quella persona si raccolgono insieme nella scheda Persone.\n- ⌘1 … ⌘6 scelgono il gruppo; ⌘↩ salva.\n- Guarda il filmato apre il filmato dell'evento; Apri in Eventi e registrazioni lo mostra nella sua pagina.\n- Selezione multipla: ⌘-clic o ⇧-clic su più schede, poi classifica tutte insieme. Il pulsante **Seleziona anche le\n  altre N schede uguali a questa** prende in un colpo le schede che il sistema ritiene uguali.\n- Con più persone nella stessa scena, ognuna è mostrata da sola, ritagliata dal filmato, e si classifica per\n  conto suo.\n- Dopo il salvataggio c'è Annulla.\nSuggerimento: Classificare gli oggetti e i disturbi non è tempo perso: un oggetto classificato viene imparato, e le prossime volte non diventa più un falso evento.\n\nCosa fa il sistema da solo:\nQuando è molto sicuro, SentiaVMS assegna da solo un passaggio a una persona già classificata (per esempio la stessa persona, vista lo stesso giorno, con gli stessi vestiti). Queste assegnazioni si verificano dopo: nelle schede Persone e Veicoli il filtro Da verificare le mostra, con «È …» per confermare o «È un altro…» per correggere.",
-   "immagini": [
-    {
-     "file": "immagini/da_classificare.png",
-     "didascalia": "Da classificare: la figura da classificare è nel riquadro giallo"
-    }
-   ]
+   "testo": "Qui arrivano le rilevazioni che il sistema non sa ancora attribuire: eventi con persone, figure viste dalle telecamere, veicoli. A sinistra l'elenco, con filtri per tipo (eventi registrati, presenze), telecamera e genere; a destra la scena con la figura evidenziata nel riquadro giallo.\nPer ogni figura scegli il gruppo:\nGruppo | Quando\nFamiliari | chi vive in casa\nVicini | vicini, parenti, persone note che passano spesso\nSconosciuti | chi non conosci\nAnimali | il cane di casa, un gatto, un animale selvatico\nOggetti | qualcosa di fermo scambiato per una figura (un telo, un vaso, un cespuglio)\nDisturbo | pioggia, nebbia, insetti, riflessi\nPuoi dare anche un nome (facoltativo): scrivilo, oppure usa Nomi già usati o Scegli fra le persone…. Con un nome, tutte le immagini di quella persona si raccolgono insieme nella scheda Persone.\n- ⌘1 … ⌘6 scelgono il gruppo; ⌘↩ salva.\n- Guarda il filmato apre il filmato dell'evento; Apri in Eventi e registrazioni lo mostra nella sua pagina.\n- Selezione multipla: ⌘-clic o ⇧-clic su più schede, poi classifica tutte insieme. Il pulsante **Seleziona anche le\n  altre N schede uguali a questa** prende in un colpo le schede che il sistema ritiene uguali.\n- Con più persone nella stessa scena, ognuna è mostrata da sola, ritagliata dal filmato, e si classifica per\n  conto suo.\n- Dopo il salvataggio c'è Annulla.\nSuggerimento: Classificare gli oggetti e i disturbi non è tempo perso: un oggetto classificato viene imparato, e le prossime volte non diventa più un falso evento.\n\nCosa fa il sistema da solo:\nQuando è molto sicuro, SentiaVMS assegna da solo un passaggio a una persona già classificata (per esempio la stessa persona, vista lo stesso giorno, con gli stessi vestiti). Queste assegnazioni si verificano dopo: nelle schede Persone e Veicoli il filtro Da verificare le mostra, con «È …» per confermare o «È un altro…» per correggere.",
+   "immagini": []
   },
   {
    "id": "analisi-forense/persone",
    "capitolo": "Analisi forense",
    "titolo": "Persone",
-   "testo": "L'elenco di tutte le persone classificate, con il gruppo, il numero di passaggi e l'ultimo. Selezionane una per vedere la scheda: anteprima, gruppo, Abitudini (dall'analisi dei comportamenti) e tutte le immagini.\n[Immagine: La scheda di una persona]\n- Rinomina con la matita accanto al nome; il gruppo si cambia dal menu.\n- Anteprima: la stella su un'immagine la sceglie come foto della persona.\n- Staccare: seleziona le immagini che non sono di questa persona e staccale; tornano a sé.\n- Unire: ⌘-clic su due o più persone a sinistra, poi Associa le selezionate…. Quando il sistema pensa che due\n  schede siano la stessa persona ma non ne è sicuro, lo propone in Possibili stesse persone: «Unisci» o «Sono\n  diverse».\n- Tutte le immagini di … sono in realtà… sposta l'intera persona in un'altra identità o in un altro gruppo.\nLe persone senza nome compaiono come «Vicino senza nome 3», «Sconosciuto senza nome 1» e così via.\nNota: I familiari riconosciuti con sicurezza non fanno scattare «Estraneo nella proprietà». Per questo conviene classificare con cura le prime settimane: è così che il sistema impara chi è di casa.",
-   "immagini": [
-    {
-     "file": "immagini/persone.png",
-     "didascalia": "La scheda di una persona"
-    }
-   ]
+   "testo": "L'elenco di tutte le persone classificate, con il gruppo, il numero di passaggi e l'ultimo. Selezionane una per vedere la scheda: anteprima, gruppo, Abitudini (dall'analisi dei comportamenti) e tutte le immagini.\n- Rinomina con la matita accanto al nome; il gruppo si cambia dal menu.\n- Anteprima: la stella su un'immagine la sceglie come foto della persona.\n- Staccare: seleziona le immagini che non sono di questa persona e staccale; tornano a sé.\n- Unire: ⌘-clic su due o più persone a sinistra, poi Associa le selezionate…. Quando il sistema pensa che due\n  schede siano la stessa persona ma non ne è sicuro, lo propone in Possibili stesse persone: «Unisci» o «Sono\n  diverse».\n- Tutte le immagini di … sono in realtà… sposta l'intera persona in un'altra identità o in un altro gruppo.\nLe persone senza nome compaiono come «Vicino senza nome 3», «Sconosciuto senza nome 1» e così via.\nNota: I familiari riconosciuti con sicurezza non fanno scattare «Estraneo nella proprietà». Per questo conviene classificare con cura le prime settimane: è così che il sistema impara chi è di casa.",
+   "immagini": []
   },
   {
    "id": "analisi-forense/veicoli",
@@ -443,13 +339,8 @@
    "id": "assistente",
    "capitolo": "Assistente",
    "titolo": "Assistente",
-   "testo": "L'assistente è una chat dentro l'app: fai domande sui dati della sorveglianza in italiano e lui consulta eventi, foto, filmati e archivio, poi risponde con testo, tabelle, grafici, immagini e video. Gira tutto sul Mac: nessuna domanda e nessuna immagine esce di casa.\n[Immagine: Una conversazione con l'assistente]",
-   "immagini": [
-    {
-     "file": "immagini/assistente.png",
-     "didascalia": "Una conversazione con l'assistente"
-    }
-   ]
+   "testo": "L'assistente è una chat dentro l'app: fai domande sui dati della sorveglianza in italiano e lui consulta eventi, foto, filmati e archivio, poi risponde con testo, tabelle, grafici, immagini e video. Gira tutto sul Mac: nessuna domanda e nessuna immagine esce di casa.",
+   "immagini": []
   },
   {
    "id": "assistente/usarlo",
@@ -483,13 +374,8 @@
    "id": "simulazione-di-presenza",
    "capitolo": "Simulazione di presenza",
    "titolo": "Simulazione di presenza",
-   "testo": "Quando sei via, SentiaVMS può accendere e spegnere le luci di casa la sera, in modo diverso ogni giorno, perché la casa sembri abitata. Usa le prese e gli interruttori Shelly, attraverso l'account Shelly Cloud.\n[Immagine: La simulazione di presenza]",
-   "immagini": [
-    {
-     "file": "immagini/presenza.png",
-     "didascalia": "La simulazione di presenza"
-    }
-   ]
+   "testo": "Quando sei via, SentiaVMS può accendere e spegnere le luci di casa la sera, in modo diverso ogni giorno, perché la casa sembri abitata. Usa le prese e gli interruttori Shelly, attraverso l'account Shelly Cloud.",
+   "immagini": []
   },
   {
    "id": "simulazione-di-presenza/prepararla",
@@ -523,25 +409,15 @@
    "id": "impostazioni-di-sistema/generale",
    "capitolo": "Impostazioni di sistema",
    "titolo": "Generale",
-   "testo": "[Immagine: Impostazioni › Generale]\n- Cartella delle registrazioni: dove finiscono eventi, registrazioni, clip e screenshot. Di serie ~/Movies/SentiaVMS.\n- Cartella dell'analisi: l'archivio permanente di persone, veicoli, comportamenti e prove tenute. Di serie dentro\n  la cartella delle registrazioni. Va bene anche un disco esterno sempre collegato; una cartella di rete no.\n  Cambiando una cartella, SentiaVMS sposta i dati da solo: sullo stesso disco subito, su un altro disco copiandoli\n  mentre la sorveglianza continua, e cancella gli originali solo dopo aver verificato la copia.\n- Conserva le registrazioni per (nuove telecamere): il valore di partenza per le telecamere che aggiungi.\n- Tieni sempre liberi sul disco: la riserva di spazio (di serie 20 GB).\n- Modello: quale modello controlla i rilevamenti e risponde in chat, completo (il più accurato, per Mac con\n  almeno 96 GB di memoria) o leggero (per Mac da 24 GB, meno accurato). Il riquadro «Il tuo Mac» dice quale è\n  consigliato. Il cambio vale subito, senza riavviare niente, e tutte le altre impostazioni restano uguali. Al cambio\n  SentiaVMS chiede se liberare lo spazio del modello che non usi più: se lo liberi, per riusarlo andrà scaricato di\n  nuovo; se lo tieni puoi tornare indietro quando vuoi. Un modello non ancora scaricato si scarica dall'assistente di\n  installazione, che poi passa da solo a quel modello.\n- Resta attiva in background quando chiudi la finestra, Apri l'app all'accesso al Mac e **Cerca gli\n  aggiornamenti da sola** (capitolo «Installazione»).\n- Località di casa: il comune, per alba e tramonto (programmazioni notturne, simulazione di presenza, buio).\n  Cambia località… cerca il comune per nome.",
-   "immagini": [
-    {
-     "file": "immagini/generale.png",
-     "didascalia": "Impostazioni › Generale"
-    }
-   ]
+   "testo": "- Cartella delle registrazioni: dove finiscono eventi, registrazioni, clip e screenshot. Di serie ~/Movies/SentiaVMS.\n- Cartella dell'analisi: l'archivio permanente di persone, veicoli, comportamenti e prove tenute. Di serie dentro\n  la cartella delle registrazioni. Va bene anche un disco esterno sempre collegato; una cartella di rete no.\n  Cambiando una cartella, SentiaVMS sposta i dati da solo: sullo stesso disco subito, su un altro disco copiandoli\n  mentre la sorveglianza continua, e cancella gli originali solo dopo aver verificato la copia.\n- Conserva le registrazioni per (nuove telecamere): il valore di partenza per le telecamere che aggiungi.\n- Tieni sempre liberi sul disco: la riserva di spazio (di serie 20 GB).\n- Modello: quale modello controlla i rilevamenti e risponde in chat, completo (il più accurato, per Mac con\n  almeno 96 GB di memoria) o leggero (per Mac da 24 GB, meno accurato). Il riquadro «Il tuo Mac» dice quale è\n  consigliato. Il cambio vale subito, senza riavviare niente, e tutte le altre impostazioni restano uguali. Al cambio\n  SentiaVMS chiede se liberare lo spazio del modello che non usi più: se lo liberi, per riusarlo andrà scaricato di\n  nuovo; se lo tieni puoi tornare indietro quando vuoi. Un modello non ancora scaricato si scarica dall'assistente di\n  installazione, che poi passa da solo a quel modello.\n- Resta attiva in background quando chiudi la finestra, Apri l'app all'accesso al Mac e **Cerca gli\n  aggiornamenti da sola** (capitolo «Installazione»).\n- Località di casa: il comune, per alba e tramonto (programmazioni notturne, simulazione di presenza, buio).\n  Cambia località… cerca il comune per nome.",
+   "immagini": []
   },
   {
    "id": "impostazioni-di-sistema/spazio-su-disco",
    "capitolo": "Impostazioni di sistema",
    "titolo": "Spazio su disco",
-   "testo": "Quanto occupano le registrazioni, per quanto basterà lo spazio e cosa si può eliminare. Si apre anche dall'icona › Spazio su disco….\n[Immagine: Spazio su disco]\n- Disco del Mac: registrazioni, programma e modelli, analisi forense, altro, libero e riserva.\n- Registrazioni per tipo e Quanto durerà: la previsione dello spazio libero nei prossimi giorni.\n- Giorno per giorno: quanto è stato registrato ogni giorno.\n- Telecamere: lo spazio di ognuna, con Conserva per modificabile.\n- Pulizia automatica: sotto la riserva, con le telecamere accese, si cancellano i giorni più vecchi (mai oggi).\n  Cancella per sempre, senza passare dal Cestino. Clip e screenshot non vengono mai toccati.\n- Libera spazio… / Scegli cosa eliminare…: scegli tu cosa (eventi, registrazioni, clip, screenshot), di quali\n  telecamere e di quale periodo; vedi prima l'anteprima e i file vanno nel Cestino.",
-   "immagini": [
-    {
-     "file": "immagini/spazio.png",
-     "didascalia": "Spazio su disco"
-    }
-   ]
+   "testo": "Quanto occupano le registrazioni, per quanto basterà lo spazio e cosa si può eliminare. Si apre anche dall'icona › Spazio su disco….\n- Disco del Mac: registrazioni, programma e modelli, analisi forense, altro, libero e riserva.\n- Registrazioni per tipo e Quanto durerà: la previsione dello spazio libero nei prossimi giorni.\n- Giorno per giorno: quanto è stato registrato ogni giorno.\n- Telecamere: lo spazio di ognuna, con Conserva per modificabile.\n- Pulizia automatica: sotto la riserva, con le telecamere accese, si cancellano i giorni più vecchi (mai oggi).\n  Cancella per sempre, senza passare dal Cestino. Clip e screenshot non vengono mai toccati.\n- Libera spazio… / Scegli cosa eliminare…: scegli tu cosa (eventi, registrazioni, clip, screenshot), di quali\n  telecamere e di quale periodo; vedi prima l'anteprima e i file vanno nel Cestino.",
+   "immagini": []
   },
   {
    "id": "impostazioni-di-sistema/prestazioni",
@@ -589,13 +465,8 @@
    "id": "server-mcp-collegare-un-assistente-esterno",
    "capitolo": "Server MCP: collegare un assistente esterno",
    "titolo": "Server MCP: collegare un assistente esterno",
-   "testo": "Un assistente AI che usi già, per esempio Claude, può collegarsi a SentiaVMS con il protocollo MCP per interrogare telecamere, eventi, registrazioni e archivio, e, se lo permetti, comandare il programma. Il server c'è solo mentre l'app è aperta.\n[Immagine: Impostazioni › Server MCP]\nNota: L'assistente della chat di SentiaVMS non ha bisogno di questo interruttore: ha un accesso tutto suo, solo su questo Mac. L'interruttore e i permessi di questa pagina valgono solo per le altre app.",
-   "immagini": [
-    {
-     "file": "immagini/mcp.png",
-     "didascalia": "Impostazioni › Server MCP"
-    }
-   ]
+   "testo": "Un assistente AI che usi già, per esempio Claude, può collegarsi a SentiaVMS con il protocollo MCP per interrogare telecamere, eventi, registrazioni e archivio, e, se lo permetti, comandare il programma. Il server c'è solo mentre l'app è aperta.\nNota: L'assistente della chat di SentiaVMS non ha bisogno di questo interruttore: ha un accesso tutto suo, solo su questo Mac. L'interruttore e i permessi di questa pagina valgono solo per le altre app.",
+   "immagini": []
   },
   {
    "id": "server-mcp-collegare-un-assistente-esterno/accenderlo",
@@ -629,17 +500,8 @@
    "id": "problemi-e-segnalazioni/segnala-un-problema",
    "capitolo": "Problemi e segnalazioni",
    "titolo": "Segnala un problema",
-   "testo": "Se qualcosa non funziona, puoi mandarci una segnalazione direttamente dall'app, senza account e senza passare da altri siti: icona di SentiaVMS › Avanzate › Segnala un problema… (oppure menu Aiuto).\n[Immagine: Segnala un problema]\n1. Scrivi Cosa non funziona? e, se vuoi, Cosa stavi facendo quando è successo?\n2. Lascia Aggiungi i dati per l'analisi: allega le ultime righe dei registri, gli errori del programma, la versione\n   dell'app e del Mac e le impostazioni. **Password, codici, nomi di telecamere, persone e dispositivi, indirizzi e\n   posizione della casa vengono tolti.** Nessuna immagine o filmato.\n3. Guarda cosa viene inviato mostra esattamente il contenuto, prima di inviarlo.\n4. Premi Invia. Ricevi un codice della segnalazione: tienilo, se ci scrivi ancora.\n[Immagine: La segnalazione è arrivata]\nLa segnalazione non è pubblica: la legge solo chi sviluppa l'app. Se l'invio non riesce (per esempio senza internet), quello che hai scritto resta lì e puoi riprovare.",
-   "immagini": [
-    {
-     "file": "immagini/segnalazione.png",
-     "didascalia": "Segnala un problema"
-    },
-    {
-     "file": "immagini/segnalazione_inviata.png",
-     "didascalia": "La segnalazione è arrivata"
-    }
-   ]
+   "testo": "Se qualcosa non funziona, puoi mandarci una segnalazione direttamente dall'app, senza account e senza passare da altri siti: icona di SentiaVMS › Avanzate › Segnala un problema… (oppure menu Aiuto).\n1. Scrivi Cosa non funziona? e, se vuoi, Cosa stavi facendo quando è successo?\n2. Lascia Aggiungi i dati per l'analisi: allega le ultime righe dei registri, gli errori del programma, la versione\n   dell'app e del Mac e le impostazioni. **Password, codici, nomi di telecamere, persone e dispositivi, indirizzi e\n   posizione della casa vengono tolti.** Nessuna immagine o filmato.\n3. Guarda cosa viene inviato mostra esattamente il contenuto, prima di inviarlo.\n4. Premi Invia. Ricevi un codice della segnalazione: tienilo, se ci scrivi ancora.\nLa segnalazione non è pubblica: la legge solo chi sviluppa l'app. Se l'invio non riesce (per esempio senza internet), quello che hai scritto resta lì e puoi riprovare.",
+   "immagini": []
   },
   {
    "id": "glossario",

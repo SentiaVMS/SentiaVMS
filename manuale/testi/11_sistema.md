@@ -2,7 +2,6 @@
 
 ## Generale
 
-![Impostazioni › Generale](generale.png)
 
 - **Cartella delle registrazioni**: dove finiscono eventi, registrazioni, clip e screenshot. Di serie `~/Movies/SentiaVMS`.
 - **Cartella dell'analisi**: l'archivio permanente di persone, veicoli, comportamenti e prove tenute. Di serie dentro
@@ -28,7 +27,6 @@
 Quanto occupano le registrazioni, per quanto basterà lo spazio e cosa si può eliminare. Si apre anche dall'icona ›
 **Spazio su disco…**.
 
-![Spazio su disco](spazio.png)
 
 - **Disco del Mac**: registrazioni, programma e modelli, analisi forense, altro, libero e riserva.
 - **Registrazioni** per tipo e **Quanto durerà**: la previsione dello spazio libero nei prossimi giorni.

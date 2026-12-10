@@ -3,7 +3,6 @@
 La Live view mostra le telecamere in diretta. A sinistra scegli quali vedere; i riquadri si dispongono da soli in una
 griglia. La scelta e la disposizione si salvano da sole.
 
-![La Live view con tre telecamere](live.png)
 
 ## Nella griglia
 
@@ -33,7 +32,6 @@ Clip e screenshot si ritrovano in **Eventi e registrazioni** e non si cancellano
 
 ## A pieno riquadro
 
-![Una telecamera a pieno riquadro](live_pieno.png)
 
 - **Mirino**: mostra cosa riconosce il sistema, con i riquadri sopra il video. Rosso: persona che conta; giallo
   tratteggiato: persona che non conta (troppo piccola o sfocata); azzurro: altri oggetti. Se la telecamera ha aree

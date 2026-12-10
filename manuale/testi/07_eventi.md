@@ -3,7 +3,6 @@
 Questa pagina raccoglie tutto ciò che è stato salvato: gli eventi con foto e filmato, le registrazioni continue, le
 clip e gli screenshot presi dalla Live view. Si aggiorna da sola appena arriva un file nuovo (segnato «Nuovo»).
 
-![Eventi e registrazioni: raccolte, schede del giorno e dettaglio](eventi.png)
 
 ## Le raccolte
 

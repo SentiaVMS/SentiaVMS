@@ -4,7 +4,6 @@ L'assistente è una chat dentro l'app: fai domande sui dati della sorveglianza i
 filmati e archivio, poi risponde con testo, tabelle, grafici, immagini e video. Gira **tutto sul Mac**: nessuna domanda e
 nessuna immagine esce di casa.
 
-![Una conversazione con l'assistente](assistente.png)
 
 ## Usarlo
 
@@ -29,6 +28,7 @@ dispositivi delle automazioni.
 ## L'assistente di lato
 
 L'assistente può lavorare **accanto alla pagina che stai guardando**, in una colonna a destra:
+
 
 - in alto in ogni pagina c'è il pulsante **Assistente**: apre (o nasconde) la chat di lato. Se la chat è già avviata
   prosegue lì; se è spenta trovi **Avvia chat**;

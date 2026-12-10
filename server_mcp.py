@@ -621,7 +621,7 @@ _VUOTE = set("come cosa dove quando per con una uno del della delle dei degli ch
 
 
 @tool("manuale", "lettura",
-      "Il manuale utente di SentiaVMS, a sezioni, con schermate e disegni: per le domande su come si usa l'app (come "
+      "Il manuale utente di SentiaVMS, a sezioni, con qualche disegno: per le domande su come si usa l'app (come "
       "si fa…, dove si trova…, cosa vuol dire…). «cerca» = parole della domanda -> sezioni piu' pertinenti con un "
       "estratto; «sezione» = id di una sezione -> testo completo ed elenco delle immagini; «sezione» + «immagine» "
       "(numero dall'elenco) -> l'immagine, da mostrare all'utente con il blocco immagine. Senza argomenti: l'indice.",

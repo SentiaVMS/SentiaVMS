@@ -45,7 +45,6 @@ ognuno si può rifare quando vuoi:
    «Estraneo nella proprietà» non scatta mai;
 3. **Collega Telegram e invia un messaggio di prova** (capitolo «Avvisi e canali»).
 
-![La pagina «Per iniziare» con i tre passi completati](iniziare.png)
 
 ## Salvare le modifiche
 
@@ -58,4 +57,4 @@ In alto a sinistra nelle Impostazioni c'è **Cerca un'impostazione**: scrivi una
 e salti alla voce giusta. Le voci con la **i** accanto hanno una spiegazione: passaci sopra con il mouse.
 
 Questo manuale è sempre a portata di mano: menu **Aiuto › Manuale utente** (⌘?). E puoi chiedere direttamente
-all'assistente («come si collega Telegram?»): conosce il manuale e ti mostra le schermate giuste.
+all'assistente («come si collega Telegram?»): conosce il manuale e ti guida passo passo.

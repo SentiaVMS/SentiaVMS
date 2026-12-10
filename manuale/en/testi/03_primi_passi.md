@@ -46,7 +46,6 @@ three steps, and each one can be done again whenever you like:
    property” alert never goes off;
 3. **Connect Telegram and send a test message** (chapter “Alerts and channels”).
 
-![The “Getting started” page with the three steps completed](iniziare.png)
 
 ## Saving changes
 
@@ -59,4 +58,4 @@ At the top left of Settings there is **Search for a setting**: type a word (“p
 to the right item. Items with an **i** next to them have an explanation: hover over it with the mouse.
 
 This manual is always at hand: **Help › User manual** menu (⌘?). And you can ask the assistant directly (“how do I
-connect Telegram?”): it knows the manual and shows you the right screenshots.
+connect Telegram?”): it knows the manual and walks you through it.

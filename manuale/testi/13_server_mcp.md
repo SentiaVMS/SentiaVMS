@@ -4,7 +4,6 @@ Un assistente AI che usi già, per esempio Claude, può collegarsi a SentiaVMS c
 telecamere, eventi, registrazioni e archivio, e, se lo permetti, comandare il programma. Il server c'è solo mentre
 l'app è aperta.
 
-![Impostazioni › Server MCP](mcp.png)
 
 > [!nota] L'**assistente della chat** di SentiaVMS non ha bisogno di questo interruttore: ha un accesso tutto suo, solo
 > su questo Mac. L'interruttore e i permessi di questa pagina valgono solo per le altre app.

@@ -4,7 +4,6 @@ The assistant is a chat inside the app: you ask questions about the surveillance
 looks through events, photos, videos and the archive, then answers with text, tables, charts, images and videos. It
 all runs **on the Mac**: no question and no image ever leaves your home.
 
-![A conversation with the assistant](assistente.png)
 
 ## Using it
 
@@ -28,6 +27,7 @@ changes to the archive can be undone. It can never control the alarm panel or th
 ## The assistant at the side
 
 The assistant can work **next to the page you are looking at**, in a panel on the right:
+
 
 - at the top of every page there is the **Assistant** button: it opens (or hides) the side chat. If the chat is
   already started it carries on there; if it is off you find **Start chat**;

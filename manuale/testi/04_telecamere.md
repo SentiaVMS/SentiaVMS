@@ -15,7 +15,6 @@ marca, o vuoi vedere cosa c'è in rete, premi **Cerca le telecamere in rete**: i
 telecamere che rispondono, con **Usa questa** per compilare da sola modello e indirizzo. Quelle già aggiunte sono
 segnate «Già aggiunta».
 
-![Scegli la marca della telecamera](aggiungi_marca.png){media}
 
 Per **Tuya / Smart Life** ed **EZVIZ** il secondo passo è una ricerca automatica. Con Tuya, se hai collegato il tuo
 account Tuya Cloud (Impostazioni › Tuya Cloud), l'elenco mostra le telecamere dell'account con i loro nomi, e i comandi
@@ -32,7 +31,6 @@ In alto, **Prima di continuare** spiega cosa accendere sulla telecamera perché 
 ONVIF nell'app del produttore). Poi scrivi **nome**, **indirizzo IP**, **utente** e **password** e premi **Prova
 collegamento**: SentiaVMS prende un fotogramma e te lo mostra. La prova serve per andare avanti.
 
-![Collegamento: le istruzioni del produttore, poi indirizzo e credenziali](aggiungi_collegamento.png){media}
 
 > [!suggerimento] L'indirizzo IP della telecamera lo trovi nell'app del produttore o nell'elenco dei dispositivi del
 > router. Conviene **riservarlo** nel router (DHCP): così non cambia e SentiaVMS la ritrova sempre.
@@ -44,7 +42,6 @@ Indica se la telecamera è **motorizzata** (si gira e si inclina: nella Live vie
 esterne, dal menu e da Telegram. Con **Attiva subito** la telecamera inizia ad analizzare persone e veicoli appena
 salvi.
 
-![Il riepilogo prima di aggiungere](aggiungi_riepilogo.png){media}
 
 Premi **Aggiungi**, poi **Salva** in basso: solo allora la telecamera parte.
 
@@ -65,7 +62,6 @@ Una telecamera di un'altra marca funziona comunque se offre RTSP: scegli **Altra
 
 Ogni telecamera ha la sua scheda nelle Impostazioni. Le sezioni sono in ordine di importanza.
 
-![La scheda di una telecamera](telecamera.png){alta}
 
 **Telecamera.** Nome, posizione (interna o esterna), marca e modello, indirizzo IP, utente e password. **Telecamera
 accesa** la fa guardare e analizzare. **Prova collegamento** controlla che il video arrivi. **Avanzate del

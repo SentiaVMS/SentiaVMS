@@ -3,7 +3,6 @@
 This page gathers everything that has been saved: the events with photo and video, the continuous recordings, and the
 clips and screenshots taken from the Live view. It updates by itself as soon as a new file arrives (marked “New”).
 
-![Events and recordings: collections, the day's cards and details](eventi.png)
 
 ## The collections
 

@@ -6,7 +6,7 @@ escono aggiornati insieme.
 | Cosa | Dove |
 |---|---|
 | Testi, un file per capitolo (l'ordine è quello del nome) | `testi/NN_nome.md` |
-| Schermate dell'app (dati di fantasia) | `immagini/*.png` |
+| Schermate dell'app per i README (dati di fantasia; nel manuale NON si mettono) | `immagini/*.png` |
 | Disegni | `illustrazioni/*.svg` (il PNG accanto si rigenera da solo) |
 | Aspetto del PDF | `stile.css` |
 | Costruzione | `crea_manuale.py` |
@@ -37,7 +37,10 @@ prima del pacchetto.
 - Solo nomi di fantasia (telecamere «Ingresso», «Cortile», persone «Anna», «Dario»…): il controllo dei dati
   personali gira anche su questi file prima di ogni commit.
 
-## Rifare le schermate
+## Rifare le schermate dei README
+
+Il manuale è solo testo, più i disegni: niente schermate dell'app, che andrebbero rifatte a ogni versione. Le poche
+schermate in `immagini/` servono solo ai README (`assistente`, `avvisi`, `da_classificare`, `eventi`, `live`).
 
 ```bash
 manuale/strumenti/cattura.sh            # tutte

@@ -18,7 +18,6 @@ Open `SentiaVMS.dmg`. The disk window shows the steps at a glance: drag the Sent
 folder and wait for the copy to finish (about half a minute). Next to it there is also “Start here”, an illustrated
 guide to the same steps that opens in your browser.
 
-![The disk window: drag SentiaVMS into the Applications folder](finestra_disco.png){media}
 
 ## 2. The first launch: “Open Anyway”
 
@@ -42,7 +41,6 @@ unblock it once:
 On the first launch the setup assistant opens. It guides you through a few steps, and comes back by itself if
 something is missing.
 
-![The first step: SentiaVMS checks that the Mac is suitable](installazione_1.png){media}
 
 **Welcome.** The assistant checks the processor, the memory and the free space and tells you whether the Mac is
 suitable.
@@ -52,7 +50,6 @@ permission now**: macOS shows a window saying “‘SentiaVMS’ would like to f
 network”. Press **Allow** (it may appear twice, once for the app and once for the surveillance running in the
 background). The assistant checks straight away that the permission works.
 
-![The “Local Network” permission explained before macOS asks for it](installazione_2.png){media}
 
 > [!nota] By default the recordings go into the **Movies** folder (`~/Movies/SentiaVMS`): macOS asks nothing to write
 > there. If later on you choose another folder, for example on the Desktop or on an external disk, macOS will ask for
@@ -70,7 +67,6 @@ and graphics of your Mac and tells you which one it recommends:
 You can change model whenever you like from **Settings › General** (chapter “System settings”). Recognition and the
 model you chose are always needed; the other parts add features and can be added or removed later.
 
-![Choose the features: next to each one, the space it takes up](installazione_3.png){media}
 
 | Feature | What it is for |
 |---|---|
@@ -84,14 +80,12 @@ model you chose are always needed; the other parts add features and can be added
 **Where the models come from.** The recognition models do not belong to SentiaVMS: each has its own authors and its
 own terms of use, shown with a link to the model's page. To continue, you accept them.
 
-![Authors and licences of the models](installazione_4.png){media}
 
 **Downloading the models.** The Mac downloads them directly from their distributors (about 62 GB in total). You can
 keep using the Mac; if you close the app or the connection drops, next time it picks up where it left off.
 
 **All set.** The app opens on the “Getting started” page.
 
-![End of the installation](installazione_6.png){media}
 
 > [!suggerimento] To add or remove a feature later: SentiaVMS icon in the menu bar › **Advanced › Recognition
 > models…**

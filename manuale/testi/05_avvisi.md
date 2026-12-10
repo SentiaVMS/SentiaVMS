@@ -29,7 +29,6 @@ non ricevere dieci messaggi per lo stesso passaggio).
 La pagina **Cosa ti avvisa** (Impostazioni, in cima a «Notifiche e reazioni») riassume tutto: per ogni telecamera dice
 se è pronta, per quali eventi e su quali canali, oppure cosa manca.
 
-![«Cosa ti avvisa»: lo stato degli avvisi di tutte le telecamere](avvisi.png)
 
 > [!nota] «Pronta» vuol dire che l'avviso arriva davvero: la telecamera è accesa, l'evento è attivo, c'è un'area
 > «dentro», il canale è configurato e qualcuno lo riceve. Se manca qualcosa, la riga lo dice con il pulsante per
@@ -48,7 +47,6 @@ pulsanti per rispondere (per esempio fermare l'allarme o le automazioni).
 4. Ogni persona apre il bot in Telegram e preme **Avvia**: accanto al suo nome compare «collegato».
 5. Premi **Invia messaggio di prova**.
 
-![Il bot e chi riceve le notifiche](telegram.png)
 
 **Permessi delle persone.** Alla persona che aggiungi dai un ruolo: **Famiglia** riceve tutto e può comandare la casa;
 **Vicino** riceve solo le foto delle telecamere scelte, senza allarme, automazioni o comandi. Con **Permessi…** si
@@ -64,7 +62,6 @@ SentiaVMS può far annunciare gli avvisi dagli Echo di casa, con la foto sugli E
 procedura guidata, un passo alla volta, con i pulsanti per aprire le pagine giuste. Per la foto sugli Echo Show la
 procedura aiuta a creare uno spazio gratuito su Cloudflare R2, dove la foto resta solo per poco tempo.
 
-![Account Alexa, Echo e frasi degli annunci](alexa.png)
 
 In **Cosa dice Alexa** scrivi l'inizio della frase per ogni evento e scegli se dire quale telecamera e l'ora: sotto
 vedi l'anteprima («Alexa dirà: …»). Alexa solo annuncia: le risposte si danno da Telegram.
@@ -74,7 +71,6 @@ vedi l'anteprima («Alexa dirà: …»). Alexa solo annuncia: le risposte si dan
 Se hai una centrale d'allarme Tuya, SentiaVMS può farla suonare. **Impostazioni › Allarme (centrale)** › **Scegli la
 centrale dal tuo account Tuya…** (serve Tuya Cloud collegato).
 
-![La centrale d'allarme e le sue regole](allarme.png)
 
 - **Modalità prova**: accesa, non suona mai e scrive solo cosa avrebbe fatto. Comincia così.
 - **Suona solo se confermato da Telegram**: con la foto arriva la domanda «Suona allarme» / «Ignora»; la sirena parte
@@ -92,7 +88,6 @@ Le automazioni accendono interruttori **Tuya** o **Shelly** quando una telecamer
 portico, una sirena da esterno. **Impostazioni › Automazioni › Aggiungi azione**: scegli il dispositivo, cosa fare
 (acceso / spento), dopo quanto e per quanto tempo; poi torna com'era.
 
-![Le automazioni](automazioni.png)
 
 - Con **Annulla da Telegram**, il messaggio dell'avviso ha il pulsante «Annulla e ripristina» che riporta subito i
   dispositivi allo stato di partenza.
@@ -110,7 +105,6 @@ Una programmazione accende alcune telecamere solo in certi giorni e orari, anche
 esempio le esterne **ogni notte, dal tramonto all'alba**. Cosa inviano e cosa fanno partire lo decide sempre la loro
 scheda. Quando la programmazione finisce, o la interrompi, le telecamere tornano come erano.
 
-![Una programmazione notturna](programmazioni.png)
 
 **Nuova programmazione…** chiede il nome, quando (ogni giorno, alcuni giorni della settimana, date o periodi; tutto il
 giorno, di notte, di giorno o in certi orari) e quali telecamere. Alba e tramonto si calcolano ogni giorno per la

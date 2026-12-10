@@ -12,7 +12,6 @@ Qui arrivano le rilevazioni che il sistema non sa ancora attribuire: eventi con 
 veicoli. A sinistra l'elenco, con filtri per tipo (eventi registrati, presenze), telecamera e genere; a destra la scena
 con la figura evidenziata nel **riquadro giallo**.
 
-![Da classificare: la figura da classificare è nel riquadro giallo](da_classificare.png)
 
 Per ogni figura scegli il **gruppo**:
 
@@ -50,7 +49,6 @@ Persone e Veicoli il filtro **Da verificare** le mostra, con «È …» per conf
 L'elenco di tutte le persone classificate, con il gruppo, il numero di passaggi e l'ultimo. Selezionane una per vedere
 la scheda: anteprima, gruppo, **Abitudini** (dall'analisi dei comportamenti) e tutte le **immagini**.
 
-![La scheda di una persona](persone.png)
 
 - **Rinomina** con la matita accanto al nome; il gruppo si cambia dal menu.
 - **Anteprima**: la stella su un'immagine la sceglie come foto della persona.

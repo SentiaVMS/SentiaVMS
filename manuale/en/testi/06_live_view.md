@@ -3,7 +3,6 @@
 The Live view shows the cameras live. On the left choose which ones to see; the tiles arrange themselves in a grid.
 The choice and the layout are saved automatically.
 
-![The Live view with three cameras](live.png)
 
 ## In the grid
 
@@ -33,7 +32,6 @@ Clips and screenshots can be found in **Events and recordings** and are not dele
 
 ## Full tile
 
-![A camera in full tile](live_pieno.png)
 
 - **Viewfinder**: shows what the system recognises, with boxes over the video. Red: a person who counts; dashed
   yellow: a person who doesn't count (too small or blurred); light blue: other objects. If the camera has areas drawn,

@@ -15,7 +15,6 @@ or want to see what is on the network, press **Search for cameras on the network
 lists the cameras that answer, with **Use this one** to fill in the model and address for you. The ones already added
 are marked “Already added”.
 
-![Choose the camera's brand](aggiungi_marca.png){media}
 
 For **Tuya / Smart Life** and **EZVIZ** the second step is an automatic search. With Tuya, if you have connected your
 Tuya Cloud account (Settings › Tuya Cloud), the list shows the cameras on the account with their names, and the
@@ -32,7 +31,6 @@ At the top, **Before you continue** explains what to switch on in the camera so 
 RTSP or ONVIF in the manufacturer's app). Then enter **name**, **IP address**, **user** and **password** and press
 **Test connection**: SentiaVMS takes a frame and shows it to you. You need the test to go on.
 
-![Connection: the manufacturer's instructions, then address and credentials](aggiungi_collegamento.png){media}
 
 > [!suggerimento] You will find the camera's IP address in the manufacturer's app or in the router's list of devices.
 > It is best to **reserve it** in the router (DHCP): that way it doesn't change and SentiaVMS always finds the camera.
@@ -43,7 +41,6 @@ Say whether the camera is **motorised** (it pans and tilts: the controls to move
 **where it is**: indoors or outdoors. The position is used to turn indoor or outdoor cameras on and off together, from
 the menu and from Telegram. With **Turn on now** the camera starts analysing people and vehicles as soon as you save.
 
-![The summary before adding](aggiungi_riepilogo.png){media}
 
 Press **Add**, then **Save** at the bottom: only then does the camera start.
 
@@ -64,7 +61,6 @@ A camera of another brand works anyway if it offers RTSP: choose **Other brand**
 
 Each camera has its own card in Settings. The sections are in order of importance.
 
-![A camera's card](telecamera.png){alta}
 
 **Camera.** Name, position (indoor or outdoor), brand and model, IP address, user and password. **Camera on** has it
 watched and analysed. **Test connection** checks that the video arrives. **Advanced connection settings** shows the

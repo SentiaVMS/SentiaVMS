@@ -37,7 +37,6 @@ see “The first launch: ‘Open Anyway’” in the Installation chapter.
 If something isn't working, you can send us a report straight from the app, with no account and without going through
 other websites: SentiaVMS icon › Advanced › **Report a problem…** (or the **Help** menu).
 
-![Report a problem](segnalazione.png){media}
 
 1. Fill in **What isn't working?** and, if you like, **What were you doing when it happened?**
 2. Leave **Add the data for analysis** on: it attaches the latest lines of the logs, the program's errors, the version
@@ -46,7 +45,6 @@ other websites: SentiaVMS icon › Advanced › **Report a problem…** (or the 
 3. **See what will be sent** shows exactly the content, before sending it.
 4. Press **Send**. You receive a **report code**: keep it, in case you write to us again.
 
-![The report has arrived](segnalazione_inviata.png){media}
 
 The report is not public: only the people who develop the app read it. If sending fails (for example without
 internet), what you wrote stays there and you can try again.

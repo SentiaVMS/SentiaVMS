@@ -2,7 +2,6 @@
 
 ## General
 
-![Settings › General](generale.png)
 
 - **Recordings folder**: where events, recordings, clips and screenshots end up. By default `~/Movies/SentiaVMS`.
 - **Analysis folder**: the permanent archive of people, vehicles, behaviour and evidence kept. By default inside the
@@ -28,7 +27,6 @@
 How much the recordings take up, how long the space will last and what can be deleted. It also opens from the icon ›
 **Disk space…**.
 
-![Disk space](spazio.png)
 
 - **Mac's disk**: recordings, program and models, forensic analysis, other, free and reserve.
 - **Recordings** by type and **How long it will last**: the forecast of free space over the next few days.

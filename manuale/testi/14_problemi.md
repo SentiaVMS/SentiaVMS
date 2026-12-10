@@ -39,7 +39,6 @@ archivia le giornate arretrate dell'analisi forense (i loro filmati sono tratten
 Se qualcosa non funziona, puoi mandarci una segnalazione direttamente dall'app, senza account e senza passare da altri
 siti: icona di SentiaVMS › Avanzate › **Segnala un problema…** (oppure menu **Aiuto**).
 
-![Segnala un problema](segnalazione.png){media}
 
 1. Scrivi **Cosa non funziona?** e, se vuoi, **Cosa stavi facendo quando è successo?**
 2. Lascia **Aggiungi i dati per l'analisi**: allega le ultime righe dei registri, gli errori del programma, la versione
@@ -48,7 +47,6 @@ siti: icona di SentiaVMS › Avanzate › **Segnala un problema…** (oppure men
 3. **Guarda cosa viene inviato** mostra esattamente il contenuto, prima di inviarlo.
 4. Premi **Invia**. Ricevi un **codice della segnalazione**: tienilo, se ci scrivi ancora.
 
-![La segnalazione è arrivata](segnalazione_inviata.png){media}
 
 La segnalazione non è pubblica: la legge solo chi sviluppa l'app. Se l'invio non riesce (per esempio senza internet),
 quello che hai scritto resta lì e puoi riprovare.

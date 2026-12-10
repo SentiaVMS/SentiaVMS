@@ -4,7 +4,6 @@ An AI assistant you already use, for example Claude, can connect to SentiaVMS wi
 cameras, events, recordings and the archive, and, if you allow it, control the program. The server only exists while
 the app is open.
 
-![Settings › MCP server](mcp.png)
 
 > [!nota] The SentiaVMS **chat assistant** doesn't need this switch: it has its own access, on this Mac only. The
 > switch and the permissions on this page only apply to other apps.

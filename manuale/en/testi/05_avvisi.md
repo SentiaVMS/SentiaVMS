@@ -29,7 +29,6 @@ ten messages for the same visit).
 The **What alerts you** page (Settings, at the top of “Notifications and reactions”) sums it all up: for each camera it
 says whether it is ready, for which events and on which channels, or what is missing.
 
-![“What alerts you”: the alert status of all the cameras](avvisi.png)
 
 > [!nota] “Ready” means that the alert really arrives: the camera is on, the event is active, there is an “inside”
 > area, the channel is set up and someone receives it. If something is missing, the line says so, with the button to
@@ -49,7 +48,6 @@ and the buttons to reply (for example to stop the alarm or the automations).
 4. Each person opens the bot in Telegram and presses **Start**: “connected” appears next to their name.
 5. Press **Send test message**.
 
-![The bot and who receives the notifications](telegram.png)
 
 **People's permissions.** When you add a person you give them a role: **Family** receives everything and can control
 the house; **Neighbour** only receives the photos from the chosen cameras, with no alarm, automations or commands. With
@@ -65,7 +63,6 @@ free **Voice Monkey** account, the service that makes the Echo devices speak. **
 up Alexa…** opens a guided procedure, one step at a time, with buttons to open the right pages. For the photo on the
 Echo Show, the procedure helps you create a free space on Cloudflare R2, where the photo is kept only for a short time.
 
-![Alexa account, Echo devices and the announcement phrases](alexa.png)
 
 In **What Alexa says** write the start of the phrase for each event and choose whether to say which camera and the
 time: below you see the preview (“Alexa will say: …”). Alexa only announces: replies are given from Telegram.
@@ -75,7 +72,6 @@ time: below you see the preview (“Alexa will say: …”). Alexa only announce
 If you have a Tuya alarm panel, SentiaVMS can make it sound. **Settings › Alarm (panel)** › **Choose the alarm panel
 from your Tuya account…** (Tuya Cloud must be connected).
 
-![The alarm panel and its rules](allarme.png)
 
 - **Test mode**: when on, it never sounds and only writes down what it would have done. Start like this.
 - **Sound only if confirmed from Telegram**: with the photo comes the question “Sound alarm” / “Ignore”; the siren
@@ -93,7 +89,6 @@ Automations switch on **Tuya** or **Shelly** switches when a camera sets them of
 outdoor siren. **Settings › Automations › Add action**: choose the device, what to do (on / off), after how long and
 for how long; then it goes back to how it was.
 
-![The automations](automazioni.png)
 
 - With **Cancel from Telegram**, the alert message has the “Cancel and restore” button, which immediately puts the
   devices back to how they were.
@@ -111,7 +106,6 @@ A schedule turns some cameras on only on certain days and at certain times, even
 example the outdoor ones **every night, from sunset to sunrise**. What they send and what they set off is always
 decided by their card. When the schedule ends, or you stop it, the cameras go back to how they were.
 
-![A night-time schedule](programmazioni.png)
 
 **New schedule…** asks for the name, when (every day, some days of the week, dates or periods; all day, at night, by
 day or at certain times) and which cameras. Sunrise and sunset are worked out every day for the home location

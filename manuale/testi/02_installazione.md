@@ -18,7 +18,6 @@ Apri `SentiaVMS.dmg`. Nella finestra del disco trovi i passi a vista: trascina l
 Applicazioni e aspetta che la copia finisca (circa mezzo minuto). Accanto c'è anche una guida illustrata degli stessi
 passi da aprire nel browser, in due copie: «Inizia da qui» e «Start here» (stessa guida, in italiano e inglese).
 
-![La finestra del disco: trascina SentiaVMS nella cartella Applicazioni](finestra_disco.png){media}
 
 ## 2. Il primo avvio: «Apri comunque»
 
@@ -41,7 +40,6 @@ volta sola:
 
 Al primo avvio si apre l'assistente di installazione. Ti guida in pochi passi, e torna da solo se manca qualcosa.
 
-![Il primo passo: SentiaVMS controlla che il Mac sia adatto](installazione_1.png){media}
 
 **Benvenuto.** L'assistente controlla il processore, la memoria e lo spazio libero e ti dice se il Mac va bene.
 
@@ -50,7 +48,6 @@ permesso adesso**: macOS mostra una finestra «"SentiaVMS" vorrebbe trovare disp
 **Consenti** (può comparire due volte, una per l'app e una per la sorveglianza in sottofondo). L'assistente verifica
 subito che il permesso funzioni.
 
-![Il permesso «Rete locale» spiegato prima che macOS lo chieda](installazione_2.png){media}
 
 > [!nota] Le registrazioni vanno di serie nella cartella **Filmati** (`~/Movies/SentiaVMS`): per scriverci macOS non
 > chiede niente. Se più avanti scegli un'altra cartella, per esempio sulla Scrivania o su un disco esterno, macOS
@@ -69,7 +66,6 @@ Puoi cambiare modello quando vuoi da **Impostazioni › Generale** (capitolo «I
 riconoscimento e il modello scelto servono sempre; le altre parti aggiungono funzioni e si possono aggiungere o
 togliere più avanti.
 
-![Scegli le funzioni: accanto a ognuna lo spazio che occupa](installazione_3.png){media}
 
 | Funzione | A cosa serve |
 |---|---|
@@ -83,14 +79,12 @@ togliere più avanti.
 **Da dove arrivano i modelli.** I modelli di riconoscimento non sono di SentiaVMS: ognuno ha i suoi autori e le sue
 condizioni d'uso, mostrati con il link alla pagina del modello. Per continuare le accetti.
 
-![Autori e licenze dei modelli](installazione_4.png){media}
 
 **Scarico i modelli.** Il Mac li scarica direttamente dai loro distributori (in tutto circa 62 GB). Puoi continuare a
 usare il Mac; se chiudi o si interrompe il collegamento, la volta dopo riprende da dove era arrivato.
 
 **Tutto pronto.** L'app si apre sulla pagina «Per iniziare».
 
-![Fine dell'installazione](installazione_6.png){media}
 
 > [!suggerimento] Per aggiungere o togliere una funzione più avanti: icona di SentiaVMS nella barra dei menu ›
 > **Avanzate › Modelli di riconoscimento…**

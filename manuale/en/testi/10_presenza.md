@@ -3,7 +3,6 @@
 When you are away, SentiaVMS can switch the lights at home on and off in the evening, differently every day, so that
 the house looks lived in. It uses **Shelly** plugs and switches, through your Shelly Cloud account.
 
-![The presence simulation](presenza.png)
 
 ## Setting it up
 

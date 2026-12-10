@@ -12,7 +12,6 @@ This is where the detections the system cannot yet attribute arrive: events with
 vehicles. On the left the list, with filters by type (recorded events, presences), camera and kind; on the right the
 scene with the figure highlighted in the **yellow box**.
 
-![To classify: the figure to classify is in the yellow box](da_classificare.png)
 
 For each figure choose the **group**:
 
@@ -50,7 +49,6 @@ Vehicles tabs the **To check** filter shows them, with “It's …” to confirm
 The list of all the classified people, with the group, the number of visits and the latest one. Select one to see the
 card: preview, group, **Habits** (from the behaviour analysis) and all the **images**.
 
-![A person's card](persone.png)
 
 - **Rename** with the pencil next to the name; the group is changed from the menu.
 - **Preview**: the star on an image chooses it as the person's photo.
