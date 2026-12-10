@@ -49,3 +49,10 @@ fa girare telecamere finte in rete locale (`strumenti/rtsp_finto.py`) e apre una
 sorgenti, con quei dati. L'app installata, le sue impostazioni e le registrazioni vere non vengono toccate. L'elenco
 delle schermate (pagina dell'app, attesa, argomenti) è in testa a `cattura.sh`. Lo schermo deve restare acceso e
 conviene che le finestre si aprano su uno schermo Retina.
+
+## Altre lingue
+
+Le traduzioni del manuale stanno in `manuale/<lingua>/` con la stessa forma (`testi/`, `immagini/`,
+`illustrazioni/`) e gli stessi nomi dei file: `python3 manuale/crea_manuale.py --lingua en` (o `--tutte`). Le
+schermate in un'altra lingua: `MANUALE_LINGUA=en manuale/strumenti/cattura.sh`. Regole e glossario delle traduzioni in
+[../lingue/LEGGIMI.md](../lingue/LEGGIMI.md).

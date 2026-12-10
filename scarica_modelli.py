@@ -34,6 +34,7 @@ BASE = Path(__file__).resolve().parent
 if str(BASE) not in sys.path:   # l'app lancia gli script con python -I
     sys.path.insert(0, str(BASE))
 import percorsi  # noqa: E402
+from lingua import t  # noqa: E402
 
 MEMORIA_MINIMA_GB = 90          # Mac da 96 GB in su (scelta dell'autore, 9/12): il modello principale ne occupa circa 60
 MARGINE_DISCO = 5 * 10 ** 9     # spazio da lasciare libero oltre ai modelli
@@ -130,9 +131,11 @@ def stato() -> dict:
     gruppi = []
     for g in elenco()["gruppi"]:
         manca = [f for f in g["file"] if not presente(root, f)]
-        gruppi.append({"id": g["id"], "titolo": g["titolo"], "descrizione": g["descrizione"],
-                       "obbligatorio": bool(g.get("obbligatorio")), "avviso": g.get("avviso", ""),
-                       "elementi": g["elementi"], "byte": sum(f["byte"] for f in g["file"]),
+        # titoli, descrizioni e licenze di modelli.json: testi italiani tradotti col catalogo (mostrati nell'assistente)
+        gruppi.append({"id": g["id"], "titolo": t(g["titolo"]), "descrizione": t(g["descrizione"]),
+                       "obbligatorio": bool(g.get("obbligatorio")), "avviso": t(g["avviso"]) if g.get("avviso") else "",
+                       "elementi": [dict(e, nome=t(e["nome"]), licenza=t(e["licenza"])) if "nome" in e and "licenza" in e
+                                    else e for e in g["elementi"]], "byte": sum(f["byte"] for f in g["file"]),
                        "da_scaricare": sum(f["byte"] for f in manca if not f.get("incluso")),
                        "installato": not manca, "sostituisce": bool(manca) and bool(vecchi(root, g))})
     return {"cartella": str(root), "spazio_libero": libero, "margine_disco": MARGINE_DISCO,
@@ -184,7 +187,7 @@ def _scarica(url: str, dest: Path, byte: int, atteso: str, avanza, pagina: str =
                     tipo = r.headers.get("Content-Type", "")
                     if "text/html" in tipo and not url.endswith((".html", ".htm")):
                         # una pagina al posto del file: il distributore chiede una conferma o ha messo un limite
-                        raise Errore("pagina", "Il sito ha risposto con una pagina invece del file.", pagina=pagina or url)
+                        raise Errore("pagina", t("Il sito ha risposto con una pagina invece del file."), pagina=pagina or url)
                     if fatti and r.status != 206:      # il server non riprende: si riparte da capo
                         fatti = 0
                     with open(parte, "ab" if fatti else "wb") as f:
@@ -199,7 +202,7 @@ def _scarica(url: str, dest: Path, byte: int, atteso: str, avanza, pagina: str =
                 raise OSError(f"dimensione {parte.stat().st_size} invece di {byte}")
             if sha256(parte).hexdigest() != atteso:
                 parte.unlink()
-                raise Errore("impronta", "Il file scaricato non è quello atteso: lo riscarico.")
+                raise Errore("impronta", t("Il file scaricato non è quello atteso: lo riscarico."))
             os.replace(parte, dest)
             return
         except Errore as e:
@@ -208,7 +211,7 @@ def _scarica(url: str, dest: Path, byte: int, atteso: str, avanza, pagina: str =
             ultimo = e
         except urllib.error.HTTPError as e:
             if e.code in (401, 403):
-                raise Errore("accesso", "Il sito ha rifiutato il download (serve un accesso o c'è un limite).",
+                raise Errore("accesso", t("Il sito ha rifiutato il download (serve un accesso o c'è un limite)."),
                              pagina=pagina or url) from None
             if e.code == 416:                          # «.parte» non valida per il server
                 parte.unlink(missing_ok=True)
@@ -216,7 +219,7 @@ def _scarica(url: str, dest: Path, byte: int, atteso: str, avanza, pagina: str =
         except (urllib.error.URLError, OSError, TimeoutError) as e:
             ultimo = e
         time.sleep(min(2 ** giro, 10))
-    raise Errore("rete", f"Download non riuscito: {ultimo}")
+    raise Errore("rete", t("Download non riuscito: {errore}", errore=ultimo))
 
 
 def _un_file(root: Path, f: dict, avanza):
@@ -224,12 +227,12 @@ def _un_file(root: Path, f: dict, avanza):
     if f.get("incluso"):
         src = inclusi() / f["percorso"]
         if not src.exists():
-            raise Errore("pacchetto", f"Nel pacchetto manca {f['percorso']}.")
+            raise Errore("pacchetto", t("Nel pacchetto manca {file}.", file=f['percorso']))
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(src, dest)
         if sha256(dest).hexdigest() != f["sha256"]:
             dest.unlink()
-            raise Errore("pacchetto", f"{f['percorso']} nel pacchetto è danneggiato.")
+            raise Errore("pacchetto", t("{file} nel pacchetto è danneggiato.", file=f['percorso']))
         return
     arch = f.get("archivio")
     if not arch:
@@ -242,14 +245,14 @@ def _un_file(root: Path, f: dict, avanza):
     with zipfile.ZipFile(tmp) as z:
         nome = next((n for n in z.namelist() if n.split("/")[-1] == arch["estrai"]), None)
         if not nome:
-            raise Errore("impronta", f"Nell'archivio manca {arch['estrai']}.")
+            raise Errore("impronta", t("Nell'archivio manca {file}.", file=arch['estrai']))
         dest.parent.mkdir(parents=True, exist_ok=True)
         parte = dest.with_name(dest.name + ".parte")
         with z.open(nome) as s, open(parte, "wb") as d:
             shutil.copyfileobj(s, d, BLOCCO)
     if sha256(parte).hexdigest() != f["sha256"]:
         parte.unlink()
-        raise Errore("impronta", f"{arch['estrai']} nell'archivio non è quello atteso.")
+        raise Errore("impronta", t("{file} nell'archivio non è quello atteso.", file=arch['estrai']))
     os.replace(parte, dest)
     tmp.unlink(missing_ok=True)
 
@@ -264,7 +267,7 @@ def scarica(ids: list[str]) -> int:
     gia = sum((root / f["percorso"]).with_name(Path(f["percorso"]).name + ".parte").stat().st_size
               for _, f in da_fare if (root / f["percorso"]).with_name(Path(f["percorso"]).name + ".parte").exists())
     if libero < totale - gia + MARGINE_DISCO:
-        emit(evento="errore", codice="spazio", testo="Sul disco non c'è abbastanza spazio libero.",
+        emit(evento="errore", codice="spazio", testo=t("Sul disco non c'è abbastanza spazio libero."),
              servono=totale - gia + MARGINE_DISCO, libero=libero)
         return 1
     emit(evento="inizio", totale=totale, file=len(da_fare))
@@ -292,7 +295,7 @@ def scarica(ids: list[str]) -> int:
             continue
         except OSError as e:
             errori += 1
-            emit(evento="errore", codice="disco", testo=f"Scrittura non riuscita: {e}", gruppo=g["id"], file=nome)
+            emit(evento="errore", codice="disco", testo=t("Scrittura non riuscita: {errore}", errore=e), gruppo=g["id"], file=nome)
             break
         if not f.get("incluso"):
             finiti += f["byte"]
@@ -308,11 +311,11 @@ def importa(rel: str, src: str) -> int:
     root = percorsi.modelli()
     f = next((f for g in elenco()["gruppi"] for f in g["file"] if f["percorso"] == rel), None)
     if not f:
-        emit(ok=False, testo="File non previsto.")
+        emit(ok=False, testo=t("File non previsto."))
         return 1
     atteso = (f.get("archivio") or f)
     if sha256(Path(src)).hexdigest() != atteso["sha256"]:
-        emit(ok=False, testo="Non è il file giusto: riprova a scaricarlo dalla pagina indicata.")
+        emit(ok=False, testo=t("Non è il file giusto: riprova a scaricarlo dalla pagina indicata."))
         return 1
     if f.get("archivio"):
         tmp = root / ".scaricati" / (atteso["sha256"][:16] + ".zip")

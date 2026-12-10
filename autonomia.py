@@ -26,6 +26,7 @@ if str(BASE) not in sys.path:   # l'app lancia gli script con python -I
     sys.path.insert(0, str(BASE))
 import percorsi  # noqa: E402
 sys.path.insert(0, str(BASE))
+from lingua import t  # noqa: E402
 log = logging.getLogger("sentiavms")
 
 # regole ombra CONGELATE il 30/11 (cambiarle = nuova versione: le vecchie decisioni restano con la loro)
@@ -262,13 +263,13 @@ def report(cfg: dict) -> dict:
         sp = same["per_persona"].get(rid, {"decisioni": 0, "errori": 0})
         need = []
         if days < UNLOCK_PERSON["giorni"]:
-            need.append(f"{UNLOCK_PERSON['giorni'] - days} giorni in piu'")
+            need.append(t("{n} giorni in piu'", n=UNLOCK_PERSON["giorni"] - days))
         if len(mine) < UNLOCK_PERSON["passaggi"]:
-            need.append(f"{UNLOCK_PERSON['passaggi'] - len(mine)} passaggi classificati in piu'")
+            need.append(t("{n} passaggi classificati in piu'", n=UNLOCK_PERSON["passaggi"] - len(mine)))
         if sp["errori"]:
-            need.append(f"{sp['errori']} decisioni di prova sbagliate: si riparte da zero")
+            need.append(t("{n} decisioni di prova sbagliate: si riparte da zero", n=sp["errori"]))
         elif sp["decisioni"] < UNLOCK_PERSON["decisioni"]:
-            need.append(f"{UNLOCK_PERSON['decisioni'] - sp['decisioni']} decisioni di prova giuste in piu'")
+            need.append(t("{n} decisioni di prova giuste in piu'", n=UNLOCK_PERSON["decisioni"] - sp["decisioni"]))
         people.append({"radice": rid, "nome": n["nome"], "gruppo": n["gruppo"], "passaggi": len(mine), "giorni": days,
                        "decisioni": sp["decisioni"], "errori": sp["errori"], "pronta": not need, "manca": need})
     people.sort(key=lambda p: (not p["pronta"], -p["passaggi"]))
@@ -278,35 +279,46 @@ def report(cfg: dict) -> dict:
     lines = []
     pct = lambda x: f"{x * 100:.0f}%" if x is not None else "-"  # noqa: E731
     if live["assegnate"]:
-        lines.append(f"Persone: negli ultimi {live['giorni']} giorni il sistema ne ha assegnate da solo "
-                     f"{live['assegnate']} (stesso giorno); ne hai tolte o spostate {live['corrette']}.")
+        lines.append(t("Persone: negli ultimi {giorni} giorni il sistema ne ha assegnate da solo {assegnate} (stesso giorno); ne hai tolte o spostate {corrette}.",
+                       giorni=live["giorni"], assegnate=live["assegnate"],
+                       corrette=live["corrette"]))
     else:
-        lines.append(f"Persone: negli ultimi {live['giorni']} giorni il sistema non ne ha assegnate da solo.")
+        lines.append(t("Persone: negli ultimi {giorni} giorni il sistema non ne ha assegnate da solo.", giorni=live["giorni"]))
     nv = ver["giuste"] + ver["sbagliate"]
     if nv or ver["da_verificare"]:
-        t = (f"Assegnazioni automatiche verificate da te: {nv}, "
-             f"{ver['giuste']} giuste e {ver['sbagliate']} sbagliate")
-        if nv:
-            t += f" (errore al massimo {pct(ver['limite'])})"
-        if ver["da_verificare"]:
-            t += f"; {ver['da_verificare']} ancora da verificare nelle pagine Persone e Veicoli (filtro «Da verificare»)"
-        lines.append(t + ".")
-    lines.append(f"Fra giorni diversi (solo prova, niente assegnato), stessa telecamera: {same['decise']} decisioni "
-                 f"confrontabili con le tue, {same['errori']} sbagliate"
-                 + (f" (errore al massimo {pct(same['limite'])})" if same["decise"] else "") + ".")
+        ok_, ko, todo, lim = ver["giuste"], ver["sbagliate"], ver["da_verificare"], pct(ver["limite"])
+        if nv and todo:
+            line = t("Assegnazioni automatiche verificate da te: {nv}, {giuste} giuste e {sbagliate} sbagliate (errore al massimo {pct}); {n} ancora da verificare nelle pagine Persone e Veicoli (filtro «Da verificare»).",
+                     nv=nv, giuste=ok_, sbagliate=ko, pct=lim, n=todo)
+        elif nv:
+            line = t("Assegnazioni automatiche verificate da te: {nv}, {giuste} giuste e {sbagliate} sbagliate (errore al massimo {pct}).",
+                     nv=nv, giuste=ok_, sbagliate=ko, pct=lim)
+        else:
+            line = t("Assegnazioni automatiche verificate da te: {nv}, {giuste} giuste e {sbagliate} sbagliate; {n} ancora da verificare nelle pagine Persone e Veicoli (filtro «Da verificare»).",
+                     nv=nv, giuste=ok_, sbagliate=ko, n=todo)
+        lines.append(line)
+    if same["decise"]:
+        lines.append(t("Fra giorni diversi (solo prova, niente assegnato), stessa telecamera: {decise} decisioni confrontabili con le tue, {errori} sbagliate (errore al massimo {pct}).",
+                       decise=same["decise"], errori=same["errori"], pct=pct(same["limite"])))
+    else:
+        lines.append(t("Fra giorni diversi (solo prova, niente assegnato), stessa telecamera: {decise} decisioni confrontabili con le tue, {errori} sbagliate.",
+                       decise=same["decise"], errori=same["errori"]))
     if same["aperto"]:
-        lines.append(f"Persone non in galleria: {same['aperto']} valutate, a {same['aperto_errori']} avrebbe dato un "
-                     f"nome sbagliato.")
+        lines.append(t("Persone non in galleria: {aperto} valutate, a {errori} avrebbe dato un nome sbagliato.",
+                       aperto=same["aperto"], errori=same["aperto_errori"]))
     if ready:
-        lines.append("Pronte per proporti l'automatica fra giorni: " + ", ".join(p["nome"] for p in ready) + ".")
+        lines.append(t("Pronte per proporti l'automatica fra giorni: {nomi}.", nomi=", ".join(p["nome"] for p in ready)))
     else:
         miss = []
         need_g = min(n for k, n in UNLOCK_GLOBAL if k == 0)
         if not glob_ok:
-            miss.append(f"almeno {need_g} decisioni di prova senza errori (ora {same['decise']}, {same['errori']} errori)")
+            miss.append(t("almeno {n} decisioni di prova senza errori (ora {decise}, {errori} errori)",
+                          n=need_g, decise=same["decise"], errori=same["errori"]))
         if not open_ok:
-            miss.append(f"almeno {OPEN_MIN} persone non in galleria senza nomi sbagliati (ora {same['aperto']})")
-        lines.append("Automatica fra giorni: non ancora proponibile. Servono " + "; ".join(miss or ["persone pronte"]) + ".")
+            miss.append(t("almeno {n} persone non in galleria senza nomi sbagliati (ora {aperto})",
+                          n=OPEN_MIN, aperto=same["aperto"]))
+        lines.append(t("Automatica fra giorni: non ancora proponibile. Servono {cosa}.",
+                       cosa="; ".join(miss or [t("persone pronte")])))
     return {"righe": lines, "dal_vivo": live, "ombra": shadow, "persone": people, "verifiche": ver,
             "criteri": {"persona": UNLOCK_PERSON, "globale": [list(x) for x in UNLOCK_GLOBAL], "aperto": OPEN_MIN,
                         "margine": SHADOW_MARGIN, "versione": SHADOW_VERSION},

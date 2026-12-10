@@ -12,7 +12,7 @@ let notifyDefaultPause: [String: Int] = ["accecamento": 10, "estraneo": 2]
 let areasAnchorID = "protezione-fine-aree"
 /// canali di invio e azioni, separati nella scheda (stesse chiavi di notifyChannels)
 let notifySendChannels: [(key: String, title: String)] = [("telegram", "Telegram"), ("alexa", "Alexa")]
-let notifyActionChannels: [(key: String, title: String)] = [("allarme", "Allarme (centrale)"), ("automazioni", "Automazioni")]
+let notifyActionChannels: [(key: String, title: String)] = [("allarme", L("Allarme (centrale)")), ("automazioni", L("Automazioni"))]
 
 // ---------------------------------------------------------------- lettura e scrittura
 
@@ -101,12 +101,17 @@ let cameraPartAnchors: [String: String] = ["indirizzo": "parte-telecamera", "ric
 /// Nella scheda della telecamera alcune frasi della prontezza si dicono piu' corte (siamo gia' nella scheda) e con la
 /// stessa parola dell'interruttore («controllo dell'accecamento»).
 let inCardIssueText: [String: String] = [
-    "senza_aree_dentro": "manca un'area «dentro» la proprietà",
+    "senza_aree_dentro": L("manca un'area «dentro» la proprietà"),
 ]
 
 /// «a, b e c»
 func joinedWithAnd(_ items: [String]) -> String {
-    items.count <= 1 ? items.joined() : items.dropLast().joined(separator: ", ") + " e " + items.last!
+    items.count <= 1 ? items.joined() : L("%@ e %@", items.dropLast().joined(separator: ", "), items.last!)
+}
+
+/// «a e b e c» (tutti con «e», come prima della traduzione)
+private func joinedAllWithAnd(_ items: [String]) -> String {
+    items.dropFirst().reduce(items.first ?? "") { L("%@ e %@", $0, $1) }
 }
 
 /// Come la prontezza (events.inside_areas): conta solo la PRIMA inquadratura delle aree, zona «dentro» con 3 punti.
@@ -197,12 +202,12 @@ struct NotificationsSection: View {
                 }
             }
             Text(ev == "estraneo"
-                 ? "Scatta quando i piedi di una persona confermata entrano in un'area «dentro» disegnata per questa telecamera e non è riconosciuta con sicurezza come familiare (se il riconoscimento è incerto, scatta)."
-                 : "Scatta quando la telecamera viene abbagliata da una luce diretta, coperta o spruzzata, o perde all'improvviso nitidezza.")
+                 ? L("Scatta quando i piedi di una persona confermata entrano in un'area «dentro» disegnata per questa telecamera e non è riconosciuta con sicurezza come familiare (se il riconoscimento è incerto, scatta).")
+                 : L("Scatta quando la telecamera viene abbagliata da una luce diretta, coperta o spruzzata, o perde all'improvviso nitidezza."))
                 .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             if on {
-                choiceRow("Invia su", notifySendChannels, ev, title, deps)
-                choiceRow("Fa partire", notifyActionChannels, ev, title, deps)
+                choiceRow(L("Invia su"), notifySendChannels, ev, title, deps)
+                choiceRow(L("Fa partire"), notifyActionChannels, ev, title, deps)
                 pauseRow(ev)
                 readinessLine(ev, ready, deps)
                 if ev == "estraneo" { testRow }
@@ -233,8 +238,9 @@ struct NotificationsSection: View {
                 .disabled(dependencyLocks(rules))
                 .tint(rules.isEmpty || !(camChannel(cam, ev, c.key) || dependencyLocks(rules)) ? nil : Color.gray)
                 .opacity(rules.isEmpty || !(camChannel(cam, ev, c.key) || dependencyLocks(rules)) ? 1 : 0.6)
-                .help(rules.isEmpty ? (label == "Invia su" ? "Invia «\(title)» con \(c.title)" : "«\(title)» fa partire: \(c.title)")
-                      : "Senza effetto perché " + rules.map(\.short).joined(separator: " e ") + (dependencyLocks(rules) ? "" : ": si può scegliere già ora"))
+                .help(rules.isEmpty ? (label == L("Invia su") ? L("Invia «%@» con %@", title, c.title) : L("«%@» fa partire: %@", title, c.title))
+                      : dependencyLocks(rules) ? L("Senza effetto perché %@", joinedAllWithAnd(rules.map(\.short)))
+                      : L("Senza effetto perché %@: si può scegliere già ora", joinedAllWithAnd(rules.map(\.short))))
             }
             Spacer()
         }
@@ -245,7 +251,7 @@ struct NotificationsSection: View {
         let text = camEventPause(cam, ev)
         HStack(spacing: 6) {
             Text("Pausa fra due avvisi").foregroundStyle(.secondary)
-            InfoButton(text: "Dopo un avviso di questo evento, per questi minuti la stessa telecamera non ne manda un altro dello stesso tipo (l'evento resta comunque nel registro).", title: "Pausa fra due avvisi")
+            InfoButton(text: L("Dopo un avviso di questo evento, per questi minuti la stessa telecamera non ne manda un altro dello stesso tipo (l'evento resta comunque nel registro)."), title: L("Pausa fra due avvisi"))
             Spacer()
             TextField("Pausa", text: Binding(get: { camEventPause(cam, ev) }, set: { t in
                 setCamEventPause(cam, ev, t.replacingOccurrences(of: ",", with: ".")); model.objectWillChange.send()
@@ -264,8 +270,8 @@ struct NotificationsSection: View {
     /// scelti o con modifiche non salvate (lo script legge il file salvato).
     @ViewBuilder var testRow: some View {
         let canali = ["telegram", "alexa"].filter { camChannel(cam, "estraneo", $0) }
-        let why: String? = canali.isEmpty ? "Per provarlo scegli Telegram o Alexa qui sopra."
-            : model.dirty ? "Salva prima le modifiche: la prova usa le impostazioni salvate." : nil
+        let why: String? = canali.isEmpty ? L("Per provarlo scegli Telegram o Alexa qui sopra.")
+            : model.dirty ? L("Salva prima le modifiche: la prova usa le impostazioni salvate.") : nil
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 8) {
                 Button { sendTest(canali) } label: { Label("Invia un avviso di prova", systemImage: "paperplane") }
@@ -285,11 +291,11 @@ struct NotificationsSection: View {
     func sendTest(_ canali: [String]) {
         let name = cam.child("nome")?.text ?? cam.child("name")?.text ?? ""
         let a = NSAlert()
-        a.messageText = "Inviare un avviso di prova per «\(name)»?"
-        a.informativeText = "Arriva solo su " + joinedWithAnd(canali.map { readinessChannelTitle[$0] ?? $0 })
-            + ", con la scritta «PROVA», a chi riceve gli avvisi di questa telecamera. Allarme, automazioni e luci non vengono comandati."
-        a.addButton(withTitle: "Invia la prova")
-        a.addButton(withTitle: "Annulla")
+        a.messageText = L("Inviare un avviso di prova per «%@»?", name)
+        a.informativeText = L("Arriva solo su %@, con la scritta «PROVA», a chi riceve gli avvisi di questa telecamera. Allarme, automazioni e luci non vengono comandati.",
+                              joinedWithAnd(canali.map { readinessChannelTitle[$0] ?? $0 }))
+        a.addButton(withTitle: L("Invia la prova"))
+        a.addButton(withTitle: L("Annulla"))
         guard a.runModal() == .alertFirstButtonReturn else { return }
         testBusy = true; testLines = []
         runAppScript("prova_avviso.py", [name], timeout: 90) { obj in
@@ -297,7 +303,7 @@ struct NotificationsSection: View {
             let o = obj as? [String: Any]
             testOK = (o?["ok"] as? Bool) ?? false
             let righe = (o?["righe"] as? [String]) ?? []
-            testLines = !righe.isEmpty ? righe : [scriptErrorText("prova_avviso.py") ?? "Prova non riuscita: nessuna risposta."]
+            testLines = !righe.isEmpty ? righe : [scriptErrorText("prova_avviso.py") ?? L("Prova non riuscita: nessuna risposta.")]
         }
     }
 
@@ -318,7 +324,7 @@ struct NotificationsSection: View {
         }()
         let texts = issues.map { inCardIssueText[$0.code] ?? $0.text }
         if let er, er.level == .pronto {
-            Label { Text("Parte su " + joinedWithAnd(er.channels.map { readinessChannelTitle[$0] ?? $0 }) + ".") }
+            Label { Text(L("Parte su %@.", joinedWithAnd(er.channels.map { readinessChannelTitle[$0] ?? $0 }))) }
                 icon: { Image(systemName: "checkmark.circle.fill").foregroundStyle(.green) }
                 .font(.caption).foregroundStyle(.secondary)
         } else {
@@ -331,10 +337,11 @@ struct NotificationsSection: View {
                 if !issues.isEmpty {
                     let works = er?.channels.map { readinessChannelTitle[$0] ?? $0 } ?? []
                     let down = (er?.chosen ?? []).filter { !(er?.channels ?? []).contains($0) }.map { readinessChannelTitle[$0] ?? $0 }
-                    let head = !chosen ? "Non può scattare: "
-                        : works.isEmpty ? "Non parte: "
-                        : "Parte su \(joinedWithAnd(works)); non su \(joinedWithAnd(down)) perché "
-                    Label(head + texts.joined(separator: "; ") + ".", systemImage: "exclamationmark.triangle.fill")
+                    let why = texts.joined(separator: "; ")
+                    let line = !chosen ? L("Non può scattare: %@.", why)
+                        : works.isEmpty ? L("Non parte: %@.", why)
+                        : L("Parte su %@; non su %@ perché %@.", joinedWithAnd(works), joinedWithAnd(down), why)
+                    Label(line, systemImage: "exclamationmark.triangle.fill")
                         .font(chosen ? .callout : .caption).foregroundStyle(warningColor)
                         .fixedSize(horizontal: false, vertical: true)
                     let fixes = fixButtons(ev, issues)
@@ -357,18 +364,18 @@ struct NotificationsSection: View {
         for i in issues {
             switch i.code {
             case "da_completare":
-                add("indirizzo", "Completa l'indirizzo", "Va alla sezione «Telecamera», in cima") { goTo("indirizzo") }
+                add("indirizzo", L("Completa l'indirizzo"), L("Va alla sezione «Telecamera», in cima")) { goTo("indirizzo") }
             case "senza_aree_dentro":
-                add("aree", "Disegna le aree", "Va alla sezione «Aree della proprietà», qui sotto") { goTo("aree") }
+                add("aree", L("Disegna le aree"), L("Va alla sezione «Aree della proprietà», qui sotto")) { goTo("aree") }
             case "solo_su_evento":
-                add("avvio_analisi", "Cambia «Quando analizzare»", "Apre «Avvio dell'analisi» in «Altre regolazioni»") { goTo("avvio_analisi") }
+                add("avvio_analisi", L("Cambia «Quando analizzare»"), L("Apre «Avvio dell'analisi» in «Altre regolazioni»")) { goTo("avvio_analisi") }
             default:
                 // pagine generali (Telegram, Alexa, allarme, automazioni, seconda verifica): solo se esistono nel file
                 guard let t = i.target, t.hasPrefix("sec:") else { continue }
                 let k = String(t.dropFirst(4))
                 guard model.root.child(k)?.kind == .object else { continue }
                 let name = sectionTitles[k] ?? label(k)
-                add(t, "Apri «\(name)»", "Apre la pagina «\(name)» delle Impostazioni") { model.selection = t }
+                add(t, L("Apri «%@»", name), L("Apre la pagina «%@» delle Impostazioni", name)) { model.selection = t }
             }
         }
         return out
@@ -444,15 +451,15 @@ struct ProtectionSection: View {
     @ViewBuilder var blinding: some View {
         let on = camEventOn(cam, "accecamento")
         let vr = rules("protezione.accecamento.sensibilita")
-        let title = "Sensibilità del controllo dell'accecamento"
+        let title = L("Sensibilità del controllo dell'accecamento")
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
                 Text(title).foregroundStyle(vr.isEmpty ? .primary : .secondary)
                 InfoButton(text: helpText("protezione", "accecamento"), title: title)
                 BlockedBadge(rules: vr.filter { !quiet.contains($0.id) })
             }
-            Text(on ? "Il controllo è acceso dall'evento «Telecamera accecata o oscurata», sezione «Notifiche» più in alto."
-                    : "Il controllo si accende con l'evento «Telecamera accecata o oscurata», sezione «Notifiche» più in alto.")
+            Text(on ? L("Il controllo è acceso dall'evento «Telecamera accecata o oscurata», sezione «Notifiche» più in alto.")
+                    : L("Il controllo si accende con l'evento «Telecamera accecata o oscurata», sezione «Notifiche» più in alto."))
                 .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             // il servizio controlla l'accecamento solo con l'analisi continua (events.watch_camera): lo si dice qui
             if on && analysisOnlyOnEvent(cam) {
@@ -478,7 +485,7 @@ struct ProtectionSection: View {
     }
 
     @ViewBuilder var hlc: some View {
-        let title = "Compensazione delle alte luci (HLC)"
+        let title = L("Compensazione delle alte luci (HLC)")
         let blocked = rules("protezione.hlc.attivo")
         VStack(alignment: .leading, spacing: 6) {
             LabeledContent {
@@ -572,7 +579,7 @@ struct AlertsOverviewPage: View {
                     .buttonStyle(.link).help("Apri la scheda della telecamera")
                 Spacer()
             }
-            Text(spenta && lvl == .nonScelto ? "Spenta, nessun avviso scelto" : row.r.summary)
+            Text(spenta && lvl == .nonScelto ? L("Spenta, nessun avviso scelto") : row.r.summary)
                 .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             // un pulsante per posto da sistemare (le parti della scheda e la telecamera spenta: la scheda)
             let places = fixPlaces(row, root)
@@ -598,10 +605,10 @@ struct AlertsOverviewPage: View {
                 if t.hasPrefix("sec:") {
                     let k = String(t.dropFirst(4))
                     guard root.child(k)?.kind == .object else { continue }
-                    sel = t; title = "Apri «\(sectionTitles[k] ?? label(k))»"
+                    sel = t; title = L("Apri «%@»", sectionTitles[k] ?? label(k))
                 } else if t.hasPrefix("parte:") {
                     sel = "cam:" + row.cam.id.uuidString
-                    title = "Apri la scheda"
+                    title = L("Apri la scheda")
                 } else { continue }   // «azione:accendi»: la telecamera si accende dal menu o dalla scheda
                 if !out.contains(where: { $0.selection == sel }) { out.append((title, sel, i.part)) }
             }

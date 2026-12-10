@@ -149,6 +149,26 @@ import re  # noqa: E402
 _LENS_RE = re.compile(r" (obiettivo \d+|superiore|inferiore)$")    # = dettaglio.LENS
 
 
+def _tt(chiave: str, *valori) -> str:
+    """Testo mostrato nella lingua in uso (lingua.t) con la STESSA chiave dell'app (tray/AlertReadiness.swift, forma Swift
+    %@ / %lld): una sola traduzione per le due uscite. I valori riempiono i segnaposti in ordine, in un solo passaggio
+    (un nome di telecamera con «%@» dentro non sposta niente). Import pigro: modulo leggero, e con python -I la cartella
+    dello script non e' nel percorso."""
+    import os
+    import sys
+    base = os.path.dirname(os.path.abspath(__file__))
+    if base not in sys.path:
+        sys.path.insert(0, base)
+    from lingua import t
+    pezzi = re.split(r"%lld|%@", t(chiave))
+    if len(pezzi) != len(valori) + 1:            # traduzione con segnaposti diversi: l'italiano
+        pezzi = re.split(r"%lld|%@", chiave)
+    out = [pezzi[0]]
+    for v, p in zip(valori, pezzi[1:]):
+        out += [str(v), p]
+    return "".join(out)
+
+
 def _opt(d: dict, *keys, default=None):
     """= recorder.opt: primo valore presente fra i nomi (nuovi, poi vecchi)."""
     for k in keys:
@@ -384,33 +404,34 @@ def _join(items: list) -> str:
     items = list(items)
     if len(items) <= 1:
         return "".join(items)
-    return ", ".join(items[:-1]) + " e " + items[-1]
+    return _tt("%@ e %@", ", ".join(items[:-1]), items[-1])
 
 
 def _camera_text(name_principal: str | None, events: dict) -> tuple[str, str]:
     """(livello, frase) della telecamera dagli eventi: il peggiore fra quelli con canali scelti, ma «parziale» se un
     evento avvisa comunque (livello, frase e riepilogo devono dire la stessa cosa)."""
     if name_principal is not None:
-        return "non_scelto", f"Obiettivo di dettaglio: gli avvisi sono quelli di {name_principal}"
+        return "non_scelto", _tt("Obiettivo di dettaglio: gli avvisi sono quelli di %@", name_principal)
     chosen = [(ev, r) for ev, r in events.items() if r["livello"] != "non_scelto"]
     if not chosen:
-        return "non_scelto", "Nessun avviso scelto"
+        return "non_scelto", _tt("Nessun avviso scelto")
     level = min((r["livello"] for _, r in chosen), key=LEVELS.index)
-    works = [f"{EVENT_SHORT[ev]} su {_join([CHANNEL_TITLES[c] for c in r['canali']])}" for ev, r in chosen if r["canali"]]
+    works = [_tt("%@ su %@", _tt(EVENT_SHORT[ev]), _join([_tt(CHANNEL_TITLES[c]) for c in r["canali"]]))
+             for ev, r in chosen if r["canali"]]
     if level == "fermo" and works:
         level = "parziale"
     if any("telecamera_spenta" in r["manca"] for _, r in chosen):
-        return level, "Spenta: non avvisa"          # spenta di proposito: l'elenco completo resta in «manca»
+        return level, _tt("Spenta: non avvisa")          # spenta di proposito: l'elenco completo resta in «manca»
     issues = []
     for _, r in chosen:
         for c in r["manca"]:
-            if ISSUE_TEXT[c] not in issues:
-                issues.append(ISSUE_TEXT[c])
+            if _tt(ISSUE_TEXT[c]) not in issues:
+                issues.append(_tt(ISSUE_TEXT[c]))
     if level == "pronto":
-        return level, "Pronta: " + "; ".join(works)
+        return level, _tt("Pronta: %@", "; ".join(works))
     if not works:
-        return level, "Non avvisa: " + "; ".join(issues)
-    return level, f"Avvisa in parte ({'; '.join(works)}): " + "; ".join(issues)
+        return level, _tt("Non avvisa: %@", "; ".join(issues))
+    return level, _tt("Avvisa in parte (%@): %@", "; ".join(works), "; ".join(issues))
 
 
 def readiness(cfg: dict, cam: dict) -> dict:
@@ -459,7 +480,7 @@ def readiness_all(cfg: dict) -> list:
 
 
 def _n_cams(n: int) -> str:
-    return "1 telecamera" if n == 1 else f"{n} telecamere"
+    return _tt("1 telecamera") if n == 1 else _tt("%lld telecamere", n)
 
 
 def _shown_name(cfg: dict, name: str) -> str:
@@ -490,19 +511,19 @@ def readiness_summary(cfg: dict, rows: list | None = None) -> dict:
             problems.append(n)
     sends = [r for r in chosen if any(e["canali"] for e in r["eventi"].values())]
     if not cams:
-        level, text = "nessuno", "Nessuna telecamera configurata"
+        level, text = "nessuno", _tt("Nessuna telecamera configurata")
     elif not on:
-        level, text = "nessuno", "Tutte le telecamere sono spente: nessun avviso"
+        level, text = "nessuno", _tt("Tutte le telecamere sono spente: nessun avviso")
     elif not chosen:
-        level, text = "nessuno", "Nessuna telecamera accesa ha avvisi scelti"
+        level, text = "nessuno", _tt("Nessuna telecamera accesa ha avvisi scelti")
     elif not problems:
-        level, text = "pronto", f"Avvisi pronti su {_n_cams(len(ready))}"
+        level, text = "pronto", _tt("Avvisi pronti su %@", _n_cams(len(ready)))
     elif not sends:
-        level, text = "fermo", f"Nessun avviso può partire: da sistemare {_join(problems)}"
+        level, text = "fermo", _tt("Nessun avviso può partire: da sistemare %@", _join(problems))
     else:
         level = "parziale"
-        text = (f"Avvisi pronti su {_n_cams(len(ready))}; da sistemare {_join(problems)}" if ready
-                else f"Avvisi solo in parte: da sistemare {_join(problems)}")
+        text = (_tt("Avvisi pronti su %@; da sistemare %@", _n_cams(len(ready)), _join(problems)) if ready
+                else _tt("Avvisi solo in parte: da sistemare %@", _join(problems)))
     return {"livello": level, "testo": text, "telecamere_pronte": len(ready), "telecamere_con_problemi": problems}
 
 
@@ -529,7 +550,8 @@ def _main(argv: list) -> int:
         print(f"impostazioni non leggibili: {e}", file=sys.stderr)
         return 1
     rows = readiness_all(cfg)
-    print(json.dumps({"telecamere": rows, "riepilogo": readiness_summary(cfg, rows), "testi": ISSUE_TEXT},
+    testi = {k: _tt(v) for k, v in ISSUE_TEXT.items()}      # come l'app: nella lingua in uso
+    print(json.dumps({"telecamere": rows, "riepilogo": readiness_summary(cfg, rows), "testi": testi},
                      ensure_ascii=False, sort_keys=True))
     return 0
 

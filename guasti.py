@@ -17,8 +17,14 @@ COOLDOWN_S (una telecamera che va e viene non manda un messaggio ogni pochi minu
 (telegram.send_text) e ogni errore e' catturato: chi chiama (analisi, pulizia) non si blocca mai.
 """
 import logging
+import sys
 import threading
 import time
+from pathlib import Path
+
+if str(Path(__file__).resolve().parent) not in sys.path:   # l'app lancia gli script con python -I
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+from lingua import t  # noqa: E402
 
 log = logging.getLogger("sentiavms")
 
@@ -120,8 +126,8 @@ def unexpect(name: str):
 
 
 def _names(items: list[str]) -> str:
-    q = [f"«{n}»" for n in items]
-    return q[0] if len(q) == 1 else ", ".join(q[:-1]) + " e " + q[-1]
+    q = [t("«{nome}»", nome=n) for n in items]
+    return q[0] if len(q) == 1 else t("{elenco} e {ultimo}", elenco=", ".join(q[:-1]), ultimo=q[-1])
 
 
 def check_streams(cfg: dict, seen: dict | None = None, now: float | None = None) -> list[str]:
@@ -143,21 +149,18 @@ def check_streams(cfg: dict, seen: dict | None = None, now: float | None = None)
                 elif what == "rientro":
                     back.append(shown)
             if down:
-                one = len(down) == 1
-                text = (("⚠️ La telecamera " if one else "⚠️ Le telecamere ") + _names([s for _, s in down])
-                        + (" non manda video" if one else " non mandano video") + " da più di 5 minuti. Controlla che "
-                        + ("sia accesa e in rete" if one else "siano accese e in rete")
-                        + ": il programma continua a riprovare da solo. Finché non torna il video non registra e non "
-                        "manda avvisi.")
+                nomi = _names([s for _, s in down])
+                text = (t("⚠️ La telecamera {nomi} non manda video da più di 5 minuti. Controlla che sia accesa e in rete: il programma continua a riprovare da solo. Finché non torna il video non registra e non manda avvisi.", nomi=nomi)
+                        if len(down) == 1 else
+                        t("⚠️ Le telecamere {nomi} non mandano video da più di 5 minuti. Controlla che siano accese e in rete: il programma continua a riprovare da solo. Finché non torna il video non registra e non manda avvisi.", nomi=nomi))
                 if _tell(cfg, text):
                     for name, _ in down:
                         _mark("video:" + name, now)
                     out.append(text)
                     log.warning("guasto segnalato su Telegram: senza video %s", ", ".join(n for n, _ in down))
             if back:
-                one = len(back) == 1
-                text = (("✅ La telecamera " if one else "✅ Le telecamere ") + _names(back)
-                        + (" manda di nuovo il video." if one else " mandano di nuovo il video."))
+                text = (t("✅ La telecamera {nomi} manda di nuovo il video.", nomi=_names(back)) if len(back) == 1
+                        else t("✅ Le telecamere {nomi} mandano di nuovo il video.", nomi=_names(back)))
                 _tell(cfg, text)
                 out.append(text)
     except Exception as e:
@@ -174,14 +177,14 @@ def watch_streams(cfg: dict, stop_event: threading.Event):
 
 
 # --------------------------------------------------------------------------- b) e c): testi
-MODEL_FAIL_TEXT = ("⚠️ Il riconoscimento delle persone non è partito (il modello non si carica). Finché non parte NON "
-                   "arrivano gli avvisi «Estraneo nella proprietà» e l'avviso «Telecamera accecata o oscurata» non "
-                   "funziona. Esci da SentiaVMS dall'icona nella barra dei menu e riaprila; se si ripete, riavvia il Mac.")
+def model_fail_text() -> str:
+    """Testo del guasto b) nella lingua in uso (al momento dell'invio)."""
+    return t("⚠️ Il riconoscimento delle persone non è partito (il modello non si carica). Finché non parte NON arrivano gli avvisi «Estraneo nella proprietà» e l'avviso «Telecamera accecata o oscurata» non funziona. Esci da SentiaVMS dall'icona nella barra dei menu e riaprila; se si ripete, riavvia il Mac.")
 
 
 def model_failed(cfg: dict, name: str):
     """b) events.watch_camera dopo tutti i tentativi (una sola chiave per tutte le telecamere: un messaggio)."""
-    return update(cfg, "modello", True, MODEL_FAIL_TEXT, "✅ Riconoscimento delle persone partito.", min_s=0.0)
+    return update(cfg, "modello", True, model_fail_text(), t("✅ Riconoscimento delle persone partito."), min_s=0.0)
 
 
 def disk(cfg: dict, status: dict | None):
@@ -189,10 +192,9 @@ def disk(cfg: dict, status: dict | None):
     if not status:
         return None
     free, res = float(status.get("liberi_gb", 0.0)), float(status.get("riserva_gb", 0.0))
-    fail = (f"⚠️ Disco quasi pieno: restano {free:.1f} GB liberi, sotto la riserva di {res:g} GB, e cancellare le "
-            "registrazioni dei giorni passati non basta. Libera spazio sul Mac (Impostazioni › «Spazio su disco»): "
-            "altrimenti le registrazioni nuove possono non essere salvate.")
-    back = f"✅ Spazio sul disco di nuovo sopra la riserva ({free:.1f} GB liberi)."
+    fail = t("⚠️ Disco quasi pieno: restano {liberi} GB liberi, sotto la riserva di {riserva} GB, e cancellare le registrazioni dei giorni passati non basta. Libera spazio sul Mac (Impostazioni › «Spazio su disco»): altrimenti le registrazioni nuove possono non essere salvate.",
+             liberi=f"{free:.1f}", riserva=f"{res:g}")
+    back = t("✅ Spazio sul disco di nuovo sopra la riserva ({liberi} GB liberi).", liberi=f"{free:.1f}")
     return update(cfg, "disco", bool(status.get("basso")), fail, back)
 
 
@@ -201,8 +203,7 @@ def areas(cfg: dict, name: str, result: str | None, now: float | None = None):
     if result is None:
         return None
     failed = {"ok": False, "girata": True}.get(result)          # non valutabile -> None
-    fail = (f"⚠️ Le aree di «{name}» non corrispondono più all'inquadratura: l'avviso «Estraneo nella proprietà» non "
-            "è affidabile finché la telecamera non torna in posizione.")
-    back = f"✅ L'inquadratura di «{name}» corrisponde di nuovo alle aree: l'avviso «Estraneo nella proprietà» torna affidabile."
+    fail = t("⚠️ Le aree di «{nome}» non corrispondono più all'inquadratura: l'avviso «Estraneo nella proprietà» non è affidabile finché la telecamera non torna in posizione.", nome=name)
+    back = t("✅ L'inquadratura di «{nome}» corrisponde di nuovo alle aree: l'avviso «Estraneo nella proprietà» torna affidabile.", nome=name)
     # controlli ogni 60 s: piu' di 3 minuti fra due controlli (analisi solo su evento) = durata non provata
     return update(cfg, "aree:" + name, failed, fail, back, max_gap_s=180.0, now=now)

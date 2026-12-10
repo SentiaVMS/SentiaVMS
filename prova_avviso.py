@@ -23,6 +23,7 @@ BASE = Path(__file__).resolve().parent
 if str(BASE) not in sys.path:   # l'app lancia gli script con python -I
     sys.path.insert(0, str(BASE))
 import percorsi  # noqa: E402
+from lingua import t  # noqa: E402
 sys.path.insert(0, str(BASE))          # con python -I la cartella dello script non e' nel path
 CONFIG = percorsi.config()
 LENS = re.compile(r" (obiettivo \d+|superiore|inferiore)$")    # = telegram._LENS / sorveglianza.LENS
@@ -56,21 +57,21 @@ def find_camera(cfg: dict, name: str) -> dict | None:
 
 
 def _people(n: int) -> str:
-    return "1 persona" if n == 1 else f"{n} persone"
+    return t("1 persona") if n == 1 else t("{n} persone", n=n)
 
 
 def telegram_line(cfg: dict, cam: dict, chosen: bool, text: str) -> tuple[bool, str]:
     if not chosen:
-        return True, "Telegram: non scelto"
+        return True, t("Telegram: non scelto")
     import telegram
     if not telegram.configured(cfg):
-        return False, "Telegram: le notifiche Telegram sono spente o senza destinatari"
+        return False, t("Telegram: le notifiche Telegram sono spente o senza destinatari")
     chats, missing = telegram.resolve(cfg, None, _service_name(str(cam.get("nome") or cam.get("name") or "")))
     if not chats:
         if missing:
-            return False, ("Telegram: nessun destinatario collegato (" + ", ".join(missing)
-                           + " deve aprire il bot e premere Avvia)")
-        return False, "Telegram: nessun destinatario vede questa telecamera"
+            return False, t("Telegram: nessun destinatario collegato ({nomi} deve aprire il bot e premere Avvia)",
+                            nomi=", ".join(missing))
+        return False, t("Telegram: nessun destinatario vede questa telecamera")
     tok = telegram.settings(cfg)["bot_token"]
     sent, why = 0, None
     for chat in dict.fromkeys(chats):               # una chat una volta sola
@@ -81,23 +82,25 @@ def telegram_line(cfg: dict, cam: dict, chosen: bool, text: str) -> tuple[bool, 
         if r.get("ok"):
             sent += 1
         else:
-            why = why or str(r.get("description") or "errore")
+            why = why or str(r.get("description") or t("errore"))
     if not sent:
-        return False, f"Telegram: non inviato ({why})"
-    line = f"Telegram: inviato a {_people(sent)}"
+        return False, t("Telegram: non inviato ({motivo})", motivo=why)
     if sent < len(set(chats)):
-        line += f" su {len(set(chats))} ({why})"
+        line = t("Telegram: inviato a {persone} su {tutte} ({motivo})", persone=_people(sent), tutte=len(set(chats)),
+                 motivo=why)
+    else:
+        line = t("Telegram: inviato a {persone}", persone=_people(sent))
     if missing:
-        line += " · non collegati: " + ", ".join(missing)
+        line += t(" · non collegati: {nomi}", nomi=", ".join(missing))
     return True, line
 
 
 def alexa_line(cfg: dict, chosen: bool, speech: str) -> tuple[bool, str]:
     if not chosen:
-        return True, "Alexa: non scelto"
+        return True, t("Alexa: non scelto")
     import alexa
     if not alexa.configured(cfg):
-        return False, "Alexa: gli annunci Alexa sono spenti o nessun Echo è collegato"
+        return False, t("Alexa: gli annunci Alexa sono spenti o nessun Echo è collegato")
     ok_names, why = [], None
     for acc in alexa.accounts(cfg):
         if not alexa.acc_ready(acc):
@@ -108,8 +111,8 @@ def alexa_line(cfg: dict, chosen: bool, speech: str) -> tuple[bool, str]:
         else:
             why = why or info
     if not ok_names:
-        return False, f"Alexa: annuncio non riuscito ({why})"
-    return True, "Alexa: annuncio inviato (" + ", ".join(ok_names) + ")"
+        return False, t("Alexa: annuncio non riuscito ({motivo})", motivo=why)
+    return True, t("Alexa: annuncio inviato ({nomi})", nomi=", ".join(ok_names))
 
 
 def run(name: str) -> dict:
@@ -117,21 +120,23 @@ def run(name: str) -> dict:
     cfg = json.loads(CONFIG.read_text())
     cam = find_camera(cfg, name)
     if cam is None:
-        return {"ok": False, "righe": [f"Telegram: telecamera «{name}» non trovata", "Alexa: telecamera non trovata"]}
+        return {"ok": False, "righe": [t("Telegram: telecamera «{nome}» non trovata", nome=name),
+                                       t("Alexa: telecamera non trovata")]}
     shown = str(cam.get("nome") or cam.get("name") or name)
     ch = notifiche.cam_channels(cam, cfg).get("estraneo") or {}  # canali scelti (non se partirebbero davvero)
     when = dt.datetime.now().strftime("%H:%M")
-    text = (f"PROVA · Estraneo nella proprietà · {shown} · {when}\n\nQuesto è solo un avviso di prova, inviato dalle "
-            "Impostazioni: nessuno è entrato. Allarme e automazioni non sono stati attivati.")
-    speech = (f"Prova. Questo è solo un avviso di prova della telecamera {LENS.sub('', shown)}. "
-              "Nessuno è entrato.")
+    text = t("PROVA · Estraneo nella proprietà · {telecamera} · {ora}\n\nQuesto è solo un avviso di prova, inviato dalle Impostazioni: nessuno è entrato. Allarme e automazioni non sono stati attivati.",  # noqa: E501
+             telecamera=shown, ora=when)
+    speech = t("Prova. Questo è solo un avviso di prova della telecamera {telecamera}. Nessuno è entrato.",
+               telecamera=LENS.sub('', shown))
     rows, ok = [], True
     for fn, args in ((telegram_line, (cfg, cam, bool(ch.get("telegram")), text)),
                      (alexa_line, (cfg, bool(ch.get("alexa")), speech))):
         try:
             good, line = fn(*args)
         except Exception as e:
-            good, line = False, ("Telegram" if fn is telegram_line else "Alexa") + f": errore ({e})"
+            good, line = False, (t("Telegram: errore ({errore})", errore=e) if fn is telegram_line
+                                     else t("Alexa: errore ({errore})", errore=e))
         ok = ok and good
         rows.append(line)
     if not ch.get("telegram") and not ch.get("alexa"):
@@ -143,10 +148,11 @@ def main() -> int:
     logging.disable(logging.CRITICAL)    # una sola riga sull'uscita
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     try:
-        out = run(args[0]) if args else {"ok": False, "righe": ["Telegram: manca il nome della telecamera",
-                                                                "Alexa: manca il nome della telecamera"]}
+        out = run(args[0]) if args else {"ok": False, "righe": [t("Telegram: manca il nome della telecamera"),
+                                                                t("Alexa: manca il nome della telecamera")]}
     except Exception as e:
-        out = {"ok": False, "righe": [f"Telegram: prova non riuscita ({e})", f"Alexa: prova non riuscita ({e})"]}
+        out = {"ok": False, "righe": [t("Telegram: prova non riuscita ({errore})", errore=e),
+                                      t("Alexa: prova non riuscita ({errore})", errore=e)]}
     print(json.dumps(out, ensure_ascii=False))
     return 0
 

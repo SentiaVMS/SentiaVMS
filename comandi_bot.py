@@ -29,6 +29,7 @@ BASE = Path(__file__).resolve().parent
 if str(BASE) not in sys.path:   # l'app lancia gli script con python -I
     sys.path.insert(0, str(BASE))
 import percorsi  # noqa: E402
+from lingua import t  # noqa: E402
 CONFIG = percorsi.config()
 MARK = percorsi.dato(".riavvio_da_telegram")
 SERVICE = "local.sentiavms.servizio"
@@ -48,18 +49,18 @@ def menu_text(cfg: dict) -> str:
     extra = []
     if _presence(cfg):
         on = bool(cfg["simulazione_presenza"].get("attiva"))
-        extra.append(f"{'🟢' if on else '⚪️'} Simulazione presenza: {presenza.get().summary()}")
+        extra.append(f"{'🟢' if on else '⚪️'} " + t("Simulazione presenza: {stato}", stato=presenza.get().summary()))
     for p in programmazioni.active(cfg):
-        extra.append(f"🗓 Programmazione «{p.get('nome', '')}» in corso "
-                     f"{programmazioni.until(p['fine'], endless=bool(p.get('senza_fine')))}")
+        extra.append(t("🗓 Programmazione «{nome}» in corso {fino}", nome=p.get('nome', ''),
+                       fino=programmazioni.until(p['fine'], endless=bool(p.get('senza_fine')))))
     nl = notification_lines(cfg)
     if nl:
         lines += [""] + nl
     if extra:
         lines += [""] + extra
     if not sorveglianza.physical(cfg):
-        return "Non c'è ancora niente da comandare da qui. Aggiungi una telecamera dalle Impostazioni sul Mac."
-    return "\n".join(lines) + "\n\nCosa vuoi fare?"
+        return t("Non c'è ancora niente da comandare da qui. Aggiungi una telecamera dalle Impostazioni sul Mac.")
+    return "\n".join(lines) + "\n\n" + t("Cosa vuoi fare?")
 
 
 def menu_buttons(cfg: dict) -> list:
@@ -67,31 +68,31 @@ def menu_buttons(cfg: dict) -> list:
     ps = [p for p in sorveglianza.physical(cfg) if p["pronta"]]
     rows = []
 
-    def pair(group: str, key: str, title: str):
+    def pair(group: str, key: str, start: str, stop: str):
         g = [p for p in ps if key == "all" or p["posizione"] == group]
         if not g or (key != "all" and len(g) == len(ps)):
             return       # gruppo assente o uguale a "tutte"
         row = []
         if any(not p["accesa"] for p in g):
-            row.append((f"▶️ Avvia {title}", f"on:{key}"))
+            row.append((start, f"on:{key}"))
         if any(p["accesa"] for p in g):
-            row.append((f"⏹ Ferma {title}", f"off:{key}"))
+            row.append((stop, f"off:{key}"))
         if row:
             rows.append(row)
-    pair("", "all", "tutte")
-    pair("esterna", "est", "esterne")
-    pair("interna", "int", "interne")
+    pair("", "all", t("▶️ Avvia tutte"), t("⏹ Ferma tutte"))
+    pair("esterna", "est", t("▶️ Avvia esterne"), t("⏹ Ferma esterne"))
+    pair("interna", "int", t("▶️ Avvia interne"), t("⏹ Ferma interne"))
     if len(ps) >= 2:
-        rows.append([("Scegli le telecamere…", "sel")])
+        rows.append([(t("Scegli le telecamere…"), "sel")])
     side = []
     if _presence(cfg):
         on = bool(cfg["simulazione_presenza"].get("attiva"))
-        side.append(("Presenza: " + ("spegni" if on else "accendi"), "presenza_off" if on else "presenza_on"))
+        side.append((t("Presenza: spegni") if on else t("Presenza: accendi"), "presenza_off" if on else "presenza_on"))
     if side:
         rows.append(side)
     for p in programmazioni.active(cfg):
-        rows.append([(f"⏹ Interrompi «{p.get('nome', '')}»"[:60], f"stopprog:{p.get('id')}"[:40])])
-    rows.append([("Chiudi", "x")])
+        rows.append([(t("⏹ Interrompi «{nome}»", nome=p.get('nome', ''))[:60], f"stopprog:{p.get('id')}"[:40])])
+    rows.append([(t("Chiudi"), "x")])
     return rows
 
 
@@ -105,14 +106,14 @@ def show_menu(chat: str):
         telegram.send_to(cfg, chat, menu_text(cfg))     # risposta solo a chi ha scritto (prima: a tutti)
         return
     # un menu nuovo chiude il precedente della stessa persona
-    for t, m in list(_menus.items()):
+    for tok_, m in list(_menus.items()):
         if m["chat"] == chat:
-            telegram.close_ask(t, "Menu chiuso: ne hai aperto uno nuovo.")
-            _menus.pop(t, None)
+            telegram.close_ask(tok_, t("Menu chiuso: ne hai aperto uno nuovo."))
+            _menus.pop(tok_, None)
     holder = {}
     holder["t"] = telegram.ask(cfg, menu_text(cfg), menu_buttons(cfg),
                                lambda action, user: _on_choice(action, user, holder.get("t", "")), ttl=600, only=[chat],
-                               menu=True, hints={"nh": "È solo il titolo: scegli qui sotto dove inviare l'avviso."})
+                               menu=True, hints={"nh": t("È solo il titolo: scegli qui sotto dove inviare l'avviso.")})
     _menus[holder["t"]] = {"chat": chat, "schermata": "menu", "scelta": set(), "nomi": [], "in_attesa": None,
                            "lock": threading.Lock()}
 
@@ -120,10 +121,10 @@ def show_menu(chat: str):
 def _choose_screen(m: dict, cfg: dict) -> tuple[str, list]:
     now = {p["nome"]: p["accesa"] for p in sorveglianza.physical(cfg) if p["pronta"]}
     n = sum(1 for k in m["nomi"] if (k in m["scelta"]) != now.get(k, False))
-    count = "Nessun cambio per ora." if n == 0 else "1 cambio da applicare." if n == 1 else f"{n} cambi da applicare."
-    text = "Scegli le telecamere\n\nTocca una telecamera per accenderla o spegnerla, poi «Applica».\n" + count
+    count = t("Nessun cambio per ora.") if n == 0 else t("1 cambio da applicare.") if n == 1 else t("{n} cambi da applicare.", n=n)
+    text = t("Scegli le telecamere\n\nTocca una telecamera per accenderla o spegnerla, poi «Applica».") + "\n" + count
     rows = [[(("✅ " if k in m["scelta"] else "◻️ ") + k, f"t:{i}")] for i, k in enumerate(m["nomi"])]
-    rows.append([("Applica" if n else "Applica (nessun cambio)", "ok"), ("Indietro", "back")])
+    rows.append([(t("Applica") if n else t("Applica (nessun cambio)"), "ok"), (t("Indietro"), "back")])
     return text, rows
 
 
@@ -135,28 +136,27 @@ def _confirm_screen(cfg: dict, change: dict) -> tuple[str, list]:
     prog = sorveglianza.programmed(cfg)
     kept = [k for k in off if k in prog]
     if kept:     # spenta nel file, ma una programmazione in corso la tiene accesa
-        note += "\n\n🗓 " + "; ".join(f"{k} resta accesa per la programmazione «{prog[k].get('nome', '')}» "
-                                      f"{sorveglianza._until(prog[k])}" for k in kept) \
-            + ": per spegnerla interrompi la programmazione."
+        note += "\n\n🗓 " + t("{elenco}: per spegnerla interrompi la programmazione.", elenco="; ".join(
+            t("{nome} resta accesa per la programmazione «{programmazione}» {fino}", nome=k,
+              programmazione=prog[k].get('nome', ''), fino=sorveglianza._until(prog[k])) for k in kept))
     if not off:
-        return ("Cambiare adesso le telecamere?" + note), [[("Sì, cambia", "yes"), ("Annulla", "no")]]
+        return (t("Cambiare adesso le telecamere?") + note), [[(t("Sì, cambia"), "yes"), (t("Annulla"), "no")]]
     if sorveglianza.would_leave_none(cfg, change) and not kept:
-        return ("Fermare tutta la sorveglianza?\n\nSi spengono: " + ", ".join(off) + ".\nNon resterà accesa nessuna "
-                "telecamera: niente notifiche, allarme né automazioni finché non la riavvii da qui o dal Mac." + note), \
-            [[("Sì, ferma tutto", "yes"), ("Annulla", "no")]]
+        return (t("Fermare tutta la sorveglianza?\n\nSi spengono: {nomi}.\nNon resterà accesa nessuna telecamera: niente notifiche, allarme né automazioni finché non la riavvii da qui o dal Mac.",
+                  nomi=", ".join(off)) + note), \
+            [[(t("Sì, ferma tutto"), "yes"), (t("Annulla"), "no")]]
     one = len(off) == 1
-    claim = "" if kept else "\n" + ("Non registrerà e non farà scattare notifiche, allarme o automazioni finché non la riaccendi."
-                                     if one else "Non registreranno e non faranno scattare notifiche, allarme o automazioni "
-                                     "finché non le riaccendi.")
-    return (("Spegnere questa telecamera?" if one else "Spegnere queste telecamere?") + "\n\n" + ", ".join(off) + "."
-            + claim + note), [[("Sì, spegni", "yes"), ("Annulla", "no")]]
+    claim = "" if kept else "\n" + (t("Non registrerà e non farà scattare notifiche, allarme o automazioni finché non la riaccendi.")
+                                     if one else t("Non registreranno e non faranno scattare notifiche, allarme o automazioni finché non le riaccendi."))
+    return ((t("Spegnere questa telecamera?") if one else t("Spegnere queste telecamere?")) + "\n\n" + ", ".join(off) + "."
+            + claim + note), [[(t("Sì, spegni"), "yes"), (t("Annulla"), "no")]]
 
 
 def _apply(token: str, change: dict, user: str, chat: str):
     res = sorveglianza.apply(change, user, restart_now=False)
     _menus.pop(token, None)
     if not res["cambiato"]:
-        telegram.close_ask(token, "Era già così: nessun cambio. Scrivi un messaggio per riaprire il menu.")
+        telegram.close_ask(token, t("Era già così: nessun cambio. Scrivi un messaggio per riaprire il menu."))
         return
     text = sorveglianza.outcome(res, user)
 
@@ -191,9 +191,13 @@ def _on_presence(on: bool, user: str, token: str):
     if changed:
         log.warning("bot: simulazione presenza %s da %s", "attivata" if on else "disattivata", user)
     state = presenza.get().summary()
-    what = ("attivata" if on else "disattivata") if changed else ("già attiva" if on else "già spenta")
-    text = (f"Simulazione presenza {what}" + (f" da {user}" if changed else "") + f": {state}."
-            + ("" if on or not changed else " Le luci accese dalla simulazione si spengono entro 20 secondi."))
+    if changed:
+        text = (t("Simulazione presenza attivata da {utente}: {stato}.", utente=user, stato=state) if on else
+                t("Simulazione presenza disattivata da {utente}: {stato}.", utente=user, stato=state) + " "
+                + t("Le luci accese dalla simulazione si spengono entro 20 secondi."))
+    else:
+        text = (t("Simulazione presenza già attiva: {stato}.", stato=state) if on
+                else t("Simulazione presenza già spenta: {stato}.", stato=state))
     chat = (_menus.get(token) or {}).get("chat") or telegram._asks.get(token, {}).get("premuto_da_chat")
     telegram.close_ask(token, text)
     if changed:
@@ -216,22 +220,22 @@ def _on_choice(action: str, user: str, token: str):
         r = programmazioni.interrupt(pid)
         name = next((p.get("nome", "") for p in programmazioni.schedules(cfg) if str(p.get("id")) == pid), "")
         if r.get("ok"):
-            text = (f"Programmazione «{name}» interrotta da {user}: tornano le impostazioni normali delle telecamere "
-                    + ("fino a mezzanotte (la programmazione non ha fine: poi riparte da sola)" if endless
-                       else "fino alla prossima volta") + ".")
+            text = (t("Programmazione «{nome}» interrotta da {utente}: tornano le impostazioni normali delle telecamere fino a mezzanotte (la programmazione non ha fine: poi riparte da sola).", nome=name, utente=user)
+                    if endless else
+                    t("Programmazione «{nome}» interrotta da {utente}: tornano le impostazioni normali delle telecamere fino alla prossima volta.", nome=name, utente=user))
         else:
-            text = f"Programmazione «{name}»: {r.get('errore', 'non interrotta')}."
+            text = t("Programmazione «{nome}»: {errore}.", nome=name, errore=r.get('errore') or t('non interrotta'))
         telegram.close_ask(token, text)
         return
     m = _menus.get(token)
     if m is None:
-        telegram.close_ask(token, "Menu scaduto: scrivi un messaggio per riaprirlo.")
+        telegram.close_ask(token, t("Menu scaduto: scrivi un messaggio per riaprirlo."))
         return
     with m["lock"]:
         cfg = json.loads(CONFIG.read_text())
         if action == "x":
             _menus.pop(token, None)
-            telegram.close_ask(token, "Menu chiuso. Scrivi un messaggio qualsiasi per riaprirlo.")
+            telegram.close_ask(token, t("Menu chiuso. Scrivi un messaggio qualsiasi per riaprirlo."))
         elif action.startswith(("on:", "off:")):
             change = sorveglianza.targets(cfg, action)
             if sorveglianza.turning_off(cfg, change):   # conferma a ogni spegnimento (l'autore, 20/11)
@@ -296,9 +300,10 @@ def _nt_describe(cfg: dict, cells: dict) -> str:
     parts = []
     for ev in notifiche.EVENTS:
         on = [notifiche.CHANNEL_TITLES[ch] for ch in notifiche.CHANNELS if cells.get((ev, ch)) is True]
-        on += [notifiche.CHANNEL_TITLES[ch] + " (in parte)" for ch in notifiche.CHANNELS if cells.get((ev, ch)) is None]
+        on += [t("{canale} (in parte)", canale=notifiche.CHANNEL_TITLES[ch]) for ch in notifiche.CHANNELS
+               if cells.get((ev, ch)) is None]
         name = EV_SHORT.get(ev, ev)
-        parts.append(f"{name} → " + (", ".join(on) if on else "nessuna"))
+        parts.append(f"{name} → " + (", ".join(on) if on else t("nessuna")))
     return " · ".join(parts)
 
 
@@ -329,9 +334,9 @@ def _ready_line(cfg: dict, p: dict) -> str | None:
         log.warning("bot: prontezza di %s non calcolata: %s", p["nome"], e)
         return None
     if "fermo" in levels and "pronto" not in levels and "parziale" not in levels:
-        return "   ⚠️ Non avvisa: il perché nelle Impostazioni sul Mac"
+        return "   " + t("⚠️ Non avvisa: il perché nelle Impostazioni sul Mac")
     if levels & {"fermo", "parziale"}:
-        return "   ⚠️ Avvisa solo in parte: il perché nelle Impostazioni sul Mac"
+        return "   " + t("⚠️ Avvisa solo in parte: il perché nelle Impostazioni sul Mac")
     return None
 
 
@@ -342,7 +347,7 @@ def notification_lines(cfg: dict) -> list[str]:
     if not ps:
         return []
     head = _ready_summary(cfg)
-    out = ["🔔 Notifiche" + (f": {head}" if head else "")]
+    out = [t("🔔 Notifiche: {riepilogo}", riepilogo=head) if head else t("🔔 Notifiche")]
     for p in ps:
         out.append(f"• {p['nome']}: {_nt_describe(cfg, _nt_cells(cfg, [p['nome']]))}")
         w = _ready_line(cfg, p)
@@ -385,13 +390,13 @@ def after_start(cfg: dict, analysing: list[str]):
                 break
             time.sleep(2)
         ok = [p["nome"] for p in phys if p["nome"] not in missing]
-        text = "Sorveglianza pronta. Telecamere collegate: " + (", ".join(ok) if ok else "nessuna") + "."
+        text = t("Sorveglianza pronta. Telecamere collegate: {nomi}.", nomi=", ".join(ok) if ok else t("nessuna"))
         if missing:
-            text += ("\n⚠️ Non rispondono: " + ", ".join(missing)
-                     + ". Controlla che siano accese e in rete: il programma continua a riprovare da solo.")
+            text += "\n" + t("⚠️ Non rispondono: {nomi}. Controlla che siano accese e in rete: il programma continua a riprovare da solo.",
+                             nomi=", ".join(missing))
         if idle:
-            text += ("\n🟡 Accese ma non registrano e non riconoscono le persone: " + ", ".join(idle)
-                     + " (si cambia nelle Impostazioni sul Mac).")
+            text += "\n" + t("🟡 Accese ma non registrano e non riconoscono le persone: {nomi} (si cambia nelle Impostazioni sul Mac).",
+                             nomi=", ".join(idle))
         try:   # invio sincrono (questo e' gia' un thread a parte): il segno si toglie solo dopo il tentativo vero
             telegram._send_all(cfg, "sendMessage", {"text": text}, None, "messaggio", "comandi")
         except Exception as e:

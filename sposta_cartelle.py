@@ -36,6 +36,7 @@ BASE = Path(__file__).resolve().parent
 if str(BASE) not in sys.path:   # l'app lancia gli script con python -I
     sys.path.insert(0, str(BASE))
 import percorsi  # noqa: E402
+from lingua import t  # noqa: E402
 
 SERVICE = "local.sentiavms.servizio"
 MARGIN = 5 * 1024 ** 3                      # 5 GB liberi in piu' sul disco di destinazione
@@ -89,21 +90,21 @@ def items(cfg: dict, kind: str, dst: Path) -> list[tuple[Path, Path]]:
 def check(cfg: dict, kind: str, dst: Path) -> dict:
     src = percorsi.registrazioni(cfg) if kind == "registrazioni" else percorsi.analisi(cfg)
     if not dst.is_absolute():
-        return {"ok": False, "errore": "la cartella nuova deve essere un percorso completo"}
+        return {"ok": False, "errore": t("la cartella nuova deve essere un percorso completo")}
     if _inside(dst, src) or _inside(src, dst):
-        return {"ok": False, "errore": "la cartella nuova non può stare dentro quella di adesso (o viceversa)"}
+        return {"ok": False, "errore": t("la cartella nuova non può stare dentro quella di adesso (o viceversa)")}
     other = percorsi.analisi(cfg) if kind == "registrazioni" else percorsi.registrazioni(cfg)
     if kind == "analisi" and _inside(dst, other) and dst.resolve() != (other / "FORENSE").resolve():
-        return {"ok": False, "errore": "l'archivio non può stare dentro la cartella delle registrazioni"}
+        return {"ok": False, "errore": t("l'archivio non può stare dentro la cartella delle registrazioni")}
     pairs = items(cfg, kind, dst)
     busy = [str(b) for _, b in pairs if b.exists() and any(b.iterdir())]
     if busy:
-        return {"ok": False, "errore": "nella cartella nuova c'è già qualcosa con lo stesso nome: " + ", ".join(busy)}
+        return {"ok": False, "errore": t("nella cartella nuova c'è già qualcosa con lo stesso nome: {nomi}", nomi=", ".join(busy))}
     parent = dst if dst.exists() else dst.parent
     if not parent.exists():
-        return {"ok": False, "errore": f"la cartella {parent} non esiste (disco scollegato?)"}
+        return {"ok": False, "errore": t("la cartella {cartella} non esiste (disco scollegato?)", cartella=parent)}
     if not os.access(parent, os.W_OK):
-        return {"ok": False, "errore": f"nella cartella {parent} non si può scrivere"}
+        return {"ok": False, "errore": t("nella cartella {cartella} non si può scrivere", cartella=parent)}
     same = _dev(dst) == _dev(src)
     n, b = 0, 0
     for s, _ in pairs:
@@ -112,8 +113,8 @@ def check(cfg: dict, kind: str, dst: Path) -> dict:
     if not same:
         free = shutil.disk_usage(parent).free
         if free < b + MARGIN:
-            return {"ok": False, "errore": f"spazio insufficiente: servono {b / 1e9:.1f} GB più 5 di margine, "
-                                           f"liberi {free / 1e9:.1f} GB"}
+            return {"ok": False, "errore": t("spazio insufficiente: servono {servono} GB più 5 di margine, liberi {liberi} GB",
+                                             servono=f"{b / 1e9:.1f}", liberi=f"{free / 1e9:.1f}")}
     return {"ok": True, "origine": str(src), "stesso_disco": same, "file": n, "byte": b,
             "coppie": [[str(s), str(d)] for s, d in pairs]}
 
@@ -135,7 +136,7 @@ def wait_idle(stable_s: float = 10.0):
             busy = []
         if busy:
             calm_since = None
-            out(fase="attesa", testo="aspetto la fine di: " + "; ".join(busy))
+            out(fase="attesa", testo=t("aspetto la fine di: {cosa}", cosa="; ".join(busy)))
         elif calm_since is None:
             calm_since = time.monotonic()
         elif time.monotonic() - calm_since >= stable_s:
@@ -173,7 +174,7 @@ def copy(src: Path, dst: Path):
     dst.mkdir(parents=True, exist_ok=True)
     r = subprocess.run(["rsync", "-a", "--delete", f"{src}/", f"{dst}/"], capture_output=True, text=True)
     if r.returncode != 0:
-        raise RuntimeError("copia non riuscita: " + (r.stderr or "").strip()[-300:])
+        raise RuntimeError(t("copia non riuscita: {errore}", errore=(r.stderr or "").strip()[-300:]))
 
 
 def verify(src: Path, dst: Path, deep: bool):
@@ -184,16 +185,16 @@ def verify(src: Path, dst: Path, deep: bool):
             if a.is_symlink():
                 continue
             if not b.exists() or a.stat().st_size != b.stat().st_size:
-                raise RuntimeError(f"verifica non riuscita: {rel / f}")
+                raise RuntimeError(t("verifica non riuscita: {file}", file=rel / f))
             if deep and _sha(a) != _sha(b):
-                raise RuntimeError(f"verifica non riuscita (impronta diversa): {rel / f}")
+                raise RuntimeError(t("verifica non riuscita (impronta diversa): {file}", file=rel / f))
     if deep:
         for db in dst.rglob("*.sqlite"):
             c = sqlite3.connect(str(db))
             ok = c.execute("PRAGMA integrity_check").fetchone()[0]
             c.close()
             if ok != "ok":
-                raise RuntimeError(f"database rovinato dopo la copia: {db.name}")
+                raise RuntimeError(t("database rovinato dopo la copia: {file}", file=db.name))
 
 
 # --------------------------------------------------------------------------- config e archivi
@@ -251,11 +252,11 @@ def run(kind: str, dst: Path) -> dict:
     try:
         if not plan["stesso_disco"]:
             for i, (s, d) in enumerate(pairs, 1):
-                out(fase="copia", testo=f"copia {i} di {len(pairs)}: {s.name}")
+                out(fase="copia", testo=t("copia {i} di {n}: {nome}", i=i, n=len(pairs), nome=s.name))
                 if not d.exists():
                     created.append(d)
                 copy(s, d)                             # in parallelo: la sorveglianza continua
-        out(fase="attesa", testo="aspetto che non ci siano eventi in corso")
+        out(fase="attesa", testo=t("aspetto che non ci siano eventi in corso"))
         wait_idle()
         was_running = stop_service()
         if plan["stesso_disco"]:
@@ -267,7 +268,7 @@ def run(kind: str, dst: Path) -> dict:
                 created.append(d)
         else:
             for s, d in pairs:
-                out(fase="allineamento", testo=f"ultimo allineamento: {s.name}")
+                out(fase="allineamento", testo=t("ultimo allineamento: {nome}", nome=s.name))
                 copy(s, d)
                 verify(s, d, deep=(kind == "analisi" or s.name == "FORENSE"))
         old_analisi = percorsi.analisi(cfg)
@@ -285,7 +286,7 @@ def run(kind: str, dst: Path) -> dict:
         n = rewrite_archives(percorsi.analisi(cfg_new), str(src_root), str(new_root))
         if kind == "registrazioni" and not cfg.get("cartella_analisi"):
             pass                                       # FORENSE dentro le registrazioni: gia' compreso nel prefisso
-        out(fase="archivi", testo=f"percorsi aggiornati negli archivi: {n}", vecchio_archivio=str(old_analisi))
+        out(fase="archivi", testo=t("percorsi aggiornati negli archivi: {n}", n=n), vecchio_archivio=str(old_analisi))
     except Exception as e:
         if not switched:
             for d in created:
@@ -303,7 +304,7 @@ def run(kind: str, dst: Path) -> dict:
         start_service()
     if not plan["stesso_disco"]:
         for s, _ in pairs:
-            out(fase="pulizia", testo=f"cancello gli originali: {s.name}")
+            out(fase="pulizia", testo=t("cancello gli originali: {nome}", nome=s.name))
             shutil.rmtree(s, ignore_errors=True)
     mark.unlink(missing_ok=True)
     return {"ok": True, "file": plan["file"], "byte": plan["byte"], "stesso_disco": plan["stesso_disco"]}

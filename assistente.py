@@ -57,6 +57,7 @@ if str(BASE) not in sys.path:
     sys.path.insert(0, str(BASE))
 import percorsi  # noqa: E402
 import modello_condiviso  # noqa: E402
+from lingua import t  # noqa: E402
 
 MODELLO = "mlx-community/Qwen4-35B-A3B-8bit"
 PORTA_MODELLO = 47813
@@ -170,8 +171,7 @@ class ModelServer:
             if self.alive():
                 return
             if model_path(repo) is None:
-                raise RuntimeError("Il modello dell'assistente non è installato: si installa con l'aggiornamento "
-                                   "dell'app.")
+                raise RuntimeError(t("Il modello dell'assistente non è installato: si installa con l'aggiornamento dell'app."))
             modello_condiviso.request()
             self.on = True
             t0, said = time.monotonic(), False
@@ -180,8 +180,7 @@ class ModelServer:
                 if not st:
                     if time.monotonic() - t0 > 20:
                         self.stop()
-                        raise RuntimeError("La chat non può partire: il programma di SentiaVMS non risponde. Riapri l'app "
-                                           "e riprova.")
+                        raise RuntimeError(t("La chat non può partire: il programma di SentiaVMS non risponde. Riapri l'app e riprova."))
                 elif st.get("pronto") and st.get("chiave"):
                     self.key, self.repo = st["chiave"], repo
                     self.model_id = st.get("percorso") or self.model_id
@@ -190,11 +189,11 @@ class ModelServer:
                     self.stop()
                     raise RuntimeError(st["errore"])
                 elif st.get("caricamento") and not said:
-                    emit(evento="stato", testo="Carico il modello (può volerci un minuto)…")
+                    emit(evento="stato", testo=t("Carico il modello (può volerci un minuto)…"))
                     said = True
                 time.sleep(0.5)
             self.stop()
-            raise RuntimeError("Il modello non si è caricato in 10 minuti: riprova più tardi.")
+            raise RuntimeError(t("Il modello non si è caricato in 10 minuti: riprova più tardi."))
 
     def stop(self):
         self.on = False
@@ -209,7 +208,7 @@ class ModelServer:
                     self.stop()
                 on_stop()
                 emit(evento="modello", stato="spento",
-                     testo=f"Chat terminata dopo {minutes_fn():g} minuti di inattività.")
+                     testo=t("Chat terminata dopo {minuti} minuti di inattività.", minuti=f"{minutes_fn():g}"))
 
 
 def PID_FILE() -> Path:
@@ -343,7 +342,7 @@ def media_dir(cid: str) -> Path:
 
 def _safe_id(cid: str) -> str:
     if not re.fullmatch(r"[A-Za-z0-9_-]{4,64}", cid or ""):
-        raise ValueError("conversazione non valida")
+        raise ValueError(t("conversazione non valida"))
     return cid
 
 
@@ -408,7 +407,7 @@ def system_prompt(mcp: Mcp, cfg: dict, summary: str = "") -> str:
                   "funzione), quindi non puoi leggere i dati: dillo all'utente e suggerisci di riprovare tra poco o "
                   "di riaprire l'app. Rispondi solo con ciò che sai in generale.")
     text = f"""Sei l'assistente di SentiaVMS, l'app di videosorveglianza di casa che gira su questo Mac. Parli con chi usa
-l'app (dagli del tu): rispondi sempre in italiano, in modo chiaro, concreto e senza gergo tecnico.
+l'app (dagli del tu): rispondi in modo chiaro, concreto e senza gergo tecnico.
 Oggi è {giorni[now.weekday()]} {now:%d/%m/%Y} (l'ora è scritta in testa a ogni domanda).
 {tools_note}
 Ogni chat parte da zero: non ricordi le altre conversazioni. Se l'utente fa riferimento a una chat passata,
@@ -468,6 +467,7 @@ Come lavori:
   chiede esplicitamente in questo messaggio; prima di farle riassumi cosa farai. Centrale d'allarme e dispositivi delle
   automazioni non si comandano da qui: si usano dall'app.
 - Non mostrare mai codici di accesso, chiavi o password, anche se li vedi.
+- Rispondi nella lingua in cui scrive l'utente (se scrive in inglese, rispondi in inglese).
 - Alla fine rispondi con una sintesi ordinata: prima la risposta, poi i dettagli e cosa hai controllato.
 
 Come mostrare cose all'utente nella chat (l'app le disegna; usa SOLO questi blocchi, uno per cosa mostrata):
@@ -506,9 +506,6 @@ class NoMemory(Exception):
     """Il server del modello e' rimasto senza memoria (GPU): di solito un'altra app ne sta usando molta."""
 
 
-MEMORIA_PIENA = ("Il Mac non ha abbastanza memoria libera per rispondere: un'altra app ne sta usando molta. "
-                 "Chiudila e fai di nuovo la domanda.")
-RISPOSTA_VUOTA = "L'assistente non è riuscito a scrivere la risposta: fai di nuovo la domanda."
 _NO_MEM = re.compile(r"Insufficient Memory|OutOfMemory|out of memory|failed to allocate", re.I)
 
 
@@ -528,7 +525,7 @@ def model_error(detail: str) -> Exception:
     """Errore del server del modello in parole semplici."""
     if _NO_MEM.search(detail or ""):
         return NoMemory(detail)
-    return RuntimeError("il modello si è fermato per un errore: fai di nuovo la domanda")
+    return RuntimeError(t("il modello si è fermato per un errore: fai di nuovo la domanda"))
 
 
 ISTRUZIONI_RIASSUNTO = """Riassumi la conversazione qui sotto fra l'utente e l'assistente di SentiaVMS (videosorveglianza di
@@ -634,7 +631,7 @@ class Turn:
         t_wait, told = time.monotonic(), False
         while modello_condiviso.votes_running() and time.monotonic() - t_wait < 90 and not self.stop.is_set():
             if not told and not quiet:
-                emit(evento="stato", testo="Le telecamere stanno controllando un movimento: continuo tra un attimo…")
+                emit(evento="stato", testo=t("Le telecamere stanno controllando un movimento: continuo tra un attimo…"))
                 told = True
             time.sleep(0.5)
         req = urllib.request.Request(self.server.url("/v1/chat/completions"), json.dumps(body).encode(),
@@ -654,7 +651,7 @@ class Turn:
                 raise ContextFull(detail) from e
             if _NO_MEM.search(detail):
                 raise NoMemory(detail) from e
-            raise RuntimeError(f"il modello ha risposto con un errore ({e.code})") from e
+            raise RuntimeError(t("il modello ha risposto con un errore ({codice})", codice=e.code)) from e
         finished = False
         with r:
             for raw in r:
@@ -730,7 +727,7 @@ class Turn:
                     a = f.get("arguments")
                     e["args"] += a if isinstance(a, str) else (json.dumps(a) if a else "")
         if not finished and not self.stop.is_set():
-            raise RuntimeError("la risposta del modello si è interrotta: fai di nuovo la domanda")
+            raise RuntimeError(t("la risposta del modello si è interrotta: fai di nuovo la domanda"))
         return "".join(text), "".join(think), [calls[k] for k in sorted(calls)]
 
     def _notes(self, conv: dict, thought: str) -> str | None:
@@ -793,16 +790,15 @@ class Turn:
             except ContextFull:
                 full += 1
                 if full > 1:
-                    raise RuntimeError("la conversazione è diventata troppo lunga anche dopo il riassunto: "
-                                       "inizia una nuova conversazione") from None
+                    raise RuntimeError(t("la conversazione è diventata troppo lunga anche dopo il riassunto: inizia una nuova conversazione")) from None
                 self._make_room(conv, cfg, full=True)
                 continue
             except NoMemory:
                 step_log(conv, "memoria piena", time.monotonic() - t0)
                 oom += 1
                 if oom > 1 or self.stop.is_set():
-                    raise RuntimeError(MEMORIA_PIENA) from None
-                emit(evento="stato", testo="La memoria del Mac è quasi piena: aspetto qualche secondo e riprovo…")
+                    raise RuntimeError(t("Il Mac non ha abbastanza memoria libera per rispondere: un'altra app ne sta usando molta. Chiudila e fai di nuovo la domanda.")) from None
+                emit(evento="stato", testo=t("La memoria del Mac è quasi piena: aspetto qualche secondo e riprovo…"))
                 if self.stop.wait(15):
                     return partial, "\n\n".join(thought), [], rough
                 continue
@@ -825,7 +821,7 @@ class Turn:
                 partial += text
                 if cut and follow < MAX_SEGUITI_RISPOSTA:
                     follow += 1
-                    emit(evento="stato", testo="La risposta è lunga: la completo…")
+                    emit(evento="stato", testo=t("La risposta è lunga: la completo…"))
                     continue
                 return partial, "\n\n".join(thought), [], rough
             if calls and not cut:
@@ -833,24 +829,24 @@ class Turn:
             # nessuna risposta, o chiamate tagliate a meta': il ragionamento ha esaurito lo spazio
             if final:
                 if bare or not thinking:
-                    raise RuntimeError(RISPOSTA_VUOTA)
+                    raise RuntimeError(t("L'assistente non è riuscito a scrivere la risposta: fai di nuovo la domanda."))
                 bare = True                   # anche la richiesta finale ha esaurito lo spazio ragionando
                 continue
             if think.strip() and self.resumes < MAX_RIPRESE_RAGIONAMENTO:
                 self.resumes += 1
-                emit(evento="stato", testo="Il ragionamento è lungo: ne riassumo i punti e continuo…")
+                emit(evento="stato", testo=t("Il ragionamento è lungo: ne riassumo i punti e continuo…"))
                 notes = self._notes(conv, think.strip())
                 if notes:
                     self.notes = notes
                     step_log(conv, f"appunti {self.resumes}: {len(notes)} caratteri", 0)
-                    emit(evento="stato", testo="Continuo a ragionare…")
+                    emit(evento="stato", testo=t("Continuo a ragionare…"))
                     continue
             empty += 1
             if empty > 1 or self.resumes >= MAX_RIPRESE_RAGIONAMENTO or not think.strip():
                 final = True
-                emit(evento="stato", testo="Scrivo la risposta con i dati raccolti…")
+                emit(evento="stato", testo=t("Scrivo la risposta con i dati raccolti…"))
             else:
-                emit(evento="stato", testo="Riprovo…")
+                emit(evento="stato", testo=t("Riprovo…"))
 
     def _tool_result(self, conv: dict, name: str, args: dict) -> tuple[str, list[int], bool]:
         """Chiama lo strumento; (testo per il modello, rif delle immagini salvate, errore)."""
@@ -983,7 +979,7 @@ class Turn:
             keep = steps[-2]
             old, recent = msgs[:keep], [msgs[q]] + msgs[keep:]
         before = self._tokens(conv, cfg)
-        emit(evento="stato", testo="Riassumo la parte più vecchia della conversazione per poter continuare…")
+        emit(evento="stato", testo=t("Riassumo la parte più vecchia della conversazione per poter continuare…"))
         previous = conv.get("riassunto") or ""
         transcript = _transcript(old, int(0.55 * CONTESTO * CARATTERI_PER_TOKEN) - len(previous))
         req = [{"role": "system", "content": ISTRUZIONI_RIASSUNTO},
@@ -1017,13 +1013,13 @@ class Turn:
     def _make_room(self, conv: dict, cfg: dict, full: bool = False):
         """Prima di ogni richiesta: alleggerisce al 60%, riassume all'80% (o subito se il server ha detto «piena»)."""
         budget = CONTESTO - MAX_TOKEN_RISPOSTA
-        t = self._tokens(conv, cfg)
-        if not full and t < ALLEGGERISCI_AL * budget:
+        used = self._tokens(conv, cfg)
+        if not full and used < ALLEGGERISCI_AL * budget:
             return
         if self._lighten(conv):
-            emit(evento="stato", testo="Faccio spazio nella conversazione…")
-            t = self._tokens(conv, cfg)
-        if full or t >= COMPATTA_AL * budget:
+            emit(evento="stato", testo=t("Faccio spazio nella conversazione…"))
+            used = self._tokens(conv, cfg)
+        if full or used >= COMPATTA_AL * budget:
             done = self._compact(conv, cfg)
             if self.stop.is_set():
                 return
@@ -1052,8 +1048,8 @@ class Turn:
                 tools = v.get("strumenti") or []
                 if tools:
                     text += "\n\n[strumenti usati: " + "; ".join(
-                        f"{t.get('nome')}({json.dumps(t.get('argomenti') or {}, ensure_ascii=False)}) -> "
-                        f"{str(t.get('sintesi') or '')[:200]}" for t in tools) + "]"
+                        f"{tl.get('nome')}({json.dumps(tl.get('argomenti') or {}, ensure_ascii=False)}) -> "
+                        f"{str(tl.get('sintesi') or '')[:200]}" for tl in tools) + "]"
                 msgs.append({"role": "assistant", "content": text})
         conv["messaggi"] = msgs
         conv["chiusa"] = False
@@ -1065,7 +1061,7 @@ class Turn:
         conv["voci"].append({"ruolo": "ripresa", "testo": "", "ora": now})
         save_conv(conv)
         emit(evento="ripresa", conversazione=conv["id"])
-        emit(evento="stato", testo="Riprendo la conversazione…")
+        emit(evento="stato", testo=t("Riprendo la conversazione…"))
 
     def run(self, cid: str, question: str):
         self.stop.clear()
@@ -1077,7 +1073,7 @@ class Turn:
         voice = None
         try:
             if not self.server.alive():
-                raise RuntimeError("la chat non è avviata: premi «Avvia chat»")
+                raise RuntimeError(t("la chat non è avviata: premi «Avvia chat»"))
             cfg = load_cfg()
             st = settings(cfg)
             if conv.get("chiusa"):
@@ -1093,24 +1089,22 @@ class Turn:
             save_conv(conv)
             has_mcp = self.mcp.refresh()
             if not has_mcp:
-                emit(evento="stato", testo="Il programma non risponde: per ora l'assistente non può leggere i dati "
-                                           "di SentiaVMS.")
+                emit(evento="stato", testo=t("Il programma non risponde: per ora l'assistente non può leggere i dati di SentiaVMS."))
             try:
                 load = json.loads(urllib.request.urlopen("http://127.0.0.1:47811/carico", timeout=2).read())
                 if load.get("camere_in_analisi"):
-                    emit(evento="stato", testo="Ci sono telecamere in analisi: la GPU è condivisa, le risposte "
-                                               "saranno più lente.")
+                    emit(evento="stato", testo=t("Ci sono telecamere in analisi: la GPU è condivisa, le risposte saranno più lente."))
             except Exception:
                 pass
             if not self.server.alive():
-                raise RuntimeError("la chat non è avviata: premi «Avvia chat»")
+                raise RuntimeError(t("la chat non è avviata: premi «Avvia chat»"))
             self.server.last_use = time.monotonic()
             tools = self.mcp.openai_tools()
             for step in range(MAX_PASSI + 1):
                 if self.stop.is_set():
                     break
                 self._make_room(conv, cfg)
-                emit(evento="stato", testo="Sto pensando…" if step == 0 else "Leggo i risultati…")
+                emit(evento="stato", testo=t("Sto pensando…") if step == 0 else t("Leggo i risultati…"))
                 text, think, calls, rough = self._ask(conv, cfg, tools, st["pensiero"], final=step >= MAX_PASSI)
                 self.server.last_use = time.monotonic()
                 if think.strip():                 # solo per l'app: il ragionamento non va nei messaggi del modello
@@ -1153,7 +1147,7 @@ class Turn:
                                                  f"(rif {', '.join(map(str, refs))}):", "_immagini": refs})
                 save_conv(conv)
             if self.stop.is_set():
-                voice["testo"] += ("\n\n" if voice["testo"] else "") + "_(interrotta)_"
+                voice["testo"] += ("\n\n" if voice["testo"] else "") + t("_(interrotta)_")
             conv["voci"].append(voice)
             save_conv(conv)
             emit(evento="fine", conversazione=cid, voce=voice)
@@ -1216,7 +1210,7 @@ def serve():
         a = req.get("azione")
         if a == "chiedi":
             if worker is not None and worker.is_alive():
-                emit(evento="errore", testo="sto ancora rispondendo alla domanda di prima")
+                emit(evento="errore", testo=t("sto ancora rispondendo alla domanda di prima"))
                 continue
             try:
                 cid = _safe_id(str(req.get("conversazione") or ""))
@@ -1251,7 +1245,7 @@ def serve():
                 server.stop()
             turn.close()
             mcp.close()
-            emit(evento="modello", stato="spento", testo="Chat terminata.")
+            emit(evento="modello", stato="spento", testo=t("Chat terminata."))
         elif a == "nuova":
             if worker is None or not worker.is_alive():
                 turn.close()
@@ -1261,7 +1255,7 @@ def serve():
                 set_idle_minutes(n)
                 emit(evento="inattivita", minuti=n)
             except Exception as e:
-                emit(evento="errore", testo=f"tempo di inattività non salvato: {e}")
+                emit(evento="errore", testo=t("tempo di inattività non salvato: {errore}", errore=e))
         elif a == "chiudi":
             break
     shutdown()

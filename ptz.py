@@ -31,6 +31,7 @@ BASE = Path(__file__).resolve().parent
 if str(BASE) not in sys.path:   # l'app lancia gli script con python -I
     sys.path.insert(0, str(BASE))
 import percorsi  # noqa: E402
+from lingua import t  # noqa: E402
 CONFIG = percorsi.config()
 DP_CONTROL, DP_STOP = 119, 116
 # direzione 0..7 -> velocita' ONVIF (x = destra, y = su)
@@ -52,7 +53,7 @@ class Ptz:
         cfg = json.loads(CONFIG.read_text())
         c = next((x for x in cfg.get("telecamere", []) if x.get("nome") == cam), None)
         if not c:
-            raise ValueError(f"camera '{cam}' non trovata in config.json")
+            raise ValueError(t("camera '{cam}' non trovata in config.json", cam=cam))
         return c
 
     def _onvif(self, cam: str):
@@ -64,7 +65,7 @@ class Ptz:
         if not isinstance(o, dict) or c.get("tuya"):
             return None
         if "INSERISCI" in c.get("url", ""):
-            raise ValueError(f"url di '{cam}' da compilare (IP e codice di verifica)")
+            raise ValueError(t("url di '{cam}' da compilare (IP e codice di verifica)", cam=cam))
         cl = onvif.Camera.from_rtsp(c["url"], int(o.get("porta", 80)), timeout=4)
         entry = (cl, cl.ptz_profile(str(o.get("profilo", "") or "")), max(0.1, min(1.0, float(o.get("velocita", 0.5)))))
         self.onvif[cam] = entry
@@ -75,12 +76,12 @@ class Ptz:
             return self.devices[cam]
         c = self._cam_cfg(cam)
         if not c.get("tuya"):
-            raise ValueError(f"camera '{cam}' senza dati PTZ (tuya o onvif) in config.json")
+            raise ValueError(t("camera '{cam}' senza dati PTZ (tuya o onvif) in config.json", cam=cam))
         m = re.search(r"(\d+\.\d+\.\d+\.\d+)", c.get("url", ""))
         if not m:
-            raise ValueError(f"IP della camera '{cam}' non trovato nell'url")
-        t = c["tuya"]
-        d = tinytuya.Device(t["device_id"], m.group(1), t["local_key"], version=float(t.get("versione_protocollo", "3.3")))
+            raise ValueError(t("IP della camera '{cam}' non trovato nell'url", cam=cam))
+        tu = c["tuya"]
+        d = tinytuya.Device(tu["device_id"], m.group(1), tu["local_key"], version=float(tu.get("versione_protocollo", "3.3")))
         d.set_socketTimeout(4)
         d.set_socketPersistent(True)
         # un solo tentativo di connessione (di serie 5, a 5 s l'uno dall'altro): riprovano _send e il watchdog, cosi'
@@ -103,7 +104,7 @@ class Ptz:
 
     def move(self, cam: str, direction: str):
         if direction not in {str(i) for i in range(8)}:
-            raise ValueError("direzione non valida")
+            raise ValueError(t("direzione non valida"))
         o = self._onvif(cam)
         if o:
             x, y = ONVIF_DIRS[direction]
@@ -166,7 +167,7 @@ def serve():
             elif req.get("cmd") == "stop":
                 ptz.stop(req["cam"])
             else:
-                raise ValueError("comando sconosciuto")
+                raise ValueError(t("comando sconosciuto"))
             out = {"ok": True}
         except Exception as e:
             out = {"ok": False, "errore": str(e)}

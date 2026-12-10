@@ -25,6 +25,7 @@ if str(BASE) not in sys.path:   # l'app lancia gli script con python -I
     sys.path.insert(0, str(BASE))
 import percorsi  # noqa: E402
 sys.path.insert(0, str(BASE))
+from lingua import t  # noqa: E402
 log = logging.getLogger("sentiavms")
 
 PERSON_GROUPS = ("familiari", "vicini", "sconosciuti")
@@ -55,14 +56,14 @@ def _events(E, c, root: str) -> set:
 def _plates(E, c, root: str) -> set:
     """Targhe dell'identita' (scritta a mano o lette nei suoi passaggi)."""
     out = set()
-    t = E.attrs(c, root).get("targa")
-    if t:
-        out.add(t)
+    pl = E.attrs(c, root).get("targa")
+    if pl:
+        out.add(pl)
     for leaf in E.leaves(c, root):
         r = c.execute("SELECT dati FROM rilevazioni WHERE id=?", (leaf,)).fetchone()
-        t = json.loads(r["dati"] or "{}").get("targa") if r else None
-        if t:
-            out.add(t)
+        pl = json.loads(r["dati"] or "{}").get("targa") if r else None
+        if pl:
+            out.add(pl)
     return out
 
 
@@ -96,6 +97,13 @@ def never(E, c, ra: str, rb: str, splits=None) -> str | None:
             or any(E._kept_apart(splits, leaf, rb, ra) for leaf in E.leaves(c, rb)):
         return "separate da te"
     return None
+
+
+def _why_text(why: str) -> str:
+    """Motivo di never() a parole (never() resta in italiano: si confronta)."""
+    return {"stessa o inesistente": t("stessa o inesistente"), "gruppi diversi": t("gruppi diversi"),
+            "due nomi diversi": t("due nomi diversi"), "figure della stessa scena": t("figure della stessa scena"),
+            "targhe diverse": t("targhe diverse"), "separate da te": t("separate da te")}.get(why, why)
 
 
 def _scores(E, items: list[dict]):
@@ -244,8 +252,8 @@ def _proposals_aspect(cfg, c, specie: str) -> dict:
             if never(E, c, ra, rb, splits) is not None:
                 continue
             doubt.append({"a": ra, "b": rb, "p": round(best, 4), "p_giorno": None,
-                          "motivo": "forma e colore simili" + (" (sopra la soglia, non unite per un'altra regola)"
-                                                               if best >= hi else "")})
+                          "motivo": t("forma e colore simili (sopra la soglia, non unite per un'altra regola)")
+                          if best >= hi else t("forma e colore simili")})
     cards, n = _cards(E, c, doubt)
     return {"automatici": [], "dubbi": cards, "dubbi_totale": n}
 
@@ -299,7 +307,8 @@ def _proposals_objects(cfg, c) -> dict:
         if never(E, c, ra, rb, splits) is not None:
             continue
         doubt.append({"a": ra, "b": rb, "p": round(min(sc, 1.0), 4), "p_giorno": None,
-                      "motivo": f"stesso punto ({ov * 100:.0f}% sovrapposti), aspetto simile ({look * 100:.0f}%)"})
+                      "motivo": t("stesso punto ({ov}% sovrapposti), aspetto simile ({look}%)",
+                                  ov=f"{ov * 100:.0f}", look=f"{look * 100:.0f}")})
     cards, n = _cards(E, c, doubt)
     return {"automatici": [], "dubbi": cards, "dubbi_totale": n}
 
@@ -317,7 +326,7 @@ def proposals_for(cfg: dict, kind: str) -> dict:
         return _proposals_aspect(cfg, c, "animale")
     if kind == "oggetti":
         return _proposals_objects(cfg, c)
-    raise ValueError(f"sezione sconosciuta: {kind}")
+    raise ValueError(t("sezione sconosciuta: {sezione}", sezione=kind))
 
 
 def _log(c, chi, esito, a, b, p=None, same=None):
@@ -369,7 +378,7 @@ def merge(cfg: dict, a: str, b: str, p=None) -> dict:
         ra, rb = E.root_of(c, a), E.root_of(c, b)
         why = never(E, c, ra, rb)
         if why and why != "separate da te":
-            raise ValueError(f"non si possono unire: {why}")
+            raise ValueError(t("non si possono unire: {motivo}", motivo=_why_text(why)))
         first = c.execute("SELECT COALESCE(MAX(n), 0) FROM audit").fetchone()[0]
         root = E.associate(c, [rb, ra])
         _log(c, "utente", "unisci", ra, rb, p)
@@ -413,7 +422,7 @@ if __name__ == "__main__":
         elif argv[0] == "--automatici":
             out = {"accorpati": apply_auto(cfg)}
         else:
-            out = {"errore": "comando sconosciuto"}
+            out = {"errore": t("comando sconosciuto")}
     except Exception as e:
         out = {"errore": str(e)}
     print(json.dumps(out, ensure_ascii=False, default=str))

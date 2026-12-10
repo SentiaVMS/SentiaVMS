@@ -78,8 +78,8 @@ struct DiskBar: View {
         let total = Double(max(scan.diskTotal, 1))
         let reserve = Double(min(scan.minFree, scan.diskFree)), usable = Double(scan.diskFree) - reserve
         let parts: [(String, Double, Color, Bool)] =
-            [("Registrazioni", Double(scan.recordings), perfFirst, false), ("Programma e modelli", Double(scan.programBytes), discoProgram, false), ("Analisi forense", Double(scan.forensicHere), discoForensic, false), ("Altro sul Mac", Double(scan.other), discoOther, false),
-             ("Libero", usable, discoFreeColor, false), ("Riserva", reserve, discoFreeColor, true)]
+            [(L("Registrazioni"), Double(scan.recordings), perfFirst, false), (L("Programma e modelli"), Double(scan.programBytes), discoProgram, false), (L("Analisi forense"), Double(scan.forensicHere), discoForensic, false), (L("Altro sul Mac"), Double(scan.other), discoOther, false),
+             (L("Libero"), usable, discoFreeColor, false), (L("Riserva"), reserve, discoFreeColor, true)]
         let shown = parts.filter { $0.1 > 0 }
         GeometryReader { g in
             let w = g.size.width - CGFloat(max(shown.count - 1, 0)) * 2
@@ -182,10 +182,10 @@ struct DiscoView: View {
     func alerts(_ s: DiscoScan) -> [(PerfLevel, String)] {
         var out: [(PerfLevel, String)] = []
         if let a = s.archive, a.free < s.minFree {
-            out.append((.crit, "Sul disco dell'analisi forense lo spazio libero è sotto il minimo di \(discoNum(s.minFreeGB)) GB: la raccolta delle prove dell'indagine è sospesa finché non liberi spazio su quel disco."))
+            out.append((.crit, L("Sul disco dell'analisi forense lo spazio libero è sotto il minimo di %@ GB: la raccolta delle prove dell'indagine è sospesa finché non liberi spazio su quel disco.", discoNum(s.minFreeGB))))
         }
-        if s.diskFree < s.minFree { out.append((.crit, "Lo spazio libero è sotto il minimo di \(discoNum(s.minFreeGB)) GB. Sotto la riserva, con le telecamere accese, si cancellano i giorni più vecchi (mai oggi), ma solo se basta a tornare sopra la riserva; altrimenti non si cancella niente e devi liberare spazio tu (qui sotto).")) }
-        else if let d = s.forecast().daysToLimit, d <= 3 { out.append((.warn, d == 0 ? "Oggi lo spazio libero arriva al minimo di \(discoNum(s.minFreeGB)) GB." : "Fra \(discoDays(d)) lo spazio libero arriva al minimo di \(discoNum(s.minFreeGB)) GB.")) }
+        if s.diskFree < s.minFree { out.append((.crit, L("Lo spazio libero è sotto il minimo di %@ GB. Sotto la riserva, con le telecamere accese, si cancellano i giorni più vecchi (mai oggi), ma solo se basta a tornare sopra la riserva; altrimenti non si cancella niente e devi liberare spazio tu (qui sotto).", discoNum(s.minFreeGB)))) }
+        else if let d = s.forecast().daysToLimit, d <= 3 { out.append((.warn, d == 0 ? L("Oggi lo spazio libero arriva al minimo di %@ GB.", discoNum(s.minFreeGB)) : L("Fra %@ lo spazio libero arriva al minimo di %@ GB.", discoDays(d), discoNum(s.minFreeGB)))) }
         return out
     }
 
@@ -200,12 +200,12 @@ struct DiscoView: View {
     }
 
     var loading: some View {
-        PerfCard(title: "Disco del Mac", icon: "internaldrive") {
+        PerfCard(title: L("Disco del Mac"), icon: "internaldrive") {
             HStack(spacing: 12) {
                 ProgressView().controlSize(.small)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Sto misurando le registrazioni…").font(.callout.weight(.medium))
-                    Text(store.scanningWhat.isEmpty ? "Ci vogliono pochi secondi." : store.scanningWhat).font(.caption).foregroundStyle(.secondary)
+                    Text(store.scanningWhat.isEmpty ? L("Ci vogliono pochi secondi.") : store.scanningWhat).font(.caption).foregroundStyle(.secondary)
                 }
             }
             RoundedRectangle(cornerRadius: 3).fill(discoFreeColor).frame(height: 18)
@@ -217,13 +217,13 @@ struct DiscoView: View {
     func disk(_ s: DiscoScan) -> some View {
         let used = 1 - Double(s.diskFree) / Double(max(s.diskTotal, 1))
         let lv: PerfLevel = s.diskFree < s.minFree ? .crit : Double(s.diskFree) < Double(s.minFree) + 10e9 ? .warn : .ok
-        return PerfCard(title: "Disco del Mac", icon: "internaldrive") {
+        return PerfCard(title: L("Disco del Mac"), icon: "internaldrive") {
             HStack(spacing: 14) {
                 RingGauge(value: used, text: discoNum(used * 100) + "%", level: lv)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("\(discoSize(s.diskFree)) liberi di \(discoSize(s.diskTotal)) · \(discoNum(used * 100))% occupato").font(.title3.weight(.semibold)).monospacedDigit()
-                    StatusChip(level: lv, text: lv == .ok ? "Spazio sufficiente" : lv == .warn ? "Poco spazio" : "Disco quasi pieno")
-                    Text(s.entries.isEmpty ? "Sul disco non ci sono registrazioni." : "Le registrazioni occupano \(discoSize(s.recordings)) (\(discoNum(Double(s.recordings) / Double(max(s.diskTotal, 1)) * 100, 1))% del disco).")
+                    Text(L("%@ liberi di %@ · %@%% occupato", discoSize(s.diskFree), discoSize(s.diskTotal), discoNum(used * 100))).font(.title3.weight(.semibold)).monospacedDigit()
+                    StatusChip(level: lv, text: lv == .ok ? L("Spazio sufficiente") : lv == .warn ? L("Poco spazio") : L("Disco quasi pieno"))
+                    Text(s.entries.isEmpty ? L("Sul disco non ci sono registrazioni.") : L("Le registrazioni occupano %@ (%@%% del disco).", discoSize(s.recordings), discoNum(Double(s.recordings) / Double(max(s.diskTotal, 1)) * 100, 1)))
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 0)
@@ -232,16 +232,16 @@ struct DiscoView: View {
             }
             DiskBar(scan: s)
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 10, alignment: .leading)], alignment: .leading, spacing: 8) {
-                LegendDot(color: perfFirst, title: "Registrazioni", value: discoSize(s.recordings))
-                LegendDot(color: discoProgram, title: "Programma e modelli", value: discoSize(s.programBytes))
+                LegendDot(color: perfFirst, title: L("Registrazioni"), value: discoSize(s.recordings))
+                LegendDot(color: discoProgram, title: L("Programma e modelli"), value: discoSize(s.programBytes))
                     .help("Il programma e i modelli che riconoscono le persone (anche quelli nella cartella del servizio). Servono per funzionare: da qui non si eliminano.")
                 if s.forensicHere > 0 {
-                    LegendDot(color: discoForensic, title: "Analisi forense", value: discoSize(s.forensicHere))
+                    LegendDot(color: discoForensic, title: L("Analisi forense"), value: discoSize(s.forensicHere))
                         .help(forensicHelp(s))
                 }
-                LegendDot(color: discoOther, title: "Altro sul Mac", value: discoSize(s.other))
-                LegendDot(color: discoFreeColor, title: "Libero", value: discoSize(s.diskFree))
-                LegendDot(color: discoFreeColor, title: "di cui riserva", value: discoNum(s.minFreeGB) + " GB", striped: true)
+                LegendDot(color: discoOther, title: L("Altro sul Mac"), value: discoSize(s.other))
+                LegendDot(color: discoFreeColor, title: L("Libero"), value: discoSize(s.diskFree))
+                LegendDot(color: discoFreeColor, title: L("di cui riserva"), value: discoNum(s.minFreeGB) + " GB", striped: true)
                     .help("Lo spazio che deve restare libero. Sotto la riserva, con le telecamere accese, si cancellano i giorni più vecchi (mai oggi), ma solo se basta a tornare sopra la riserva; altrimenti non si cancella niente e devi liberare spazio tu (nel menu della barra compare un avviso).")
             }
         }
@@ -252,16 +252,16 @@ struct DiscoView: View {
         let total = Double(max(a.total, 1)), used = 1 - Double(a.free) / total
         let lv: PerfLevel = a.free < s.minFree ? .crit : Double(a.free) < Double(s.minFree) + 10e9 ? .warn : .ok
         let reserve = Double(min(s.minFree, a.free)), otherHere = Double(max(0, a.total - a.free - s.forensicBytes))
-        let parts: [(String, Double, Color, Bool)] = [("Analisi forense", Double(s.forensicBytes), discoForensic, false),
-                                                       ("Altro su questo disco", otherHere, discoOther, false),
-                                                       ("Libero", Double(a.free) - reserve, discoFreeColor, false), ("Riserva", reserve, discoFreeColor, true)]
+        let parts: [(String, Double, Color, Bool)] = [(L("Analisi forense"), Double(s.forensicBytes), discoForensic, false),
+                                                       (L("Altro su questo disco"), otherHere, discoOther, false),
+                                                       (L("Libero"), Double(a.free) - reserve, discoFreeColor, false), (L("Riserva"), reserve, discoFreeColor, true)]
         let shown = parts.filter { $0.1 > 0 }
-        return PerfCard(title: a.name.isEmpty ? "Disco dell'analisi forense" : "Disco dell'analisi forense · \(a.name)", icon: "externaldrive") {
+        return PerfCard(title: a.name.isEmpty ? L("Disco dell'analisi forense") : L("Disco dell'analisi forense · %@", a.name), icon: "externaldrive") {
             HStack(spacing: 14) {
                 RingGauge(value: used, text: discoNum(used * 100) + "%", level: lv)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("\(discoSize(a.free)) liberi di \(discoSize(a.total)) · \(discoNum(used * 100))% occupato").font(.title3.weight(.semibold)).monospacedDigit()
-                    StatusChip(level: lv, text: lv == .ok ? "Spazio sufficiente" : lv == .warn ? "Poco spazio" : "Disco quasi pieno")
+                    Text(L("%@ liberi di %@ · %@%% occupato", discoSize(a.free), discoSize(a.total), discoNum(used * 100))).font(.title3.weight(.semibold)).monospacedDigit()
+                    StatusChip(level: lv, text: lv == .ok ? L("Spazio sufficiente") : lv == .warn ? L("Poco spazio") : L("Disco quasi pieno"))
                     Text("L'archivio dell'analisi sta su un altro disco: \(a.path)").font(.caption).foregroundStyle(.secondary)
                         .lineLimit(1).truncationMode(.middle).help(a.path)
                 }
@@ -281,17 +281,17 @@ struct DiscoView: View {
             .frame(height: 18)
             .accessibilityElement().accessibilityLabel("Occupazione del disco dell'analisi forense")
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 10, alignment: .leading)], alignment: .leading, spacing: 8) {
-                LegendDot(color: discoForensic, title: "Analisi forense", value: discoSize(s.forensicBytes)).help(forensicHelp(s))
-                LegendDot(color: discoOther, title: "Altro su questo disco", value: discoSize(otherHere))
-                LegendDot(color: discoFreeColor, title: "Libero", value: discoSize(a.free))
-                LegendDot(color: discoFreeColor, title: "di cui riserva", value: discoNum(s.minFreeGB) + " GB", striped: true)
+                LegendDot(color: discoForensic, title: L("Analisi forense"), value: discoSize(s.forensicBytes)).help(forensicHelp(s))
+                LegendDot(color: discoOther, title: L("Altro su questo disco"), value: discoSize(otherHere))
+                LegendDot(color: discoFreeColor, title: L("Libero"), value: discoSize(a.free))
+                LegendDot(color: discoFreeColor, title: L("di cui riserva"), value: discoNum(s.minFreeGB) + " GB", striped: true)
                     .help("Lo spazio che deve restare libero anche su questo disco. Sotto la riserva si sospende la raccolta delle prove dell'indagine (le registrazioni continuano).")
             }
         }
     }
 
     func empty(_ s: DiscoScan) -> some View {
-        PerfCard(title: "Registrazioni", icon: "film.stack") {
+        PerfCard(title: L("Registrazioni"), icon: "film.stack") {
             VStack(spacing: 6) {
                 Image(systemName: "tray").font(.system(size: 28)).foregroundStyle(.tertiary)
                 Text("Nessuna registrazione").font(.callout.weight(.medium))
@@ -305,7 +305,7 @@ struct DiscoView: View {
     // --- Cosa occupa spazio
     func types(_ s: DiscoScan) -> some View {
         let data = DiscoKind.allCases.map { k in (k, s.bytes { $0.kind == k }, s.files { $0.kind == k }) }
-        return PerfCard(title: "Registrazioni", icon: "film.stack") {
+        return PerfCard(title: L("Registrazioni"), icon: "film.stack") {
             HStack(spacing: 16) {
                 Chart(data.filter { $0.1 > 0 }, id: \.0) { d in
                     SectorMark(angle: .value("Spazio", Double(d.1)), innerRadius: .ratio(0.64), angularInset: 1.5)
@@ -326,7 +326,7 @@ struct DiscoView: View {
                             RoundedRectangle(cornerRadius: 2).fill(d.0.color).frame(width: 9, height: 9)
                             VStack(alignment: .leading, spacing: 0) {
                                 Text(d.0.title).font(.callout)
-                                Text(d.1 == 0 ? "niente" : "\(discoSize(d.1)) · \(d.0 == .eventi ? eventsText(s) : discoFiles(d.2))").font(.caption).foregroundStyle(.secondary).monospacedDigit()
+                                Text(d.1 == 0 ? L("niente") : discoSize(d.1) + " · " + (d.0 == .eventi ? eventsText(s) : discoFiles(d.2))).font(.caption).foregroundStyle(.secondary).monospacedDigit()
                             }
                         }
                     }
@@ -341,10 +341,10 @@ struct DiscoView: View {
     func forensicGrowing(_ s: DiscoScan) -> Bool { s.forensicRate > 0 && s.cameras.contains(where: \.active) }
     /// Archivio, prove dell'indagine e prove tenute dell'analisi comportamentale (FORENSE).
     func forensicHelp(_ s: DiscoScan) -> String {
-        "Archivio delle classificazioni, prove dell'indagine (ruotano come le registrazioni, tranne quelle ancora da classificare o da decidere in un'analisi) e prove che hai scelto di tenere archiviando le analisi (restano finché non le togli dal Quadro)."
+        L("Archivio delle classificazioni, prove dell'indagine (ruotano come le registrazioni, tranne quelle ancora da classificare o da decidere in un'analisi) e prove che hai scelto di tenere archiviando le analisi (restano finché non le togli dal Quadro).")
     }
 
-    func eventsText(_ s: DiscoScan) -> String { let n = s.files { $0.kind == .eventi } / 2; return n == 1 ? "1 evento" : "\(discoNum(Double(n))) eventi" }
+    func eventsText(_ s: DiscoScan) -> String { let n = s.files { $0.kind == .eventi } / 2; return n == 1 ? L("1 evento") : L("%@ eventi", discoNum(Double(n))) }
 
     // --- Quanto durera'
     func forecast(_ s: DiscoScan) -> some View {
@@ -353,30 +353,30 @@ struct DiscoView: View {
         let head: String
         var body: String
         if f.ratePerDay <= 0 {
-            head = "Nessuna telecamera sta registrando"; body = "Lo spazio occupato non cresce."
+            head = L("Nessuna telecamera sta registrando"); body = L("Lo spazio occupato non cresce.")
         } else if let d = f.daysToLimit {
-            head = d == 0 ? "Lo spazio è già al minimo" : "Spazio al minimo fra \(discoDays(d))"
+            head = d == 0 ? L("Lo spazio è già al minimo") : L("Spazio al minimo fra %@", discoDays(d))
             if let k = f.keptDays, !f.limitByForensic, !(f.forensicPerDay > 0 && Int(k.rounded(.down)) >= f.wanted) {
-                body = "Da quel momento i giorni più vecchi vengono cancellati prima: resteranno circa \(discoDays(Int(k.rounded(.down)))) invece di \(f.wanted)."
+                body = L("Da quel momento i giorni più vecchi vengono cancellati prima: resteranno circa %@ invece di %lld.", discoDays(Int(k.rounded(.down))), f.wanted)
             } else {
                 // registrazioni gia' a regime (o nessuna che cresce, o i giorni bastano): lo spazio lo prendono le prove dell'indagine
-                body = "Da quel momento i giorni più vecchi delle registrazioni vengono cancellati prima, perché le prove dell'indagine continuano a crescere."
+                body = L("Da quel momento i giorni più vecchi delle registrazioni vengono cancellati prima, perché le prove dell'indagine continuano a crescere.")
             }
         } else {
-            head = "Lo spazio basta"
+            head = L("Lo spazio basta")
             // con le prove dell'indagine lo spazio libero continua a scendere: si dice quanto ne resta fra 60 giorni
             let free = f.forensicPerDay > 0 ? (f.points.last?.1 ?? Double(s.diskFree))
                 : Double(s.diskFree) - (f.steady - Double(s.bytes { $0.kind.rotates }))
-            body = "A regime le registrazioni occupano circa \(discoSize(f.steady))"
-                + (f.forensicPerDay > 0 ? "; fra 60 giorni restano liberi circa \(discoSize(free))." : " e restano liberi circa \(discoSize(free)).")
+            body = f.forensicPerDay > 0 ? L("A regime le registrazioni occupano circa %@; fra 60 giorni restano liberi circa %@.", discoSize(f.steady), discoSize(free))
+                : L("A regime le registrazioni occupano circa %@ e restano liberi circa %@.", discoSize(f.steady), discoSize(free))
         }
         if f.forensicPerDay > 0 {
-            body += " Nel conto ci sono anche le prove dell'indagine: crescono di circa \(discoSize(f.forensicPerDay)) al giorno e non si cancellano da sole: le elimini tu da «Prove dell'indagine»."
+            body += " " + L("Nel conto ci sono anche le prove dell'indagine: crescono di circa %@ al giorno e non si cancellano da sole: le elimini tu da «Prove dell'indagine».", discoSize(f.forensicPerDay))
         }
         let top = max(Double(s.diskFree), Double(s.minFree) * 1.5) / 1e9
-        return PerfCard(title: "Quanto durerà", icon: "calendar.badge.clock") {
+        return PerfCard(title: L("Quanto durerà"), icon: "calendar.badge.clock") {
             VStack(alignment: .leading, spacing: 3) {
-                StatusChip(level: lv, text: lv == .ok ? "Nessun intervento necessario" : lv == .warn ? "Conservazione più corta del previsto" : "Sotto il minimo")
+                StatusChip(level: lv, text: lv == .ok ? L("Nessun intervento necessario") : lv == .warn ? L("Conservazione più corta del previsto") : L("Sotto il minimo"))
                 Text(head).font(.title3.weight(.semibold))
                 Text(body).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
@@ -389,7 +389,7 @@ struct DiscoView: View {
                             .foregroundStyle(perfFirst).lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
                     }
                     RuleMark(y: .value("minimo", s.minFreeGB)).foregroundStyle(Color.orange).lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 3]))
-                        .annotation(position: .top, alignment: .trailing, spacing: 1) { Text("riserva \(discoNum(s.minFreeGB)) GB").font(.caption2).foregroundStyle(.secondary) }
+                        .annotation(position: .top, alignment: .trailing, spacing: 1) { Text(L("riserva %@ GB", discoNum(s.minFreeGB))).font(.caption2).foregroundStyle(.secondary) }
                 }
                 .chartYScale(domain: 0...top)
                 .chartXAxis(.hidden)
@@ -404,9 +404,9 @@ struct DiscoView: View {
                 HStack { Text("oggi"); Spacer(); Text("GB liberi previsti"); Spacer(); Text("fra 60 giorni") }.font(.caption2).foregroundStyle(.secondary)
             }
             HStack(spacing: 18) {
-                Detail(label: "Ogni giorno", value: f.ratePerDay > 0 ? (f.estimated ? "circa " : "") + discoSize(f.ratePerDay) : "—")
-                Detail(label: "A regime", value: f.ratePerDay > 0 ? discoSize(f.steady) : "—")
-                Detail(label: "Posto sul disco per", value: f.keptDays.map { $0 > 365 ? "oltre un anno" : discoDays(Int($0)) } ?? "—")
+                Detail(label: L("Ogni giorno"), value: f.ratePerDay > 0 ? (f.estimated ? L("circa %@", discoSize(f.ratePerDay)) : discoSize(f.ratePerDay)) : "—")
+                Detail(label: L("A regime"), value: f.ratePerDay > 0 ? discoSize(f.steady) : "—")
+                Detail(label: L("Posto sul disco per"), value: f.keptDays.map { $0 > 365 ? L("oltre un anno") : discoDays(Int($0)) } ?? "—")
             }
             if f.estimated { Text("Stima sulle sole ore di oggi: diventa più precisa da domani.").font(.caption2).foregroundStyle(.secondary) }
         }
@@ -423,9 +423,9 @@ struct DiscoView: View {
             .sorted { ($0.kind.rawValue, $0.day) < ($1.kind.rawValue, $1.day) }
         let sel = selectedDay ?? hoverDay
         let top = (Dictionary(grouping: shown, by: \.day).values.map { $0.reduce(0.0) { $0 + Double($1.bytes) } }.max() ?? 1e9) / 1e9
-        return PerfCard(title: "Giorno per giorno", icon: "chart.bar") {
+        return PerfCard(title: L("Giorno per giorno"), icon: "chart.bar") {
             HStack {
-                Text(sel.map { d in "\(discoDay(d, long: true).capitalizedFirst) · \(discoSize(s.bytes { $0.day == d }))" } ?? "Passa sopra un giorno per i dettagli, fai clic per selezionarlo.")
+                Text(sel.map { d in "\(discoDay(d, long: true).capitalizedFirst) · \(discoSize(s.bytes { $0.day == d }))" } ?? L("Passa sopra un giorno per i dettagli, fai clic per selezionarlo."))
                     .font(.callout).foregroundStyle(sel == nil ? .secondary : .primary).monospacedDigit().lineLimit(1)
                 Spacer()
                 Picker("", selection: $range) { Text("14 giorni").tag(14); Text("30 giorni").tag(30); Text("Tutto").tag(0) }
@@ -481,7 +481,7 @@ struct DiscoView: View {
         let full = rows.filter { $0.1.contains { $0.1 > 0 } }.sorted { $0.1.reduce(0) { $0 + $1.1 } > $1.1.reduce(0) { $0 + $1.1 } }
         let emptyRows = rows.filter { r in !r.1.contains { $0.1 > 0 } }
         let maxB = full.map { $0.1.reduce(0) { $0 + $1.1 } }.max() ?? 1
-        return PerfCard(title: "Telecamere", icon: "video") {
+        return PerfCard(title: L("Telecamere"), icon: "video") {
             // finestra stretta: sparisce la colonna «Al giorno» (resta nel suggerimento della riga)
             ViewThatFits(in: .horizontal) {
                 ForEach([false, true], id: \.self) { compact in
@@ -497,7 +497,7 @@ struct DiscoView: View {
                 }
             }
             if !emptyRows.isEmpty {
-                Button(showEmptyCams ? "Nascondi le telecamere senza registrazioni" : emptyRows.count == 1 ? "Mostra l'altra telecamera senza registrazioni" : "Mostra altre \(emptyRows.count) telecamere senza registrazioni") { showEmptyCams.toggle() }
+                Button(showEmptyCams ? L("Nascondi le telecamere senza registrazioni") : emptyRows.count == 1 ? L("Mostra l'altra telecamera senza registrazioni") : L("Mostra altre %lld telecamere senza registrazioni", emptyRows.count)) { showEmptyCams.toggle() }
                     .buttonStyle(.link).font(.caption)
             }
             Text("«Conserva per» conta i giorni oltre a oggi: con 1 restano oggi e ieri. Il giorno si cancella intero, eventi compresi.")
@@ -509,24 +509,24 @@ struct DiscoView: View {
         let total = parts.reduce(0) { $0 + $1.1 }
         let rates = r.members.filter(\.active).map { s.dailyRate($0.name) }
         let rate = (rates.reduce(0) { $0 + $1.bytes }, rates.contains { $0.estimated })
-        let state = !r.known ? "non più in elenco" : r.active ? "in funzione" : "spenta"
+        let state = !r.known ? L("non più in elenco") : r.active ? L("in funzione") : L("spenta")
         GridRow {
             VStack(alignment: .leading, spacing: 0) {
                 Text(r.title).font(.callout).lineLimit(1)
-                Text(r.members.count > 1 ? "\(r.members.count) obiettivi · \(state)" : state).font(.caption2).foregroundStyle(!r.known ? warningColor : .secondary)
+                Text(r.members.count > 1 ? L("%lld obiettivi · %@", r.members.count, state) : state).font(.caption2).foregroundStyle(!r.known ? warningColor : .secondary)
             }
             .frame(minWidth: compact ? 70 : 120, alignment: .leading)
-            .help(r.members.count > 1 ? "Obiettivi: " + r.names.joined(separator: ", ") : "")
+            .help(r.members.count > 1 ? L("Obiettivi: %@", r.names.joined(separator: ", ")) : "")
             CamBar(parts: parts, maxBytes: maxB).frame(minWidth: compact ? 40 : 90, maxWidth: .infinity)
                 .help(parts.filter { $0.1 > 0 }.map { "\($0.0.title): \(discoSize($0.1))" }.joined(separator: "\n"))
             Text(total == 0 ? "—" : discoSize(total)).font(.callout).monospacedDigit().gridColumnAlignment(.trailing)
-            if !compact { Text(rate.0 > 0 ? (rate.1 ? "circa " : "") + discoSize(rate.0) : "—").font(.callout).monospacedDigit().foregroundStyle(.secondary).gridColumnAlignment(.trailing) }
+            if !compact { Text(rate.0 > 0 ? (rate.1 ? L("circa %@", discoSize(rate.0)) : discoSize(rate.0)) : "—").font(.callout).monospacedDigit().foregroundStyle(.secondary).gridColumnAlignment(.trailing) }
             if r.known {
                 // un solo valore per la telecamera fisica: scritto su tutti i suoi obiettivi
                 let days = r.members.map(\.keepDays).max() ?? 1
                 VStack(alignment: .trailing, spacing: 0) {
                     Stepper(value: Binding(get: { days }, set: { v in r.names.forEach { store.setKeepDays($0, v) } }), in: 0...365) {
-                        Text(days == 0 ? "solo oggi" : discoDays(days)).font(.callout).monospacedDigit().frame(minWidth: 62, alignment: .trailing)
+                        Text(days == 0 ? L("solo oggi") : discoDays(days)).font(.callout).monospacedDigit().frame(minWidth: 62, alignment: .trailing)
                     }
                     if Set(r.members.map(\.keepDays)).count > 1 {
                         Text("obiettivi diversi").font(.caption2).foregroundStyle(warningColor)
@@ -549,7 +549,7 @@ struct DiscoView: View {
 
     // --- Pulizia automatica
     func automatic(_ s: DiscoScan) -> some View {
-        PerfCard(title: "Pulizia automatica", icon: "arrow.3.trianglepath") {
+        PerfCard(title: L("Pulizia automatica"), icon: "arrow.3.trianglepath") {
             HStack {
                 VStack(alignment: .leading, spacing: 1) {
                     Text("Tieni sempre liberi sul disco").font(.callout)
@@ -578,14 +578,14 @@ struct DiscoView: View {
         let old = cal.date(byAdding: .day, value: -29, to: s.today)!
         let orphans = Set(s.cameras.filter { !$0.known }.map(\.name))
         let saved = s.bytes { !$0.kind.rotates && $0.day < old && !orphans.contains($0.cam) }
-        if saved > 0 { out.append(("Clip e screenshot più vecchi di 30 giorni", "Li hai salvati a mano dalla vista dal vivo: non si cancellano da soli.", saved, DiscoSelection(kinds: [.clip, .screenshot], period: .keep30))) }
+        if saved > 0 { out.append((L("Clip e screenshot più vecchi di 30 giorni"), L("Li hai salvati a mano dalla vista dal vivo: non si cancellano da soli."), saved, DiscoSelection(kinds: [.clip, .screenshot], period: .keep30))) }
         let ob = s.bytes { orphans.contains($0.cam) }
-        if ob > 0 { out.append(("Registrazioni di telecamere non più in elenco", "Telecamere eliminate o rinominate: le loro registrazioni sono rimaste sul disco e non si cancellano da sole per età (solo se manca spazio).", ob, DiscoSelection(kinds: Set(DiscoKind.allCases), cams: orphans, period: .everything))) }
+        if ob > 0 { out.append((L("Registrazioni di telecamere non più in elenco"), L("Telecamere eliminate o rinominate: le loro registrazioni sono rimaste sul disco e non si cancellano da sole per età (solo se manca spazio)."), ob, DiscoSelection(kinds: Set(DiscoKind.allCases), cams: orphans, period: .everything))) }
         return out
     }
     func cleanup(_ s: DiscoScan) -> some View {
         let sug = suggestions(s)
-        return PerfCard(title: "Libera spazio", icon: "trash") {
+        return PerfCard(title: L("Libera spazio"), icon: "trash") {
             if sug.isEmpty {
                 Text("Niente da segnalare: non ci sono vecchie clip, vecchi screenshot o registrazioni rimaste da telecamere eliminate.")
                     .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)

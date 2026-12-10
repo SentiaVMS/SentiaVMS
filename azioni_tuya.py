@@ -46,6 +46,7 @@ import tinytuya
 
 import shelly
 import telegram
+from lingua import t
 from tuya_dispositivi import vietato
 
 log = logging.getLogger("sentiavms")
@@ -60,7 +61,13 @@ def fmt_s(s: float) -> str:
 
 
 def value_name(v) -> str:
+    """Stato in parole per il registro (italiano)."""
     return {True: "acceso", False: "spento"}.get(v, str(v)) if isinstance(v, bool) else str(v)
+
+
+def value_text(v) -> str:
+    """Stato in parole per i messaggi, nella lingua in uso."""
+    return (t("acceso") if v else t("spento")) if isinstance(v, bool) else str(v)
 
 
 SHELLY_REFRESH_S = 60   # il timer di Shelly si allunga al massimo ogni 60 s (cloud: 1 richiesta al secondo)
@@ -84,7 +91,7 @@ class Action:
         # avviso Telegram quando il dispositivo e' nello stato da avviso_dopo_secondi (es. dispositivo acceso
         # e arrivato a regime: pronto all'uso); solo se e' ancora in quello stato
         self.notify_s = max(0.0, float(a.get("avviso_dopo_secondi") or 0))
-        self.notify_text = str(a.get("testo_avviso") or "").strip() or f"{self.name}: pronto"
+        self.notify_text = str(a.get("testo_avviso") or "").strip() or t("{nome}: pronto", nome=self.name)
         self.notified = False
         self.applied = self.reverted = self.skipped = False
         self.revert_ok = None   # esito del rientro (False = il dispositivo non ha risposto)
@@ -209,7 +216,7 @@ class Action:
 class Incident:
     def __init__(self, owner: "Actions", cam: str, when: str, what: str | None = None):
         self.owner, self.cam, self.when = owner, cam, when
-        self.what = what or f"Evento su {cam}"     # soggetto dei messaggi (quale evento)
+        self.what = what or t("Evento su {camera}", camera=cam)     # soggetto dei messaggi (quale evento)
         self.acts = [Action(a, owner.cfg) for a in owner.valid_actions()]
         self.t0 = time.monotonic()
         self.last_seen = self.t0
@@ -256,18 +263,18 @@ class Incident:
         parts = []
         for act in self.acts:
             if final and act.revert_ok is False:
-                parts.append(f"{act.name} NON tornato {value_name(act.final)} (non risponde)")
+                parts.append(t("{nome} NON tornato {stato} (non risponde)", nome=act.name, stato=value_text(act.final)))
                 continue
             if final and act.skipped and not act.applied:
-                parts.append(f"{act.name} non attivato")
+                parts.append(t("{nome} non attivato", nome=act.name))
                 continue
             v = act.final if final else act.state
             extra = ""
             if not final and act.delay:
-                extra = f" (fra {act.delay:.0f} s)"
+                extra = t(" (fra {secondi} s)", secondi=f"{act.delay:.0f}")
             if not final and act.notify_s:
-                extra += f", avviso fra {fmt_s(act.delay + act.notify_s)}"
-            parts.append(f"{act.name} {value_name(v)}" + extra)
+                extra += t(", avviso fra {tempo}", tempo=fmt_s(act.delay + act.notify_s))
+            parts.append(f"{act.name} {value_text(v)}" + extra)
         return ", ".join(parts)
 
     def run(self):
@@ -279,16 +286,19 @@ class Incident:
             rets = []
             for a in self.acts:
                 d = self.dur(a)
-                rets.append(f"{a.name} {value_name(a.final)} " +
-                            ("solo con \"Annulla e ripristina\"" if d is None else f"{fmt_s(d)} dopo l'ultimo rilevamento") +
-                            (" (resta se confermi l'allarme)" if d is not None and a.keep_on_alarm else ""))
-            ret = "Rientro: " + "; ".join(rets) + "." + self._pause_note()
-            self.token = telegram.ask(self.owner.cfg, f"{self.what} alle {self.when}: {self.summary()}. {ret}",
-                                      [("Annulla e ripristina", "annulla")], self._on_button, ttl=30 * 86400,
+                rets.append(f"{a.name} {value_text(a.final)} " +
+                            (t("solo con \"Annulla e ripristina\"") if d is None
+                             else t("{tempo} dopo l'ultimo rilevamento", tempo=fmt_s(d))) +
+                            (t(" (resta se confermi l'allarme)") if d is not None and a.keep_on_alarm else ""))
+            ret = t("Rientro: {elenco}.", elenco="; ".join(rets)) + self._pause_note()
+            self.token = telegram.ask(self.owner.cfg, t("{evento} alle {ora}: {azioni}. {rientro}", evento=self.what,
+                                                        ora=self.when, azioni=self.summary(), rientro=ret),
+                                      [(t("Annulla e ripristina"), "annulla")], self._on_button, ttl=30 * 86400,
                                       need="automazioni")
             delivery_deadline = time.monotonic() + DELIVERY_WAIT_S
         elif self.alarm_by:
-            self._reset_button(f"Effrazione confermata da {self.alarm_by} su {self.cam} ({self.when}): {self.summary()}.")
+            self._reset_button(t("Effrazione confermata da {utente} su {camera} ({ora}): {azioni}.", utente=self.alarm_by,
+                                 camera=self.cam, ora=self.when, azioni=self.summary()))
         while True:
             if delivery_deadline and (telegram.delivered(self.token) or time.monotonic() > delivery_deadline):
                 if self.tg and not telegram.delivered(self.token):
@@ -323,7 +333,7 @@ class Incident:
                         else:
                             act.skipped = True
                             log.error("azioni: [%s] %s NON comandato (%s)", self.cam, act.name, value_name(act.state))
-                            telegram.send_text(self.owner.cfg, f"ATTENZIONE: {act.name} non risponde, non è stato {value_name(act.state)}.", need="automazioni")
+                            telegram.send_text(self.owner.cfg, t("ATTENZIONE: {nome} non risponde, non è stato {stato}.", nome=act.name, stato=value_text(act.state)), need="automazioni")
                             continue
                     pending = True
                     continue
@@ -342,14 +352,18 @@ class Incident:
             self.cancel.wait(0.5)
         self.done = True
         if self.token:
-            who = f"Annullato da {self.cancelled_by}" if self.cancelled_by else "Rientrato"
+            by = self.cancelled_by
+            if by == "arresto del servizio":
+                by = t("arresto del servizio")
+            who = t("Annullato da {chi}", chi=by) if self.cancelled_by else t("Rientrato")
             pause = ""
             left = self.owner.paused_until - time.monotonic()
             if str(self.cancelled_by or "").startswith("@") and left > 0:   # annullato dal pulsante: la pausa si dice
-                pause = (" Automazioni in pausa fino alle "
-                         f"{time.strftime('%H:%M', time.localtime(time.time() + left))}.")
+                pause = " " + t("Automazioni in pausa fino alle {ora}.",
+                                ora=time.strftime('%H:%M', time.localtime(time.time() + left)))
             # esito sotto il soggetto, come l'allarme: nella chat resta quale evento era (revisione UX 26/11)
-            telegram.close_ask(self.token, f"{self.what} alle {self.when}.\n\n→ {who}: {self.summary(final=True)}.{pause}")
+            telegram.close_ask(self.token, t("{evento} alle {ora}.\n\n→ {esito}: {azioni}.", evento=self.what, ora=self.when,
+                                             esito=who, azioni=self.summary(final=True)) + pause)
         log.info("azioni: [%s] intervento concluso%s", self.cam, f", annullato da {self.cancelled_by}" if self.cancelled_by else "")
 
     def _pause_note(self) -> str:
@@ -358,25 +372,26 @@ class Incident:
             m = float(self.owner.s.get("pausa_dopo_annulla_minuti", 10))
         except (TypeError, ValueError):
             return ""
-        return f" (Annullando, le automazioni restano in pausa {fmt_s(m * 60)}.)" if m > 0 else ""
+        return " " + t("(Annullando, le automazioni restano in pausa {tempo}.)", tempo=fmt_s(m * 60)) if m > 0 else ""
 
     def _keep_text(self) -> str:
         kept = [a.name for a in self.acts if a.keep_on_alarm and not a.skipped]
         others = [a for a in self.acts if not a.keep_on_alarm and not a.reverted and not a.skipped]
-        t = (", ".join(kept) + (" resta" if len(kept) == 1 else " restano") + " nello stato finché non premi "
-             "«Annulla e ripristina».")
+        txt = (t("{nomi} resta nello stato finché non premi «Annulla e ripristina».", nomi=", ".join(kept)) if len(kept) == 1
+               else t("{nomi} restano nello stato finché non premi «Annulla e ripristina».", nomi=", ".join(kept)))
         if others:
-            t += " Altre azioni: rientro come impostato (" + ", ".join(a.name for a in others) + ")."
-        return t
+            txt += " " + t("Altre azioni: rientro come impostato ({nomi}).", nomi=", ".join(a.name for a in others))
+        return txt
 
     def _reset_button(self, text: str):
         """Messaggio con il pulsante "Annulla e ripristina" (sostituisce quello precedente, che perde i pulsanti)."""
         old = self.token
         self.token = telegram.ask(self.owner.cfg, text + " " + self._keep_text() + self._pause_note(),
-                                  [("Annulla e ripristina", "annulla")], self._on_button, ttl=30 * 86400,
+                                  [(t("Annulla e ripristina"), "annulla")], self._on_button, ttl=30 * 86400,
                                       need="automazioni")
         if old:
-            telegram.close_ask(old, f"{self.what} alle {self.when}: aggiornato dopo la conferma dell'allarme (messaggio sotto).")
+            telegram.close_ask(old, t("{evento} alle {ora}: aggiornato dopo la conferma dell'allarme (messaggio sotto).",
+                                      evento=self.what, ora=self.when))
 
     def alarm_confirmed(self, user: str) -> bool:
         """Effrazione confermata da Telegram: le azioni resta_attiva_con_allarme non rientrano piu' da sole.
@@ -406,7 +421,7 @@ class Incident:
                         act.revert_ok = None
         log.warning("azioni: [%s] allarme confermato da %s: fino all'annullamento resta: %s", self.cam, user,
                     ", ".join(a.name for a in self.acts if a.keep_on_alarm) or "nessuna azione")
-        self._reset_button(f"Effrazione confermata da {user} su {self.cam} ({self.when}).")
+        self._reset_button(t("Effrazione confermata da {utente} su {camera} ({ora}).", utente=user, camera=self.cam, ora=self.when))
         return True
 
     def _revert(self, act: Action, why: str):
@@ -418,7 +433,7 @@ class Incident:
             log.warning("azioni: [%s] %s -> %s (%s)", self.cam, act.name, value_name(act.final), why)
         else:
             log.error("azioni: [%s] %s NON riportato a %s (%s)", self.cam, act.name, value_name(act.final), why)
-            telegram.send_text(self.owner.cfg, f"ATTENZIONE: {act.name} non risponde, non è tornato {value_name(act.final)}. Controlla l'app.", need="automazioni")
+            telegram.send_text(self.owner.cfg, t("ATTENZIONE: {nome} non risponde, non è tornato {stato}. Controlla l'app.", nome=act.name, stato=value_text(act.final)), need="automazioni")
 
     def _on_button(self, action, user):
         if action == "annulla":
@@ -477,9 +492,9 @@ class Actions:
                     until = time.strftime("%H:%M", time.localtime(time.time() + left))
                     holder = {}
                     holder["t"] = telegram.ask(
-                        self.cfg, f"{what or f'Evento su {cam}'} alle {when}: {names} NON attivati, azioni in pausa fino alle "
-                                  f"{until} dopo l'annullamento.",
-                        [("Attiva adesso", "riprendi")], lambda a, u: self._resume(cam, when, u, holder.get("t"), what),
+                        self.cfg, t("{evento} alle {ora}: {nomi} NON attivati, azioni in pausa fino alle {fino} dopo l'annullamento.",
+                                    evento=what or t("Evento su {camera}", camera=cam), ora=when, nomi=names, fino=until),
+                        [(t("Attiva adesso"), "riprendi")], lambda a, u: self._resume(cam, when, u, holder.get("t"), what),
                         ttl=left,
                         need="automazioni")
                 return
@@ -532,9 +547,9 @@ class Actions:
                 if started:
                     log.warning("azioni: [%s] pausa terminata da %s, azioni avviate", cam, who)
         if token:
-            telegram.close_ask(token, f"Pausa terminata da {who} ({cam}, {when}): "
-                                      + ("azioni già in corso." if running else "azioni avviate." if started
-                                         else "servizio in arresto, azioni non avviate."))
+            telegram.close_ask(token, t("Pausa terminata da {utente} ({camera}, {ora}): {esito}", utente=who, camera=cam, ora=when,
+                                        esito=t("azioni già in corso.") if running else t("azioni avviate.") if started
+                                        else t("servizio in arresto, azioni non avviate.")))
 
     def seen(self):
         """Persona ancora in vista (evento aperto gia' confermato): il ritorno si sposta in avanti."""
@@ -563,7 +578,8 @@ def status() -> list[str]:
     if not inc or inc.done:
         return []
     names = ", ".join(x.name for x in inc.acts)
-    return [f"automazioni in corso per {inc.cam}" + (f" ({names})" if names else "")]
+    return [t("automazioni in corso per {camera} ({nomi})", camera=inc.cam, nomi=names) if names
+            else t("automazioni in corso per {camera}", camera=inc.cam)]
 
 
 def get(cfg: dict) -> Actions:

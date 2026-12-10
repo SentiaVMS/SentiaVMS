@@ -29,11 +29,22 @@ import tinytuya
 
 import azioni_tuya
 import telegram
+from lingua import t
 
 log = logging.getLogger("sentiavms")
 DP_MODE = 101
-MODES = {"1": "armata", "2": "disarmata", "3": "armata in casa", "4": "in SOS"}
+MODES = {"1": "armata", "2": "disarmata", "3": "armata in casa", "4": "in SOS"}   # valori per il registro (italiano)
 ARMED = {"1", "3"}
+
+
+def mode_text(m: str | None) -> str:
+    """Stato della centrale nella lingua in uso (per i messaggi; MODES resta per il registro e collegamenti.py)."""
+    shown = {"1": t("armata"), "2": t("disarmata"), "3": t("armata in casa"), "4": t("in SOS")}
+    return shown.get(m or "", t("stato sconosciuto"))
+
+
+def _prefix(prova: bool) -> str:
+    return t("[PROVA] ") if prova else ""
 
 
 class Alarm:
@@ -68,7 +79,7 @@ class Alarm:
     def sos(self, why: str) -> bool:
         if self.a.get("modalita_prova", True):
             log.warning("allarme: SOS NON inviato (modalita' prova) - %s", why)
-            telegram.send_text(self.cfg, f"[PROVA] Qui sarebbe partito l'SOS della centrale ({why}). Modalità prova attiva: nessuna sirena.", need="allarme")
+            telegram.send_text(self.cfg, t("[PROVA] Qui sarebbe partito l'SOS della centrale ({motivo}). Modalità prova attiva: nessuna sirena.", motivo=why), need="allarme")
             return True
         ok, r = False, None
         self.sending = True
@@ -85,10 +96,10 @@ class Alarm:
         self.sending = False
         if ok:
             log.warning("allarme: SOS INVIATO alla centrale - %s", why)
-            telegram.send_text(self.cfg, f"🚨 Allarme attivato: SOS inviato alla centrale ({why}). Per fermarlo disarma l'antifurto dall'app della centrale.", need="allarme")
+            telegram.send_text(self.cfg, t("🚨 Allarme attivato: SOS inviato alla centrale ({motivo}). Per fermarlo disarma l'antifurto dall'app della centrale.", motivo=why), need="allarme")
         else:
             log.error("allarme: SOS non riuscito (%s): %s", why, r)
-            telegram.send_text(self.cfg, f"⚠️ SOS alla centrale NON riuscito ({why}): la centrale non risponde. Attiva l'allarme tu dall'app della centrale.", need="allarme")
+            telegram.send_text(self.cfg, t("⚠️ SOS alla centrale NON riuscito ({motivo}): la centrale non risponde. Attiva l'allarme tu dall'app della centrale.", motivo=why), need="allarme")
         return ok
 
     # ------------------------------------------------------------------ persona confermata
@@ -109,13 +120,13 @@ class Alarm:
 
     def _run(self, cam: str, when: str, what: str | None = None):
         try:
-            prova = "[PROVA] " if self.a.get("modalita_prova", True) else ""
+            prova = _prefix(bool(self.a.get("modalita_prova", True)))
             # matrice delle dipendenze (tray/Dependencies.swift): senza Telegram configurato la conferma da Telegram
             # non ha effetto e vale il conto alla rovescia
             tg_on = telegram.configured(self.cfg)
             if self.a.get("conferma_da_telegram") and not tg_on:
                 log.info("allarme: [%s] Telegram non configurato: conferma da Telegram ignorata, conto alla rovescia", cam)
-            subj = what or f"Evento su {cam}"
+            subj = what or t("Evento su {camera}", camera=cam)
             if self.a.get("conferma_da_telegram") and tg_on:
                 self._ask(cam, when, prova, subj)
             else:
@@ -158,7 +169,7 @@ class Alarm:
             log.warning("allarme: domanda su Telegram non chiusa: %s", e)
 
     def _ask(self, cam: str, when: str, prova: str, subj: str | None = None):
-        subj = subj or f"Evento su {cam}"
+        subj = subj or t("Evento su {camera}", camera=cam)
         done = threading.Event()
         state = {}
         decide = threading.Lock()   # pressione e scadenza non si accavallano: vale una sola delle due
@@ -171,8 +182,8 @@ class Alarm:
                 done.set()
         timeout = 900
         t0 = time.time()
-        token = telegram.ask(self.cfg, f"{prova}{subj} alle {when}. Vuoi far suonare l'allarme?",
-                             [("Suona allarme", "sos"), ("Ignora", "ignora")], handler, ttl=timeout,
+        token = telegram.ask(self.cfg, prova + t("{evento} alle {ora}. Vuoi far suonare l'allarme?", evento=subj, ora=when),
+                             [(t("Suona allarme"), "sos"), (t("Ignora"), "ignora")], handler, ttl=timeout,
                              need="allarme")
         log.info("allarme: [%s] chiesta conferma su Telegram", cam)
         # dopo 30 s: la domanda e' arrivata ad almeno un telefono? (solo nel registro: cosa fa l'allarme non cambia)
@@ -193,21 +204,21 @@ class Alarm:
             log.info("allarme: [%s] nessuna risposta: niente SOS", cam)
             # chiusura in sottofondo: il procedimento finisce subito come prima (un nuovo allarme non aspetta la rete)
             threading.Thread(target=self._close, daemon=True, args=(
-                token, f"{prova}{subj} alle {when}: nessuna risposta in tempo, niente SOS.")).start()
+                token, prova + t("{evento} alle {ora}: nessuna risposta in tempo, niente SOS.", evento=subj, ora=when))).start()
             return
         self._live(cam, when, user, "Suona allarme" if action == "sos" else "Ignora", prova)
         if action == "sos":
             # prima l'SOS; le automazioni in parallelo; i messaggi Telegram per ultimi
             self._confirmed_bg(cam, when, user)
-            self._fire(f"{cam}, confermato da {user}")
+            self._fire(t("{camera}, confermato da {utente}", camera=cam, utente=user))
             # esito sotto il soggetto (revisione UX 26/11): nella chat e nel messaggio agli altri resta cosa era successo
-            self._close(token, f"{prova}{subj} alle {when}.\n\n→ Allarme richiesto da {user}.")
+            self._close(token, prova + t("{evento} alle {ora}.\n\n→ Allarme richiesto da {utente}.", evento=subj, ora=when, utente=user))
         else:
-            self._close(token, f"{prova}{subj} alle {when}.\n\n→ Ignorato da {user}: niente allarme.")
+            self._close(token, prova + t("{evento} alle {ora}.\n\n→ Ignorato da {utente}: niente allarme.", evento=subj, ora=when, utente=user))
             log.info("allarme: [%s] ignorato da %s", cam, user)
 
     def _countdown(self, cam: str, when: str, prova: str, subj: str | None = None):
-        subj = subj or f"Evento su {cam}"
+        subj = subj or t("Evento su {camera}", camera=cam)
         m0 = self.mode()
         if self.a.get("solo_se_centrale_armata", True):
             if m0 not in ARMED:
@@ -222,9 +233,9 @@ class Alarm:
                 return            # vale la prima pressione
             state.update(action=action, user=user)
             done.set()
-        token = telegram.ask(self.cfg, f"{prova}{subj} alle {when}, centrale {MODES.get(m0 or '', 'stato sconosciuto')}. "
-                                       f"SOS fra {delay} s se non disarmi l'antifurto o premi «Annulla».",
-                             [("Suona subito", "sos"), ("Annulla", "annulla")], handler, ttl=delay + 60,
+        token = telegram.ask(self.cfg, prova + t("{evento} alle {ora}, centrale {stato}. SOS fra {secondi} s se non disarmi l'antifurto o premi «Annulla».",
+                                                 evento=subj, ora=when, stato=mode_text(m0), secondi=delay),
+                             [(t("Suona subito"), "sos"), (t("Annulla"), "annulla")], handler, ttl=delay + 60,
                              need="allarme")
         log.warning("allarme: [%s] SOS fra %d s (centrale %s)", cam, delay, MODES.get(m0 or "", "?"))
         deadline = time.time() + delay
@@ -232,7 +243,7 @@ class Alarm:
             if done.wait(1):
                 break
             if m0 in ARMED and self.mode() == "2":
-                self._close(token, f"{prova}{subj} alle {when}.\n\n→ Annullato: centrale disarmata.")
+                self._close(token, prova + t("{evento} alle {ora}.\n\n→ Annullato: centrale disarmata.", evento=subj, ora=when))
                 log.info("allarme: [%s] centrale disarmata durante l'attesa: annullato", cam)
                 return
         # chiusura dell'attesa: da qui una pressione tardiva non cambia piu' l'esito (e riceve «gia' chiusa»)
@@ -242,15 +253,16 @@ class Alarm:
         if action:
             self._live(cam, when, user, "Suona subito" if action == "sos" else "Annulla", prova)
         if action == "annulla":
-            self._close(token, f"{prova}{subj} alle {when}.\n\n→ Annullato da {user}: niente allarme.")
+            self._close(token, prova + t("{evento} alle {ora}.\n\n→ Annullato da {utente}: niente allarme.", evento=subj, ora=when, utente=user))
             log.info("allarme: [%s] annullato da %s", cam, user)
             return
-        who = f"subito da {user}" if action == "sos" else f"nessun annullamento in {delay} s"
+        who = (t("subito da {utente}", utente=user) if action == "sos"
+               else t("nessun annullamento in {secondi} s", secondi=delay))
         # prima l'SOS; le automazioni in parallelo; i messaggi Telegram per ultimi
         if action == "sos":
             self._confirmed_bg(cam, when, user)
         self._fire(f"{cam}, {who}")
-        self._close(token, f"{prova}{subj} alle {when}.\n\n→ SOS alla centrale ({who}).")
+        self._close(token, prova + t("{evento} alle {ora}.\n\n→ SOS alla centrale ({motivo}).", evento=subj, ora=when, motivo=who))
 
 
 _alarm: Alarm | None = None

@@ -25,19 +25,19 @@ struct AlertInfo: Hashable {
     var duration: Double? = nil    // accecamento: durata (riga «fine»)
     var ended = false              // accecamento: riga «fine» presente
 
-    static let channelNames = ["telegram": "Telegram", "alexa": "Alexa", "allarme": "Allarme",
-                               "automazioni": "Automazioni"]
+    static let channelNames = ["telegram": "Telegram", "alexa": "Alexa", "allarme": L("Allarme"),
+                               "automazioni": L("Automazioni")]
     /// «avviso inviato su Telegram e Alexa» oppure perche' non e' partito.
     var text: String {
         if !sent.isEmpty {
             let n = sent.map { AlertInfo.channelNames[$0] ?? $0 }
-            let list = n.count == 1 ? n[0] : n.dropLast().joined(separator: ", ") + " e " + n.last!
-            return "avviso inviato su \(list)"
+            let list = n.count == 1 ? n[0] : L("%@ e %@", n.dropLast().joined(separator: ", "), n.last!)
+            return L("avviso inviato su %@", list)
         }
-        if !active { return "nessun avviso: l'evento non invia notifiche (spento in «Eventi e spezzoni»)" }
-        if paused { return "nessun avviso: in pausa dopo l'avviso precedente" }
-        return chosen ? "nessun avviso: i canali scelti non sono pronti (da configurare nelle Impostazioni)"
-                      : "nessun avviso: nessun canale scelto per questa telecamera"
+        if !active { return L("nessun avviso: l'evento non invia notifiche (spento in «Eventi e spezzoni»)") }
+        if paused { return L("nessun avviso: in pausa dopo l'avviso precedente") }
+        return chosen ? L("nessun avviso: i canali scelti non sono pronti (da configurare nelle Impostazioni)")
+                      : L("nessun avviso: nessun canale scelto per questa telecamera")
     }
 }
 
@@ -69,14 +69,14 @@ enum BrowserSection: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .alerts: return "Avvisi inviati"
-        case .allEvents: return "Tutti gli eventi"
-        case .confirmed: return "Persone confermate"
-        case .unconfirmed: return "Non confermati"
-        case .vehicles: return "Veicoli"
-        case .recordings: return "Registrazioni continue"
-        case .clips: return "Clip"
-        case .screenshots: return "Screenshot"
+        case .alerts: return L("Avvisi inviati")
+        case .allEvents: return L("Tutti gli eventi")
+        case .confirmed: return L("Persone confermate")
+        case .unconfirmed: return L("Non confermati")
+        case .vehicles: return L("Veicoli")
+        case .recordings: return L("Registrazioni continue")
+        case .clips: return L("Clip")
+        case .screenshots: return L("Screenshot")
         }
     }
     var icon: String {
@@ -94,17 +94,17 @@ enum BrowserSection: String, CaseIterable, Identifiable {
     var emptyText: (String, String) {
         switch self {
         case .alerts:
-            return ("Nessun avviso", "Qui compaiono gli eventi «Estraneo nella proprietà» e «Telecamera accecata o oscurata» per cui è partita una notifica.")
+            return (L("Nessun avviso"), L("Qui compaiono gli eventi «Estraneo nella proprietà» e «Telecamera accecata o oscurata» per cui è partita una notifica."))
         case .allEvents, .confirmed, .unconfirmed:
-            return ("Nessun evento", "Gli spezzoni e le foto degli eventi delle telecamere in analisi compaiono qui.")
+            return (L("Nessun evento"), L("Gli spezzoni e le foto degli eventi delle telecamere in analisi compaiono qui."))
         case .vehicles:
-            return ("Nessun veicolo", "Gli spezzoni di auto, moto e furgoni in movimento compaiono qui, per le telecamere con il riconoscimento dei veicoli acceso.")
+            return (L("Nessun veicolo"), L("Gli spezzoni di auto, moto e furgoni in movimento compaiono qui, per le telecamere con il riconoscimento dei veicoli acceso."))
         case .recordings:
-            return ("Nessuna registrazione continua", "Si registra di continuo solo se è acceso nella scheda della telecamera (sezione Registrazione) e solo mentre la telecamera è accesa. I giorni più vecchi si cancellano da soli secondo «Conserva per».")
+            return (L("Nessuna registrazione continua"), L("Si registra di continuo solo se è acceso nella scheda della telecamera (sezione Registrazione) e solo mentre la telecamera è accesa. I giorni più vecchi si cancellano da soli secondo «Conserva per»."))
         case .clips:
-            return ("Nessuna clip", "Le clip di 10 secondi si salvano dalla Live view con il pulsante di registrazione.")
+            return (L("Nessuna clip"), L("Le clip di 10 secondi si salvano dalla Live view con il pulsante di registrazione."))
         case .screenshots:
-            return ("Nessuno screenshot", "Gli screenshot si salvano dalla Live view con il pulsante della fotocamera.")
+            return (L("Nessuno screenshot"), L("Gli screenshot si salvano dalla Live view con il pulsante della fotocamera."))
         }
     }
     func matches(_ m: MediaItem) -> Bool {
@@ -126,12 +126,12 @@ enum BrowserPeriod: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .all: return "Tutto il periodo"
-        case .today: return "Oggi"
-        case .yesterday: return "Ieri"
-        case .tonight: return "Stanotte (dal tramonto all'alba)"
-        case .week: return "Ultimi 7 giorni"
-        case .month: return "Ultimi 30 giorni"
+        case .all: return L("Tutto il periodo")
+        case .today: return L("Oggi")
+        case .yesterday: return L("Ieri")
+        case .tonight: return L("Stanotte (dal tramonto all'alba)")
+        case .week: return L("Ultimi 7 giorni")
+        case .month: return L("Ultimi 30 giorni")
         }
     }
     /// night = notte in questione (browserTonight); senza, «Stanotte» non contiene niente
@@ -191,7 +191,8 @@ func browserTonight(_ h: (lat: Double, lon: Double)?, now: Date = Date()) -> Dat
     return DateInterval(start: yest.set, end: today.rise)
 }
 
-let itLocale = Locale(identifier: "it_IT")
+/// Lingua delle date (nomi dei giorni e dei mesi): quella dell'app (italiano = it_IT, come prima).
+let itLocale = Locale(identifier: currentInterfaceLanguage == "it" ? "it_IT" : currentInterfaceLanguage)
 
 func fmtDate(_ d: Date, _ format: String) -> String {
     let f = DateFormatter(); f.locale = itLocale; f.dateFormat = format
@@ -201,8 +202,8 @@ func fmtDate(_ d: Date, _ format: String) -> String {
 /// "Oggi", "Ieri" o "mercoledì 18 novembre".
 func dayTitle(_ d: Date) -> String {
     let cal = Calendar.current
-    if cal.isDateInToday(d) { return "Oggi" }
-    if cal.isDateInYesterday(d) { return "Ieri" }
+    if cal.isDateInToday(d) { return L("Oggi") }
+    if cal.isDateInYesterday(d) { return L("Ieri") }
     let s = fmtDate(d, cal.isDate(d, equalTo: Date(), toGranularity: .year) ? "EEEE d MMMM" : "EEEE d MMMM yyyy")
     return s.prefix(1).uppercased() + s.dropFirst()
 }
@@ -303,10 +304,10 @@ struct HeldReason: Hashable {
     }
     var text: String {
         switch motivo {
-        case "classificazione": return "Da classificare"
-        case "verifica": return "Da verificare (messa dal sistema)"
-        case "giornata": return "La giornata \(giornata.map(heldDay) ?? "") non è ancora stata analizzata"
-        case "analisi": return "Prova proposta nell'analisi del \(giornata.map(heldDay) ?? ""): da decidere"
+        case "classificazione": return L("Da classificare")
+        case "verifica": return L("Da verificare (messa dal sistema)")
+        case "giornata": return L("La giornata %@ non è ancora stata analizzata", giornata.map(heldDay) ?? "")
+        case "analisi": return L("Prova proposta nell'analisi del %@: da decidere", giornata.map(heldDay) ?? "")
         default: return motivo
         }
     }
@@ -315,7 +316,7 @@ struct HeldReason: Hashable {
 func heldDay(_ g: String) -> String {
     let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd"
     guard let d = f.date(from: g) else { return g }
-    let o = DateFormatter(); o.locale = Locale(identifier: "it_IT"); o.dateFormat = "d MMMM"
+    let o = DateFormatter(); o.locale = itLocale; o.dateFormat = "d MMMM"
     return o.string(from: d)
 }
 
@@ -639,7 +640,7 @@ final class BrowserModel: ObservableObject {
 
     /// Sposta nel Cestino (evento: filmato + foto). La registrazione di oggi e' in scrittura: non si tocca.
     func trash(_ m: MediaItem) -> String? {
-        if m.kind == .recording && m.isToday { return "La registrazione di oggi è ancora in scrittura." }
+        if m.kind == .recording && m.isToday { return L("La registrazione di oggi è ancora in scrittura.") }
         var urls = [m.url]
         if m.kind == .event || m.kind == .vehicle, let p = m.photo { urls.append(p) }
         if m.kind == .event, let d = eventDetailURL(m) { urls.append(d) }   // spezzone dell'obiettivo di dettaglio

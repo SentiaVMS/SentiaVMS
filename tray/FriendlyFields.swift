@@ -23,33 +23,33 @@ struct SliderSpec {
 }
 
 let sliderSpecs: [String: SliderSpec] = [
-    "persone_note.probabilita_minima": SliderSpec(label: "Quanto dev'essere sicuro il riconoscimento", range: 0.80...0.99, step: 0.01,
-                                                  left: "Silenzia di più", right: "Più prudente", decimals: 2, recommended: 0.90),
-    "veicoli.soglia": SliderSpec(label: "Sensibilità per i veicoli", range: 0.30...0.80, step: 0.05,
-                                  left: "Meno falsi", right: "Più sensibile", decimals: 2, recommended: 0.50, reversed: true),
-    "veicoli.confidenza_minima_targa": SliderSpec(label: "Quanto dev'essere sicura la lettura della targa", range: 0.80...0.99, step: 0.01,
-                                                  left: "Legge di più", right: "Più prudente", decimals: 2, recommended: 0.90),
-    "eventi.soglia_confidenza": SliderSpec(label: "Sensibilità del riconoscimento", range: 0.30...0.80, step: 0.05,
-                                            left: "Meno falsi allarmi", right: "Più sensibile", decimals: 2, recommended: 0.50, reversed: true),
-    "oggetto_fisso.punteggio_massimo": SliderSpec(label: "Quanto dev'essere incerta la figura per scartarla", range: 0.50...0.80, step: 0.05,
-                                                  left: "Scarta poco", right: "Scarta di più", decimals: 2, recommended: 0.65),
-    "oggetto_fisso.sovrapposizione_minima": SliderSpec(label: "Quanto deve restare ferma", range: 0.30...0.90, step: 0.05,
-                                                       left: "Anche se si sposta un po'", right: "Solo se è immobile", decimals: 2, recommended: 0.60),
-    "filtro_sfocati.nitidezza_minima": SliderSpec(label: "Quanto dev'essere sfocata per scartarla", range: 50...250, step: 10,
-                                                  left: "Solo molto sfocata", right: "Anche poco sfocata", decimals: 0, recommended: 130),
-    "filtro_sfocati.altezza_minima_px": SliderSpec(label: "Dimensione minima della macchia", range: 100...600, step: 25,
-                                                   left: "Anche piccole", right: "Solo grandi", decimals: 0, recommended: 225),
-    "eventi.altezza_minima_persona_px": SliderSpec(label: "Ignora le figure troppo piccole", range: 30...200, step: 10,
-                                                   left: "Vede anche lontano", right: "Solo figure vicine", decimals: 0, recommended: 60),
-    "filtro_nebbia.sensibilita": SliderSpec(label: "Forza del filtro nebbia", range: 0.0...1.0, step: 0.25,
-                                            left: "Scarta poco", right: "Scarta di più", decimals: 2, recommended: 0.50),
-    "onvif.velocita": SliderSpec(label: "Velocità di movimento", range: 0.1...1.0, step: 0.1,
-                                 left: "Lenta", right: "Veloce", decimals: 1, recommended: 0.5),
+    "persone_note.probabilita_minima": SliderSpec(label: L("Quanto dev'essere sicuro il riconoscimento"), range: 0.80...0.99, step: 0.01,
+                                                  left: L("Silenzia di più"), right: L("Più prudente"), decimals: 2, recommended: 0.90),
+    "veicoli.soglia": SliderSpec(label: L("Sensibilità per i veicoli"), range: 0.30...0.80, step: 0.05,
+                                  left: L("Meno falsi"), right: L("Più sensibile"), decimals: 2, recommended: 0.50, reversed: true),
+    "veicoli.confidenza_minima_targa": SliderSpec(label: L("Quanto dev'essere sicura la lettura della targa"), range: 0.80...0.99, step: 0.01,
+                                                  left: L("Legge di più"), right: L("Più prudente"), decimals: 2, recommended: 0.90),
+    "eventi.soglia_confidenza": SliderSpec(label: L("Sensibilità del riconoscimento"), range: 0.30...0.80, step: 0.05,
+                                            left: L("Meno falsi allarmi"), right: L("Più sensibile"), decimals: 2, recommended: 0.50, reversed: true),
+    "oggetto_fisso.punteggio_massimo": SliderSpec(label: L("Quanto dev'essere incerta la figura per scartarla"), range: 0.50...0.80, step: 0.05,
+                                                  left: L("Scarta poco"), right: L("Scarta di più"), decimals: 2, recommended: 0.65),
+    "oggetto_fisso.sovrapposizione_minima": SliderSpec(label: L("Quanto deve restare ferma"), range: 0.30...0.90, step: 0.05,
+                                                       left: L("Anche se si sposta un po'"), right: L("Solo se è immobile"), decimals: 2, recommended: 0.60),
+    "filtro_sfocati.nitidezza_minima": SliderSpec(label: L("Quanto dev'essere sfocata per scartarla"), range: 50...250, step: 10,
+                                                  left: L("Solo molto sfocata"), right: L("Anche poco sfocata"), decimals: 0, recommended: 130),
+    "filtro_sfocati.altezza_minima_px": SliderSpec(label: L("Dimensione minima della macchia"), range: 100...600, step: 25,
+                                                   left: L("Anche piccole"), right: L("Solo grandi"), decimals: 0, recommended: 225),
+    "eventi.altezza_minima_persona_px": SliderSpec(label: L("Ignora le figure troppo piccole"), range: 30...200, step: 10,
+                                                   left: L("Vede anche lontano"), right: L("Solo figure vicine"), decimals: 0, recommended: 60),
+    "filtro_nebbia.sensibilita": SliderSpec(label: L("Forza del filtro nebbia"), range: 0.0...1.0, step: 0.25,
+                                            left: L("Scarta poco"), right: L("Scarta di più"), decimals: 2, recommended: 0.50),
+    "onvif.velocita": SliderSpec(label: L("Velocità di movimento"), range: 0.1...1.0, step: 0.1,
+                                 left: L("Lenta"), right: L("Veloce"), decimals: 1, recommended: 0.5),
     // protezione dell'inquadratura (26/11): telecamera.protezione.accecamento.sensibilita / .hlc.intensita
-    "accecamento.sensibilita": SliderSpec(label: "Sensibilità", range: 0.0...1.0, step: 0.1,
-                                          left: "Poco sensibile", right: "Molto sensibile", decimals: 1, recommended: 0.5),
-    "hlc.intensita": SliderSpec(label: "Intensità", range: 0.0...1.0, step: 0.1,
-                                left: "Leggera", right: "Forte", decimals: 1, recommended: 0.5),
+    "accecamento.sensibilita": SliderSpec(label: L("Sensibilità"), range: 0.0...1.0, step: 0.1,
+                                          left: L("Poco sensibile"), right: L("Molto sensibile"), decimals: 1, recommended: 0.5),
+    "hlc.intensita": SliderSpec(label: L("Intensità"), range: 0.0...1.0, step: 0.1,
+                                left: L("Leggera"), right: L("Forte"), decimals: 1, recommended: 0.5),
 ]
 
 struct LevelSlider: View {
@@ -115,35 +115,35 @@ struct UnitSpec { let label: String; let unit: String; let range: ClosedRange<Do
 
 /// chiave -> etichetta, unita' (factor: valore nel file = valore mostrato x factor, es. minuti scritti in secondi)
 let unitSpecs: [String: UnitSpec] = [
-    "secondi_osservazione": UnitSpec(label: "Prima di decidere, osserva la persona fino a", unit: "secondi", range: 0...15),
-    "passaggi_simili_minimi": UnitSpec(label: "Già vista e classificata da te almeno", unit: "volte", range: 1...10),
-    "secondi_prima_rilevamento": UnitSpec(label: "Lo spezzone inizia prima della persona di", unit: "secondi", range: 0...30),
-    "secondi_dopo_fine_rilevamento": UnitSpec(label: "e finisce dopo l'ultima volta che la vede di", unit: "secondi", range: 2...120),
-    "durata_massima_secondi": UnitSpec(label: "Durata massima di uno spezzone", unit: "minuti", range: 1...60, factor: 60),
-    "intervallo_minimo_foto_secondi": UnitSpec(label: "Al massimo una foto ogni", unit: "secondi", range: 0...600),
-    "eredita_conferma_secondi": UnitSpec(label: "È la stessa persona se ricompare entro", unit: "secondi", range: 0...300),
-    "ritardo_secondi": UnitSpec(label: "Tempo per annullare prima della sirena", unit: "secondi", range: 0...300),
-    "intervallo_minimo_minuti": UnitSpec(label: "Non suonare di nuovo prima di", unit: "minuti", range: 1...120),
-    "pausa_dopo_annulla_minuti": UnitSpec(label: "Dopo un annullamento resta fermo per", unit: "minuti", range: 0...120),
-    "giorni_conservazione": UnitSpec(label: "Conserva le registrazioni per", unit: "giorni", range: 0...365),
-    "giorni_conservazione_predefiniti": UnitSpec(label: "Conserva le registrazioni per (nuove telecamere)", unit: "giorni", range: 0...365),
-    "spazio_libero_minimo_gb": UnitSpec(label: "Tieni sempre liberi sul disco", unit: "GB", range: 5...500),
+    "secondi_osservazione": UnitSpec(label: L("Prima di decidere, osserva la persona fino a"), unit: L("secondi"), range: 0...15),
+    "passaggi_simili_minimi": UnitSpec(label: L("Già vista e classificata da te almeno"), unit: L("volte"), range: 1...10),
+    "secondi_prima_rilevamento": UnitSpec(label: L("Lo spezzone inizia prima della persona di"), unit: L("secondi"), range: 0...30),
+    "secondi_dopo_fine_rilevamento": UnitSpec(label: L("e finisce dopo l'ultima volta che la vede di"), unit: L("secondi"), range: 2...120),
+    "durata_massima_secondi": UnitSpec(label: L("Durata massima di uno spezzone"), unit: L("minuti"), range: 1...60, factor: 60),
+    "intervallo_minimo_foto_secondi": UnitSpec(label: L("Al massimo una foto ogni"), unit: L("secondi"), range: 0...600),
+    "eredita_conferma_secondi": UnitSpec(label: L("È la stessa persona se ricompare entro"), unit: L("secondi"), range: 0...300),
+    "ritardo_secondi": UnitSpec(label: L("Tempo per annullare prima della sirena"), unit: L("secondi"), range: 0...300),
+    "intervallo_minimo_minuti": UnitSpec(label: L("Non suonare di nuovo prima di"), unit: L("minuti"), range: 1...120),
+    "pausa_dopo_annulla_minuti": UnitSpec(label: L("Dopo un annullamento resta fermo per"), unit: L("minuti"), range: 0...120),
+    "giorni_conservazione": UnitSpec(label: L("Conserva le registrazioni per"), unit: L("giorni"), range: 0...365),
+    "giorni_conservazione_predefiniti": UnitSpec(label: L("Conserva le registrazioni per (nuove telecamere)"), unit: L("giorni"), range: 0...365),
+    "spazio_libero_minimo_gb": UnitSpec(label: L("Tieni sempre liberi sul disco"), unit: "GB", range: 5...500),
     // nel file in ore (log.ore_conservazione), mostrato in giorni: 720 = 30 giorni (le frecce non tagliano piu' a 168 ore)
-    "ore_conservazione": UnitSpec(label: "Conserva il registro per", unit: "giorni", range: 1...90, factor: 24),
-    "minuti_dopo_tramonto": UnitSpec(label: "Minuti dopo il tramonto", unit: "minuti", range: -120...240),
-    "variazione_casuale_minuti": UnitSpec(label: "Variazione casuale", unit: "± minuti", range: 0...120),
-    "minuti_luci_intrusione": UnitSpec(label: "Luci accese per", unit: "minuti", range: 1...60),
-    "massimo_accese_insieme": UnitSpec(label: "Stanze accese insieme al massimo", unit: "stanze", range: 1...10),
-    "intervallo_secondi": UnitSpec(label: "Distanza fra le immagini", unit: "secondi", range: 0.2...5),
-    "secondi_a_schermo": UnitSpec(label: "Tieni la foto a schermo per", unit: "secondi", range: 5...600),
-    "intervallo_minimo_secondi": UnitSpec(label: "Al massimo un annuncio ogni", unit: "secondi", range: 0...600),
-    "minuti_link": UnitSpec(label: "Il link alla foto scade dopo", unit: "minuti", range: 2...120),
-    "minuti_conservazione_foto": UnitSpec(label: "Cancella le foto dallo spazio R2 dopo", unit: "minuti", range: 10...1440),
-    "secondi_prima": UnitSpec(label: "Lo spezzone inizia prima del movimento di", unit: "secondi", range: 0...30),
-    "secondi_quiete": UnitSpec(label: "Chiudi l'evento quando nessun veicolo si muove da", unit: "secondi", range: 3...60),
+    "ore_conservazione": UnitSpec(label: L("Conserva il registro per"), unit: L("giorni"), range: 1...90, factor: 24),
+    "minuti_dopo_tramonto": UnitSpec(label: L("Minuti dopo il tramonto"), unit: L("minuti"), range: -120...240),
+    "variazione_casuale_minuti": UnitSpec(label: L("Variazione casuale"), unit: L("± minuti"), range: 0...120),
+    "minuti_luci_intrusione": UnitSpec(label: L("Luci accese per"), unit: L("minuti"), range: 1...60),
+    "massimo_accese_insieme": UnitSpec(label: L("Stanze accese insieme al massimo"), unit: L("stanze"), range: 1...10),
+    "intervallo_secondi": UnitSpec(label: L("Distanza fra le immagini"), unit: L("secondi"), range: 0.2...5),
+    "secondi_a_schermo": UnitSpec(label: L("Tieni la foto a schermo per"), unit: L("secondi"), range: 5...600),
+    "intervallo_minimo_secondi": UnitSpec(label: L("Al massimo un annuncio ogni"), unit: L("secondi"), range: 0...600),
+    "minuti_link": UnitSpec(label: L("Il link alla foto scade dopo"), unit: L("minuti"), range: 2...120),
+    "minuti_conservazione_foto": UnitSpec(label: L("Cancella le foto dallo spazio R2 dopo"), unit: L("minuti"), range: 10...1440),
+    "secondi_prima": UnitSpec(label: L("Lo spezzone inizia prima del movimento di"), unit: L("secondi"), range: 0...30),
+    "secondi_quiete": UnitSpec(label: L("Chiudi l'evento quando nessun veicolo si muove da"), unit: L("secondi"), range: 3...60),
     // stesse parole di «Avvio dell'analisi» (AnalysisStart.swift), ma leggibili da sole (titoli negli avvisi)
-    "secondi_buffer": UnitSpec(label: "Analisi da prima del segnale della telecamera", unit: "secondi", range: 2...60),
-    "secondi_dopo_evento": UnitSpec(label: "Analisi dopo la fine del segnale della telecamera", unit: "secondi", range: 1...600),
+    "secondi_buffer": UnitSpec(label: L("Analisi da prima del segnale della telecamera"), unit: L("secondi"), range: 2...60),
+    "secondi_dopo_evento": UnitSpec(label: L("Analisi dopo la fine del segnale della telecamera"), unit: L("secondi"), range: 1...600),
 ]
 
 struct UnitNumberField: View {
@@ -182,12 +182,12 @@ struct UnitNumberField: View {
 struct ChoiceSpec { let label: String; let options: [(String, String)] }   // (valore nel file, testo)
 
 let choiceSpecs: [String: ChoiceSpec] = [
-    "indagine.sensibilita": ChoiceSpec(label: "Sensibilità (Meno avvisi vuol dire che vede meno)",
-        options: [("meno", "Meno avvisi"), ("consigliata", "Consigliata"), ("piu", "Più avvisi")]),
-    "eventi.fotogrammi_al_secondo_analisi": ChoiceSpec(label: "Immagini controllate al secondo",
-        options: [("2", "2"), ("3", "3"), ("5", "5 (consigliato)"), ("8", "8"), ("10", "10")]),
-    "riconoscimento.tasselli_ogni_fotogrammi": ChoiceSpec(label: "Cerca le persone lontane",
-        options: [("1", "In ogni immagine"), ("2", "In un'immagine sì e una no (consigliato)"), ("3", "In un'immagine su tre")]),
+    "indagine.sensibilita": ChoiceSpec(label: L("Sensibilità (Meno avvisi vuol dire che vede meno)"),
+        options: [("meno", L("Meno avvisi")), ("consigliata", L("Consigliata")), ("piu", L("Più avvisi"))]),
+    "eventi.fotogrammi_al_secondo_analisi": ChoiceSpec(label: L("Immagini controllate al secondo"),
+        options: [("2", "2"), ("3", "3"), ("5", L("5 (consigliato)")), ("8", "8"), ("10", "10")]),
+    "riconoscimento.tasselli_ogni_fotogrammi": ChoiceSpec(label: L("Cerca le persone lontane"),
+        options: [("1", L("In ogni immagine")), ("2", L("In un'immagine sì e una no (consigliato)")), ("3", L("In un'immagine su tre"))]),
 ]
 
 struct ChoiceMenu: View {
@@ -221,15 +221,15 @@ struct TilesMenu: View {
                 if !["1x1", "2x2", "3x3"].contains(value) { Text("Personalizzato (\(value))").tag(value) }
             }
             .labelsHidden().fixedSize()
-        } label: { HStack(spacing: 6) { Text("Persone lontane"); InfoButton(text: helpText("riconoscimento", "tasselli"), title: "Persone lontane") } }
+        } label: { HStack(spacing: 6) { Text("Persone lontane"); InfoButton(text: helpText("riconoscimento", "tasselli"), title: L("Persone lontane")) } }
     }
 }
 
 /// Nome leggibile del modello (sola lettura; modificabile solo nelle Avanzate con avviso).
 let modelNames: [String: String] = [
-    "ustc-community/dfine-xlarge-obj2coco": "Modello preciso per le persone (D-FINE X, sul Mac)",
-    "mlx-community/Qwen3-VL-8B-Instruct-8bit": "Modello della seconda verifica (Qwen3-VL 8B, sul Mac)",
-    "mlx-community/Qwen4-35B-A3B-8bit": "Modello della seconda verifica e dell'assistente (Qwen4, sul Mac)",
+    "ustc-community/dfine-xlarge-obj2coco": L("Modello preciso per le persone (D-FINE X, sul Mac)"),
+    "mlx-community/Qwen3-VL-8B-Instruct-8bit": L("Modello della seconda verifica (Qwen3-VL 8B, sul Mac)"),
+    "mlx-community/Qwen4-35B-A3B-8bit": L("Modello della seconda verifica e dell'assistente (Qwen4, sul Mac)"),
 ]
 
 struct ModelNameRow: View {
@@ -352,29 +352,29 @@ struct TelegramUsersField: View {
         let n = TelegramUsersField.clean(newName)
         if n.isEmpty { return nil }
         return n.range(of: #"^[A-Za-z][A-Za-z0-9_]{4,31}$"#, options: .regularExpression) == nil
-            ? "Il nome utente Telegram ha almeno 5 caratteri: lettere, numeri e _." : nil
+            ? L("Il nome utente Telegram ha almeno 5 caratteri: lettere, numeri e _.") : nil
     }
     /// nome utente di una voce: testo (vecchio formato, tutti i permessi) o oggetto con «utente»
     static func userName(_ u: JNode) -> String { u.kind == .string ? u.text : (u.child("utente")?.text ?? "") }
     static func roleText(_ u: JNode) -> String {
         // voce di solo testo: tutto tranne il promemoria (arriva solo con la spunta), detto con le stesse parole delle altre
-        if u.kind == .string { return "Famiglia: allarme, automazioni, comandi · tutte le telecamere" }
+        if u.kind == .string { return L("Famiglia: allarme, automazioni, comandi · tutte le telecamere") }
         var p: [String] = []
-        if u.child("allarme")?.flag == true { p.append("allarme") }
-        if u.child("automazioni")?.flag == true { p.append("automazioni") }
-        if u.child("comandi")?.flag == true { p.append("comandi") }
-        if u.child("sessione")?.flag == true { p.append("promemoria") }
+        if u.child("allarme")?.flag == true { p.append(L("allarme")) }
+        if u.child("automazioni")?.flag == true { p.append(L("automazioni")) }
+        if u.child("comandi")?.flag == true { p.append(L("comandi")) }
+        if u.child("sessione")?.flag == true { p.append(L("promemoria")) }
         let t = u.child("telecamere")
-        let cams = t?.kind == .string ? "tutte le telecamere"
-            : (t == nil ? (u.child("comandi")?.flag == true ? "tutte le telecamere" : "nessuna telecamera")
-               : (t!.children.isEmpty ? "nessuna telecamera" : "\(t!.children.count) telecamere"))
-        return (p.isEmpty ? "solo notifiche" : p.joined(separator: ", ")) + " · " + cams
+        let cams = t?.kind == .string ? L("tutte le telecamere")
+            : (t == nil ? (u.child("comandi")?.flag == true ? L("tutte le telecamere") : L("nessuna telecamera"))
+               : (t!.children.isEmpty ? L("nessuna telecamera") : L("%lld telecamere", t!.children.count)))
+        return (p.isEmpty ? L("solo notifiche") : p.joined(separator: ", ")) + " · " + cams
     }
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
                 Text("Chi riceve le notifiche").foregroundStyle(blocked.isEmpty ? .primary : .secondary)
-                InfoButton(text: helpText("notifiche_telegram", "utenti"), title: "Chi riceve le notifiche")
+                InfoButton(text: helpText("notifiche_telegram", "utenti"), title: L("Chi riceve le notifiche"))
                 BlockedBadge(rules: blocked)
             }
             ForEach(node.children) { u in
@@ -386,9 +386,9 @@ struct TelegramUsersField: View {
                         Text(name.hasPrefix("@") || name.first?.isNumber == true ? name : "@" + name)
                         Text(TelegramUsersField.roleText(u)).font(.caption).foregroundStyle(.secondary)
                         Spacer()
-                        Label(ok ? "collegato" : "deve aprire il bot e premere Avvia", systemImage: ok ? "checkmark.circle.fill" : "exclamationmark.circle")
+                        Label(ok ? L("collegato") : L("deve aprire il bot e premere Avvia"), systemImage: ok ? "checkmark.circle.fill" : "exclamationmark.circle")
                             .font(.caption).foregroundStyle(ok ? Color.green : warningColor)
-                        Button(editing == key ? "Chiudi" : "Permessi…") { editing = editing == key ? nil : key }
+                        Button(editing == key ? L("Chiudi") : L("Permessi…")) { editing = editing == key ? nil : key }
                         Button { node.children.removeAll { $0.id == u.id } } label: { Image(systemName: "minus.circle") }
                             .buttonStyle(.borderless).help("Togli")
                     }
@@ -495,9 +495,9 @@ struct TelegramUserPermissions: View {
 // ---------------------------------------------------------------- regione Tuya (3.8)
 
 let tuyaRegions: [(String, String)] = [
-    ("https://openapi.tuyaeu.com", "Europa centrale"), ("https://openapi-weu.tuyaeu.com", "Europa occidentale"),
-    ("https://openapi.tuyaus.com", "America occidentale"), ("https://openapi-ueaz.tuyaus.com", "America orientale"),
-    ("https://openapi.tuyacn.com", "Cina"), ("https://openapi.tuyain.com", "India"),
+    ("https://openapi.tuyaeu.com", L("Europa centrale")), ("https://openapi-weu.tuyaeu.com", L("Europa occidentale")),
+    ("https://openapi.tuyaus.com", L("America occidentale")), ("https://openapi-ueaz.tuyaus.com", L("America orientale")),
+    ("https://openapi.tuyacn.com", L("Cina")), ("https://openapi.tuyain.com", L("India")),
 ]
 
 struct RegionMenu: View {
@@ -509,7 +509,7 @@ struct RegionMenu: View {
                 if !tuyaRegions.contains(where: { $0.0 == node.text }) { Text("Altro (\(node.text))").tag(node.text) }
             }
             .labelsHidden().fixedSize()
-        } label: { HStack(spacing: 6) { Text("Regione dell'account"); InfoButton(text: helpText("tuya", "endpoint"), title: "Regione dell'account") } }
+        } label: { HStack(spacing: 6) { Text("Regione dell'account"); InfoButton(text: helpText("tuya", "endpoint"), title: L("Regione dell'account")) } }
     }
 }
 
@@ -523,10 +523,10 @@ struct CentralePicker: View {
     var name: String { section.child("nome_app")?.text.isEmpty == false ? section.child("nome_app")!.text : "" }
     /// senza nome letto dall'account non si dice «collegata»: c'e' solo l'indirizzo, o niente
     var currentText: String {
-        if !name.isEmpty { return "Centrale: \(name)" }
+        if !name.isEmpty { return L("Centrale: %@", name) }
         let ip = section.child("ip")?.text.trimmingCharacters(in: .whitespaces) ?? ""
-        if !ip.isEmpty && !ip.contains("INSERISCI") { return "Centrale: \(ip) (nome non letto)" }
-        return "Nessuna centrale scelta"
+        if !ip.isEmpty && !ip.contains("INSERISCI") { return L("Centrale: %@ (nome non letto)", ip) }
+        return L("Nessuna centrale scelta")
     }
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -539,14 +539,14 @@ struct CentralePicker: View {
                 if state == "carico" {
                     HStack { ProgressView().controlSize(.small); Text("Leggo le centrali dal tuo account… (circa 20 secondi)").font(.caption) }
                 } else if !state.isEmpty {
-                    Label(state == "chiavi" ? "Servono le chiavi di Tuya Cloud (Collegamenti › Tuya Cloud)." : "Non riesco a leggere l'account Tuya.",
+                    Label(state == "chiavi" ? L("Servono le chiavi di Tuya Cloud (Collegamenti › Tuya Cloud).") : L("Non riesco a leggere l'account Tuya."),
                           systemImage: "exclamationmark.triangle.fill")
                         .font(.caption).foregroundStyle(warningColor)
                 } else {
                     ForEach(Array(list.enumerated()), id: \.offset) { _, d in
                         HStack {
                             Text(d["nome"] as? String ?? "?")
-                            Text((d["ip"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? "non trovata in rete").font(.caption).foregroundStyle(.secondary)
+                            Text((d["ip"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? L("non trovata in rete")).font(.caption).foregroundStyle(.secondary)
                             Spacer()
                             Button("Usa questa") { use(d) }
                         }
@@ -615,7 +615,7 @@ struct CameraMotionSection: View {
                         }
                     }
                 }
-            } header: { Text(cam.child("onvif") != nil ? "Movimento della telecamera" : "Account Tuya") }
+            } header: { Text(cam.child("onvif") != nil ? L("Movimento della telecamera") : L("Account Tuya")) }
         }
     }
 
@@ -623,14 +623,14 @@ struct CameraMotionSection: View {
         if state == "carico" {
             HStack { ProgressView().controlSize(.small); Text("Leggo le telecamere dal tuo account… (circa 20 secondi)").font(.caption) }
         } else if !state.isEmpty {
-            Label(state == "chiavi" ? "Servono le chiavi di Tuya Cloud (Collegamenti › Tuya Cloud)." : "Non riesco a leggere l'account Tuya.",
+            Label(state == "chiavi" ? L("Servono le chiavi di Tuya Cloud (Collegamenti › Tuya Cloud).") : L("Non riesco a leggere l'account Tuya."),
                   systemImage: "exclamationmark.triangle.fill")
                 .font(.caption).foregroundStyle(warningColor)
         } else {
             ForEach(list) { c in
                 HStack {
                     Text(c.name)
-                    Text(c.ip.isEmpty ? "non trovata in rete" : c.ip).font(.caption).foregroundStyle(.secondary)
+                    Text(c.ip.isEmpty ? L("non trovata in rete") : c.ip).font(.caption).foregroundStyle(.secondary)
                     Spacer()
                     Button("Usa questa") { use(c) }
                 }

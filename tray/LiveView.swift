@@ -82,7 +82,7 @@ struct LiveArea: Hashable {
 
 /// «a», «a e b», «a, b e c».
 private func liveJoin(_ items: [String]) -> String {
-    items.count <= 1 ? (items.first ?? "") : items.dropLast().joined(separator: ", ") + " e " + items.last!
+    items.count <= 1 ? (items.first ?? "") : L("%@ e %@", items.dropLast().joined(separator: ", "), items.last!)
 }
 
 /// Codici della prontezza che riguardano un solo canale (gli altri bloccano l'evento intero).
@@ -96,20 +96,20 @@ private func liveAlerts(_ r: CameraReadiness) -> (channels: [String: LiveChannel
     let title = Dictionary(uniqueKeysWithValues: notifyEvents.map { ($0.key, $0.title) })
     var out: [String: LiveChannel] = [:]
     for ch in readinessChannels {
-        let going = r.events.filter { $0.channels.contains(ch) }.map { "«\(title[$0.event] ?? $0.event)»" }
-        let stuck = r.events.filter { $0.chosen.contains(ch) && !$0.channels.contains(ch) }.map { "«\(title[$0.event] ?? $0.event)»" }
+        let going = r.events.filter { $0.channels.contains(ch) }.map { L("«%@»", title[$0.event] ?? $0.event) }
+        let stuck = r.events.filter { $0.chosen.contains(ch) && !$0.channels.contains(ch) }.map { L("«%@»", title[$0.event] ?? $0.event) }
         let name = readinessChannelTitle[ch] ?? ch
         var c = LiveChannel()
         if r.isDetail {
-            c.text = "\(name): non usato (obiettivo di dettaglio)"
+            c.text = L("%@: non usato (obiettivo di dettaglio)", name)
         } else if going.isEmpty && stuck.isEmpty {
-            c.text = "\(name): nessun evento attivo lo usa"
+            c.text = L("%@: nessun evento attivo lo usa", name)
         } else if stuck.isEmpty {
-            c.state = .on; c.text = "\(name): avvisa per " + liveJoin(going)
+            c.state = .on; c.text = L("%@: avvisa per %@", name, liveJoin(going))
         } else {
             c.state = .warning
-            c.text = going.isEmpty ? "\(name): scelto per \(liveJoin(stuck)), ma non parte"
-                                   : "\(name): avvisa per \(liveJoin(going)); per \(liveJoin(stuck)) non parte"
+            c.text = going.isEmpty ? L("%@: scelto per %@, ma non parte", name, liveJoin(stuck))
+                                   : L("%@: avvisa per %@; per %@ non parte", name, liveJoin(going), liveJoin(stuck))
         }
         out[ch] = c
     }
@@ -175,7 +175,7 @@ struct FrameViewRep: NSViewRepresentable {
 final class StreamTile: ObservableObject {
     /// aggiornata da LiveModel.refreshFlags quando cambia il config (icone di stato, «sorveglianza ferma»)
     @Published var cam: LiveCamera
-    @Published var status = "connessione…"
+    @Published var status = L("connessione…")
     /// Video che non arriva da 3 tentativi di fila: sotto la causa compaiono «Riprovo…» e il pulsante delle Impostazioni.
     @Published var failing = false
     @Published var clipBusy = false
@@ -257,10 +257,10 @@ final class StreamTile: ObservableObject {
 
     func start(hq: Bool) {
         stop()
-        guard cam.usable else { status = "indirizzo da completare in Impostazioni"; return }
+        guard cam.usable else { status = L("indirizzo da completare in Impostazioni"); return }
         lock.lock(); generation += 1; let gen = generation; lock.unlock()
         self.hq = hq
-        status = lastImage == nil ? "connessione…" : ""  // cambio qualita': resta l'ultima immagine
+        status = lastImage == nil ? L("connessione…") : ""  // cambio qualita': resta l'ultima immagine
         failing = false
         let (w, h) = hq ? (1280, 720) : (640, 360)
         let url = hq ? cam.url : cam.lowURL
@@ -293,7 +293,7 @@ final class StreamTile: ObservableObject {
                 p.standardInput = FileHandle.nullDevice
                 do { try p.run() } catch {
                     errPipe.fileHandleForReading.readabilityHandler = nil
-                    DispatchQueue.main.async { self.status = "Manca il programma che legge il video (ffmpeg): esegui di nuovo l'installazione." }
+                    DispatchQueue.main.async { self.status = L("Manca il programma che legge il video (ffmpeg): esegui di nuovo l'installazione.") }
                     return
                 }
                 self.lock.lock(); self.proc = p; self.lock.unlock()
@@ -332,7 +332,7 @@ final class StreamTile: ObservableObject {
                 guard self.isCurrent(gen) else { return }
                 fails = frames > 0 ? 1 : fails + 1
                 errLock.lock(); let why = lastErr; errLock.unlock()
-                let msg = fails >= 3 ? streamFailureText(why) : "nessun segnale, riprovo…"
+                let msg = fails >= 3 ? streamFailureText(why) : L("nessun segnale, riprovo…")
                 DispatchQueue.main.async {
                     if self.isCurrent(gen) { self.status = msg; self.failing = fails >= 3 }
                 }
@@ -360,12 +360,12 @@ final class StreamTile: ObservableObject {
 /// Causa in parole semplici dall'ultima riga d'errore di ffmpeg (la riga stessa non si mostra: contiene l'indirizzo).
 func streamFailureText(_ line: String) -> String {
     let l = line.lowercased()
-    if l.contains("401") || l.contains("unauthorized") { return "Nome utente o password non accettati dalla telecamera" }
+    if l.contains("401") || l.contains("unauthorized") { return L("Nome utente o password non accettati dalla telecamera") }
     if ["no route to host", "connection refused", "timed out", "host is down", "network is unreachable"].contains(where: l.contains) {
-        return "La telecamera non risponde: è accesa e in rete? L'indirizzo è giusto?"
+        return L("La telecamera non risponde: è accesa e in rete? L'indirizzo è giusto?")
     }
-    if l.contains("404") || l.contains("not found") { return "Indirizzo del video non trovato sulla telecamera" }
-    return "La telecamera non manda il video"
+    if l.contains("404") || l.contains("not found") { return L("Indirizzo del video non trovato sulla telecamera") }
+    return L("La telecamera non manda il video")
 }
 
 // ---------------------------------------------------------------- PTZ (processo ptz.py, Tuya in rete locale)
@@ -454,8 +454,8 @@ final class LiveModel: ObservableObject {
         ptz.onError = { [weak self] e in
             // dettaglio tecnico solo nel registro, all'utente una frase che dice cosa controllare
             if let e = e { NSLog("PTZ: %@", e) }
-            self?.ptzError = e == nil ? "Comando di movimento non disponibile: esegui di nuovo l'installazione."
-                                      : "La telecamera non si è mossa: controlla che sia accesa e collegata a Tuya nelle Impostazioni."
+            self?.ptzError = e == nil ? L("Comando di movimento non disponibile: esegui di nuovo l'installazione.")
+                                      : L("La telecamera non si è mossa: controlla che sia accesa e collegata a Tuya nelle Impostazioni.")
             DispatchQueue.main.asyncAfter(deadline: .now() + 4) { self?.ptzError = nil }
         }
     }
@@ -480,7 +480,7 @@ final class LiveModel: ObservableObject {
                     if notifyChannels.contains(where: { $0.key == f.key }) { continue }
                     flags[f.key] = c.child(f.key)?.flag ?? false
                     if let rules = deps?.blocked[FieldRef(path: "telecamera." + f.key, cam: c.id)] {
-                        blocked[f.key] = rules.map(\.short).joined(separator: " e ")
+                        blocked[f.key] = rules.map(\.short).joined(separator: L(" e "))
                     }
                 }
                 var hlc: Double?
@@ -507,7 +507,7 @@ final class LiveModel: ObservableObject {
                             return xy.count == 2 ? xy : nil
                         }
                         guard t == "dentro" || t == "fuori", pts.count >= 3 else { continue }
-                        lc.areas.append(LiveArea(inside: t == "dentro", name: z.child("nome")?.text ?? "\(t) \(k + 1)", points: pts))
+                        lc.areas.append(LiveArea(inside: t == "dentro", name: z.child("nome")?.text ?? (t == "dentro" ? L("dentro %lld", k + 1) : L("fuori %lld", k + 1)), points: pts))
                     }
                 }
                 if let la = Double(root?.child("latitudine")?.text ?? ""), let lo = Double(root?.child("longitudine")?.text ?? ""),
@@ -589,9 +589,9 @@ final class LiveModel: ObservableObject {
             let data = try JSONSerialization.data(withJSONObject: obj, options: [.prettyPrinted])
             try data.write(to: layoutPath)
             if quiet { return }
-            savedMessage = "Disposizione salvata"
+            savedMessage = L("Disposizione salvata")
         } catch {
-            savedMessage = "Disposizione non salvata: \(error.localizedDescription)"
+            savedMessage = L("Disposizione non salvata: %@", error.localizedDescription)
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { [weak self] in self?.savedMessage = nil }
     }
@@ -724,16 +724,16 @@ final class LiveModel: ObservableObject {
             DispatchQueue.main.async {
                 if clip { tile.clipBusy = false; tile.clipLeft = nil } else { tile.snapBusy = false }
                 if ok {
-                    self?.showToast(clip ? "Clip salvata (10 s)" : "Screenshot salvato", final)
+                    self?.showToast(clip ? L("Clip salvata (10 s)") : L("Screenshot salvato"), final)
                 } else {
                     // riga grezza di ffmpeg solo nel registro (puo' contenere l'indirizzo: si toglie la parte rtsp://)
                     let line = err.split(separator: "\n").last.map(String.init) ?? ""
                     NSLog("%@ non salvato: %@", clip ? "Clip" : "Screenshot",
                           line.replacingOccurrences(of: #"rtsp://\S+"#, with: "rtsp://…", options: .regularExpression))
-                    let what = clip ? "Clip non salvata" : "Screenshot non salvato"
-                    self?.showToast(diskError ? what + ": non riesco a scrivere nella cartella delle registrazioni."
-                                    : clip ? what + ": la telecamera non ha risposto in tempo. Riprova."
-                                    : what + ": la telecamera non risponde. Riprova.")
+                    let what = clip ? L("Clip non salvata") : L("Screenshot non salvato")
+                    self?.showToast(diskError ? L("%@: non riesco a scrivere nella cartella delle registrazioni.", what)
+                                    : clip ? L("%@: la telecamera non ha risposto in tempo. Riprova.", what)
+                                    : L("%@: la telecamera non risponde. Riprova.", what))
                 }
             }
         }
@@ -769,15 +769,15 @@ struct LiveView: View {
             HStack(spacing: 6) {
                 Circle().fill(c.detailOf != nil ? Color.secondary : (c.flags["attiva"] ?? false) ? Color.green : Color.secondary.opacity(0.5))
                     .frame(width: 7, height: 7)
-                    .help(c.detailOf.map { "Obiettivo di dettaglio di \($0): segue la sua sorveglianza" }
-                          ?? ((c.flags["attiva"] ?? false) ? "Accesa: in sorveglianza" : "Spenta: solo visione"))
+                    .help(c.detailOf.map { L("Obiettivo di dettaglio di %@: segue la sua sorveglianza", $0) }
+                          ?? ((c.flags["attiva"] ?? false) ? L("Accesa: in sorveglianza") : L("Spenta: solo visione")))
                 Text(c.name)
                 // telecamera a due obiettivi: si vede quale fa l'analisi (stessi ruoli della scheda nelle Impostazioni)
                 if !c.lensRoleName.isEmpty {
-                    Text(c.lensRoleName == "principale" ? "principale" : "di dettaglio")
+                    Text(c.lensRoleName == "principale" ? L("principale") : L("di dettaglio"))
                         .font(.caption2).foregroundStyle(.secondary)
-                        .help(c.lensRoleName == "principale" ? "Obiettivo principale: fa l'analisi per tutta la telecamera"
-                                                             : "Obiettivo di dettaglio: registra uno spezzone a ogni evento dell'obiettivo principale, non analizza da solo")
+                        .help(c.lensRoleName == "principale" ? L("Obiettivo principale: fa l'analisi per tutta la telecamera")
+                                                             : L("Obiettivo di dettaglio: registra uno spezzone a ogni evento dell'obiettivo principale, non analizza da solo"))
                 }
             }
         }
@@ -1031,33 +1031,33 @@ struct TileView: View {
             // aiuto del trascinamento solo sull'immagine: messo su tutto il riquadro copriva i tooltip delle icone
             // solo nella griglia: a pieno riquadro non si sposta nulla (il suggerimento compariva anche li')
             FrameViewRep(tile: tile)
-                .help(focused ? "" : "Trascina il riquadro su un altro per scambiarne la posizione")
+                .help(focused ? "" : L("Trascina il riquadro su un altro per scambiarne la posizione"))
             VStack {
                 HStack(spacing: 6) {
                     Spacer()
                     if let d = detections {
                         tileButton(d.on ? "viewfinder.circle.fill" : "viewfinder",
-                                   d.on ? "Nascondi i rilevamenti" :
-                                    "Mostra cosa riconosce il sistema: riquadri su persone e oggetti" + (tile.cam.areas.isEmpty ? "" : ", con le aree della proprietà"), d.toggle)
+                                   d.on ? L("Nascondi i rilevamenti") :
+                                    (tile.cam.areas.isEmpty ? L("Mostra cosa riconosce il sistema: riquadri su persone e oggetti")
+                                     : L("Mostra cosa riconosce il sistema: riquadri su persone e oggetti, con le aree della proprietà")), d.toggle)
                             .overlay(RoundedRectangle(cornerRadius: 6).stroke(d.on ? Color.green : .clear, lineWidth: 1.5))
                     }
                     tileButton(tile.hlcShown != nil ? "sun.max.fill" : "sun.max",
-                               "Compensazione delle alte luci (riduce i bagliori di fari e lampioni): "
-                               + (tile.hlcView == nil && tile.cam.hlc != nil ? "automatica, ora " + (tile.hlcAutoOn ? "accesa" : "spenta")
-                                  : tile.hlcShown != nil ? "sempre accesa" : "spenta")
-                               + (tile.cam.hlc != nil ? ". Clic per cambiare: automatica › sempre accesa › spenta" : ". Clic per accenderla o spegnerla")
-                               + " (solo in questa Live view, le Impostazioni non cambiano)",
+                               L("Compensazione delle alte luci (riduce i bagliori di fari e lampioni): %@%@ (solo in questa Live view, le Impostazioni non cambiano)",
+                                 tile.hlcView == nil && tile.cam.hlc != nil ? (tile.hlcAutoOn ? L("automatica, ora accesa") : L("automatica, ora spenta"))
+                                  : tile.hlcShown != nil ? L("sempre accesa") : L("spenta"),
+                                 tile.cam.hlc != nil ? L(". Clic per cambiare: automatica › sempre accesa › spenta") : L(". Clic per accenderla o spegnerla")),
                                tile.toggleHLC)
                         .overlay(RoundedRectangle(cornerRadius: 6).stroke(tile.hlcShown != nil ? Color.yellow : .clear, lineWidth: 1.5))
-                    tileButton("camera", "Salva screenshot (risoluzione piena) nella cartella SCREENSHOT della telecamera",
+                    tileButton("camera", L("Salva screenshot (risoluzione piena) nella cartella SCREENSHOT della telecamera"),
                                busy: tile.snapBusy, saveShot)
-                    tileButton("record.circle", tile.clipBusy ? "Clip in registrazione…" :
-                               "Salva clip di 10 secondi (risoluzione piena) nella cartella CLIP della telecamera",
+                    tileButton("record.circle", tile.clipBusy ? L("Clip in registrazione…") :
+                               L("Salva clip di 10 secondi (risoluzione piena) nella cartella CLIP della telecamera"),
                                disabled: tile.clipBusy, saveClip)
                     tileButton(focused ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right",
-                               focused ? "Riduci (torna alla griglia; anche con Esc)"
-                                       : tile.cam.ptz ? "Pieno riquadro (qui trovi anche i rilevamenti e i comandi per muovere la telecamera)"
-                                                      : "Pieno riquadro (qui trovi anche i rilevamenti)", toggleFocus)
+                               focused ? L("Riduci (torna alla griglia; anche con Esc)")
+                                       : tile.cam.ptz ? L("Pieno riquadro (qui trovi anche i rilevamenti e i comandi per muovere la telecamera)")
+                                                      : L("Pieno riquadro (qui trovi anche i rilevamenti)"), toggleFocus)
                 }
                 Spacer()
             }
@@ -1070,7 +1070,7 @@ struct TileView: View {
                     }
                     Text(tile.clipLeft.map { "\($0)" } ?? "…")
                         .font(.system(size: focused ? 72 : 40, weight: .bold, design: .rounded)).monospacedDigit()
-                    Text(tile.clipLeft == nil ? "avvio clip" : "secondi alla fine della clip").font(.caption)
+                    Text(tile.clipLeft == nil ? L("avvio clip") : L("secondi alla fine della clip")).font(.caption)
                 }
                 .foregroundStyle(.white.opacity(0.85))
                 .padding(.horizontal, 22).padding(.vertical, 12)
@@ -1079,7 +1079,7 @@ struct TileView: View {
             }
             if !tile.status.isEmpty {
                 VStack(spacing: 8) {
-                    if tile.status.hasPrefix("connessione") { ProgressView().controlSize(.small) }
+                    if tile.status == L("connessione…") { ProgressView().controlSize(.small) }
                     Text(tile.status).font(.callout).foregroundStyle(.white.opacity(0.8))
                         .multilineTextAlignment(.center)
                     if tile.failing {
@@ -1118,14 +1118,14 @@ struct TileView: View {
 
 /// Stato della camera in config: verde semitrasparente = attivo, grigio = spento.
 let statusFlags: [(key: String, icon: String, label: String, female: Bool)] = [
-    ("attiva", "power", "Telecamera accesa", true),
-    ("registrazione_continua", "internaldrive", "Registrazione continua", true),   // record.circle e' il pulsante della clip
+    ("attiva", "power", L("Telecamera accesa"), true),
+    ("registrazione_continua", "internaldrive", L("Registrazione continua"), true),   // record.circle e' il pulsante della clip
     // versione 2 (2/12): niente icona del riconoscimento, una telecamera accesa e' sempre analizzata
     // canali delle notifiche per evento (26/11): accesi se scelti per almeno un evento attivo
-    ("telegram", "paperplane.fill", "Notifica Telegram", true),
-    ("alexa", "hifispeaker.fill", "Notifica Alexa", true),
-    ("allarme", "bell.fill", "Allarme", false),
-    ("automazioni", "lightbulb.fill", "Automazioni", true),
+    ("telegram", "paperplane.fill", L("Notifica Telegram"), true),
+    ("alexa", "hifispeaker.fill", L("Notifica Alexa"), true),
+    ("allarme", "bell.fill", L("Allarme"), false),
+    ("automazioni", "lightbulb.fill", L("Automazioni"), true),
 ]
 
 /// Compensazione delle alte luci nella Live view: curva che lascia uguali ombre e toni medi (fino a 0,6) e comprime
@@ -1174,7 +1174,7 @@ struct StatusIcons: View {
                                 }
                             }
                             .accessibilityLabel(cam.channels[f.key]?.text
-                                                ?? f.label + (st == .on ? ": attiva" : ": spenta"))
+                                                ?? (st == .on ? L("%@: attiva", f.label) : L("%@: spenta", f.label)))
                     }
                 }
             }
@@ -1218,14 +1218,14 @@ struct StatusIcons: View {
     func tooltip(_ f: (key: String, icon: String, label: String, female: Bool), _ on: Bool, _ active: Bool, _ why: String?) -> String {
         if f.key == "attiva" {
             if let p = cam.detailOf {
-                return "Obiettivo di dettaglio: registra gli spezzoni quando \(p) vede un evento"
+                return L("Obiettivo di dettaglio: registra gli spezzoni quando %@ vede un evento", p)
             }
-            return on ? "Telecamera accesa: in sorveglianza (riconosce persone e veicoli)"
-                      : "Telecamera spenta: solo visione dal vivo, non registra e non avvisa"
+            return on ? L("Telecamera accesa: in sorveglianza (riconosce persone e veicoli)")
+                      : L("Telecamera spenta: solo visione dal vivo, non registra e non avvisa")
         }
         if let c = cam.channels[f.key] { return c.text }      // canale: per quali eventi avvisa
-        let state = on ? (f.female ? "attiva" : "attivo") : (f.female ? "disattivata" : "disattivato")
-        if on, let why = why { return "\(f.label): \(state) ma senza effetto perché \(why)" }
+        let state = on ? (f.female ? L("attiva") : L("attivo")) : (f.female ? L("disattivata") : L("disattivato"))
+        if on, let why = why { return L("%@: %@ ma senza effetto perché %@", f.label, state, why) }
         return "\(f.label): \(state)"
     }
 }
@@ -1314,7 +1314,7 @@ final class LiveController: NSObject, NSWindowDelegate, ObservableObject {
         let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1200, height: 720),
                          styleMask: [.titled, .closable, .resizable, .miniaturizable, .fullSizeContentView],
                          backing: .buffered, defer: false)
-        w.title = "Live view SentiaVMS"
+        w.title = L("Live view SentiaVMS")
         w.isReleasedWhenClosed = false
         w.delegate = self
         w.contentViewController = NSHostingController(rootView: LiveView(model: m))

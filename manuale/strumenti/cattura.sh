@@ -10,7 +10,8 @@ APP=/Applications/SentiaVMS.app; PY="$APP/Contents/Resources/ambiente/python/bin
 USCITA="$CODE/manuale/immagini"; mkdir -p "$USCITA" "$LAVORO/catture"
 export PATH="/opt/homebrew/bin:$PATH"
 
-[ -f "$LAVORO/dati/config.json" ] || "$PY" -I "$QUI/dati_di_prova.py"
+# dati di fantasia nella lingua delle schermate (rifatti se la lingua cambia)
+[ "$(cat "$LAVORO/dati/.lingua_di_prova" 2>/dev/null)" = "${MANUALE_LINGUA:-it}" ] || MANUALE_LINGUA="${MANUALE_LINGUA:-it}" "$PY" -I "$QUI/dati_di_prova.py"
 swiftc -O -o "$LAVORO/finestre" "$QUI/finestre.swift" 2>/dev/null
 rm -rf "$LAVORO/app"; mkdir -p "$LAVORO/app"; cp -R "$APP" "$LAVORO/app/"
 COPIA="$LAVORO/app/SentiaVMS.app/Contents/MacOS/SentiaVMS"
@@ -18,14 +19,29 @@ COPIA="$LAVORO/app/SentiaVMS.app/Contents/MacOS/SentiaVMS"
 swiftc -O -target "$(uname -m)-apple-macos14.0" -o "$COPIA" "$CODE"/tray/*.swift
 codesign -f -s - -r='designated => identifier "local.sentiavms.app"' "$LAVORO/app/SentiaVMS.app" 2>/dev/null
 cp "$CODE"/*.py "$CODE/catalogo_telecamere.json" "$LAVORO/app/SentiaVMS.app/Contents/Resources/codice/" 2>/dev/null || true
+mkdir -p "$LAVORO/app/SentiaVMS.app/Contents/Resources/codice/lingue"
+cp "$CODE"/lingue/*.json "$LAVORO/app/SentiaVMS.app/Contents/Resources/codice/lingue/"
+/usr/bin/python3 "$CODE/lingue/genera.py" "$LAVORO/app/SentiaVMS.app/Contents/Resources" >/dev/null
+/usr/libexec/PlistBuddy -c "Set :CFBundleDevelopmentRegion en" "$LAVORO/app/SentiaVMS.app/Contents/Info.plist"
 # nella copia, Voice Monkey risponde con l'Echo inventato (niente richieste vere con il codice finto)
 cat > "$LAVORO/app/SentiaVMS.app/Contents/Resources/codice/alexa.py" <<'PY'
-import json, sys
+import json, os, sys
 if "--dispositivi" in sys.argv:
-    print(json.dumps({"ok": True, "dispositivi": [{"id": "echo-1", "nome": "Echo Show cucina"}]}))
+    nome = "Kitchen Echo Show" if os.environ.get("SENTIAVMS_LINGUA") == "en" else "Echo Show cucina"
+    print(json.dumps({"ok": True, "dispositivi": [{"id": "echo-1", "nome": nome}]}))
 else:
     print(json.dumps({"ok": True}))
 PY
+
+# lingua delle schermate: MANUALE_LINGUA=en -> app in inglese (le scritte ancora senza traduzione compaiono in
+# MAIUSCOLO) e immagini in manuale/en/immagini
+LINGUA="${MANUALE_LINGUA:-it}"; LINGUA_ARGS=""
+if [ "$LINGUA" != it ]; then
+    LINGUA_ARGS="-AppleLanguages ($LINGUA) -NSShowNonLocalizedStrings YES"
+    export SENTIAVMS_LINGUA="$LINGUA"
+    USCITA="$QUI/../$LINGUA/immagini"; mkdir -p "$USCITA"
+fi
+codesign -f -s - -r='designated => identifier "local.sentiavms.app"' "$LAVORO/app/SentiaVMS.app" 2>/dev/null
 
 # telecamere finte
 pkill -f "rtsp_finto.py 48554" 2>/dev/null || true
@@ -86,10 +102,11 @@ SCELTI=" $* "
 while IFS='|' read -r NOME ATTESA FIN ARGS; do
     [ -z "$NOME" ] && continue
     [ $# -gt 0 ] && [[ "$SCELTI" != *" $NOME "* ]] && continue
+    [ "$LINGUA" = en ] && ARGS="${ARGS/--pieno Ingresso/--pieno Entrance}"
     MOD="$SENTIAVMS_MODELLI"
     if [[ "$ARGS" == *@vuoti* ]]; then ARGS="${ARGS/ @vuoti/}"; MOD="$LAVORO/modelli_vuoti"; fi
     # shellcheck disable=SC2086
-    SENTIAVMS_MODELLI="$MOD" "$COPIA" --cartella-dati "$LAVORO/dati" $ARGS >/dev/null 2>&1 &
+    SENTIAVMS_MODELLI="$MOD" "$COPIA" --cartella-dati "$LAVORO/dati" $ARGS $LINGUA_ARGS >/dev/null 2>&1 &
     PID=$!; sleep "$ATTESA"
     if [ "$FIN" = grande ] || [ "$FIN" = foglio ]; then
         RIGA=$("$LAVORO/finestre" $PID | sort -k2,2n -k3,3n | tail -1); W=$(echo "$RIGA" | cut -d' ' -f1)

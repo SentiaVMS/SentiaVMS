@@ -55,6 +55,20 @@ versione installata, impostazioni, registrazioni, analisi e modelli restano dove
 | `distribuzione/` | Script per costruire ambiente, ffmpeg e pacchetto; controllo dei dati personali |
 | `prove/` | Prove automatiche. Molte usano filmati veri e funzionano solo dove ci sono registrazioni |
 
+## Lingue
+
+L'app, i messaggi (Telegram, Alexa) e il manuale si traducono da un catalogo per lingua; il testo italiano scritto nel
+codice fa da chiave. Guida completa, regole e glossario in [lingue/LEGGIMI.md](lingue/LEGGIMI.md). Per aggiungere una
+lingua:
+
+1. un catalogo `lingue/<codice>.json` (testo italiano -> traduzione; un testo senza traduzione resta in italiano), da
+   controllare con `python3 lingue/copertura.py`;
+2. `lingue/genera.py` ne fa i file di traduzione dell'app (`pacchetto.sh` lo chiama da solo); la lingua va aggiunta
+   anche alle scelte di Impostazioni › Generale › Lingua (`interfaceLanguages` in `tray/Language.swift`,
+   `SUPPORTATE` in `lingua.py`);
+3. il manuale in `manuale/<codice>/` (testi, schermate, disegni con gli stessi nomi dei file italiani), costruito con
+   `python3 manuale/crea_manuale.py --lingua <codice>`.
+
 ## Prima di proporre una modifica
 
 Attiva il controllo che impedisce di mettere nel repository impostazioni o dati personali presi dal Mac su cui

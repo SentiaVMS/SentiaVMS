@@ -30,6 +30,7 @@ BASE = Path(__file__).resolve().parent
 if str(BASE) not in sys.path:   # l'app lancia gli script con python -I
     sys.path.insert(0, str(BASE))
 import percorsi  # noqa: E402
+from lingua import t  # noqa: E402
 CONFIG = percorsi.config()
 MARK = percorsi.dato(".riavvio_da_telegram")
 LOCK = percorsi.dato(".sorveglianza.lock")
@@ -67,8 +68,8 @@ def busy() -> list[str]:
         return []
     out = []
     if ld.get("eventi_aperti"):
-        out.append("evento in registrazione su " + ", ".join(ld["eventi_aperti"]) + " (lo spezzone si chiude subito)")
-    out += [x + ": i dispositivi tornano subito allo stato finale" for x in ld.get("interventi") or []]
+        out.append(t("evento in registrazione su {nomi} (lo spezzone si chiude subito)", nomi=", ".join(ld["eventi_aperti"])))
+    out += [t("{intervento}: i dispositivi tornano subito allo stato finale", intervento=x) for x in ld.get("interventi") or []]
     return out
 
 
@@ -161,73 +162,88 @@ def status_lines(cfg: dict) -> list[str]:
     kept = [p for p in usable if not p["accesa"] and p["nome"] in prog]     # spente nel file, accese dalla programmazione
     if eff:
         n = len(eff) + len(kept)
-        lines = [f"🟢 Sorveglianza attiva su {n} " + ("telecamera" if n == 1 else "telecamere") + f" di {len(usable)}"]
+        lines = [t("🟢 Sorveglianza attiva su {n} telecamera di {tot}", n=n, tot=len(usable)) if n == 1
+                 else t("🟢 Sorveglianza attiva su {n} telecamere di {tot}", n=n, tot=len(usable))]
     elif kept:
         names = sorted({str(x.get("nome", "")) for x in prog.values()})
-        lines = ["🗓 Sorveglianza attiva per programmazione: " + ", ".join(f"«{n}»" for n in names)]
+        lines = [t("🗓 Sorveglianza attiva per programmazione: {nomi}", nomi=", ".join(t("«{nome}»", nome=n) for n in names))]
     elif on:
-        lines = ["🟡 Telecamere accese, ma nessuna registra o riconosce le persone"]
+        lines = [t("🟡 Telecamere accese, ma nessuna registra o riconosce le persone")]
     else:
-        lines = ["⚪️ Sorveglianza ferma: nessuna telecamera accesa"]
-    for place, title in (("esterna", "Esterne"), ("interna", "Interne"), ("", "Senza posizione")):
+        lines = [t("⚪️ Sorveglianza ferma: nessuna telecamera accesa")]
+    for place, title in (("esterna", t("Esterne")), ("interna", t("Interne")), ("", t("Senza posizione"))):
         group = [p for p in usable if p["posizione"] == place or (place == "" and p["posizione"] not in PLACES)]
         if not group:
             continue
         lines.append("")
         lines.append(title)
         for p in group:
-            tag = (" · allarme (prova)" if alarm_test else " · allarme") if p["accesa"] and p["allarme"] and alarm_on else ""
+            tag = (t(" · allarme (prova)") if alarm_test else t(" · allarme")) if p["accesa"] and p["allarme"] and alarm_on else ""
             if p["accesa"] and not p["efficace"] and p["nome"] not in prog:
-                icon, tag = "🟡", " · accesa ma non registra e non riconosce"
+                icon, tag = "🟡", t(" · accesa ma non registra e non riconosce")
             elif p["accesa"]:
                 icon = "🟢"
             elif p["nome"] in prog:
-                icon, tag = "🗓", " · accesa dalla programmazione"
+                icon, tag = "🗓", t(" · accesa dalla programmazione")
             else:
                 icon = "⚪️"
             lines.append(f"{icon} {p['nome']}{tag}")
     # allarme come nella barra del Mac: in prova / vero / spento (solo se la centrale e' configurata)
     if "allarme_tuya" in cfg:
         if not alarm_on:
-            alarm = "⚪️ Allarme spento"
+            alarm = t("⚪️ Allarme spento")
         elif alarm_test:
-            alarm = "🚨 Allarme: in prova (la sirena non suona)"
+            alarm = t("🚨 Allarme: in prova (la sirena non suona)")
         else:
             tg_on = __import__("notifiche").telegram_ok(cfg)
-            alarm = "🚨 Allarme: vero" + (", su conferma da Telegram" if al.get("conferma_da_telegram") and tg_on else "")
+            alarm = (t("🚨 Allarme: vero, su conferma da Telegram") if al.get("conferma_da_telegram") and tg_on
+                     else t("🚨 Allarme: vero"))
         lines += ["", alarm]
     todo = [p["nome"] for p in ps if not p["pronta"]]
     if todo:
-        lines += ["", "Da completare nelle Impostazioni: " + ", ".join(todo)]
+        lines += ["", t("Da completare nelle Impostazioni: {nomi}", nomi=", ".join(todo))]
     return lines
 
 
 def outcome(res: dict, by: str) -> str:
     """Esito per tutti i destinatari (testi del progetto di Fable, §3.5)."""
-    who = "dal Mac" if by == "dal Mac" else f"da {by}"
-    lines = [f"Sorveglianza cambiata {who}."]
+    return "\n".join(_outcome_lines(res, by)[0])
+
+
+def warnings(res: dict) -> list[str]:
+    """Solo gli avvisi dell'esito («Attenzione: …»), gia' nella lingua in uso: l'app li mostra sul Mac."""
+    return _outcome_lines(res, "dal Mac")[1] if res.get("cambiato") else []
+
+
+def _outcome_lines(res: dict, by: str) -> tuple[list[str], list[str]]:
+    """(righe dell'esito, righe di avviso fra queste). by == "dal Mac" e' il valore passato dall'app (non tradotto)."""
+    lines = [t("Sorveglianza cambiata dal Mac.") if by == "dal Mac" else t("Sorveglianza cambiata da {chi}.", chi=by)]
+    warn = []
     if res["accese"]:
-        lines.append("Accese: " + ", ".join(res["accese"]) + ".")
+        lines.append(t("Accese: {nomi}.", nomi=", ".join(res["accese"])))
     if res["spente"]:
-        lines.append("Spente: " + ", ".join(res["spente"]) + ".")
+        lines.append(t("Spente: {nomi}.", nomi=", ".join(res["spente"])))
     prog = res.get("programmate") or []
     for x in prog:     # spenta nel file, ma una programmazione in corso la tiene accesa
-        lines.append(f"{x['nome']} resta accesa per la programmazione «{x['programmazione']}» {x['fino']}: "
-                     "per spegnerla interrompi la programmazione dal menu.")
+        lines.append(t("{nome} resta accesa per la programmazione «{programmazione}» {fino}: per spegnerla interrompi la programmazione dal menu.",
+                       nome=x['nome'], programmazione=x['programmazione'], fino=x['fino']))
     if res["ora"]:
-        lines.append(("Accese ora: " if res["accese"] else "Restano accese: ") + ", ".join(res["ora"]) + ".")
+        lines.append(t("Accese ora: {nomi}.", nomi=", ".join(res["ora"])) if res["accese"]
+                     else t("Restano accese: {nomi}.", nomi=", ".join(res["ora"])))
         idle = res.get("non_efficaci") or []
         if idle:
-            lines.append("Attenzione: " + ", ".join(idle) + (" è accesa ma non registra e non riconosce le persone"
-                         if len(idle) == 1 else " sono accese ma non registrano e non riconoscono le persone")
-                         + " (si cambia nelle Impostazioni sul Mac).")
+            warn.append(t("Attenzione: {nomi} è accesa ma non registra e non riconosce le persone (si cambia nelle Impostazioni sul Mac).", nomi=", ".join(idle))
+                        if len(idle) == 1 else
+                        t("Attenzione: {nomi} sono accese ma non registrano e non riconoscono le persone (si cambia nelle Impostazioni sul Mac).", nomi=", ".join(idle)))
+            lines.append(warn[-1])
         if res.get("allarme_generale") and not res.get("allarme_su_accese"):
-            lines.append("Attenzione: nessuna delle telecamere accese fa scattare l'allarme.")
+            warn.append(t("Attenzione: nessuna delle telecamere accese fa scattare l'allarme."))
+            lines.append(warn[-1])
     if res["ora"] or prog:
-        lines.append("Le altre telecamere continuano senza fermarsi; ti avviso quando quelle cambiate sono pronte.")
+        lines.append(t("Le altre telecamere continuano senza fermarsi; ti avviso quando quelle cambiate sono pronte."))
     else:
-        lines.append("Ora nessuna telecamera è accesa: niente notifiche, allarme né automazioni.")
-    return "\n".join(lines)
+        lines.append(t("Ora nessuna telecamera è accesa: niente notifiche, allarme né automazioni."))
+    return lines, warn
 
 
 # --------------------------------------------------------------------------- applicare
@@ -329,8 +345,9 @@ def _cli() -> int:
                     telegram._send_all(cfg, "sendMessage", {"text": outcome(res, by)}, None, "esito sorveglianza")
                 except Exception as e:
                     log.warning("sorveglianza: esito non inviato su Telegram: %s", e)
-        print(json.dumps({**res, "testo": outcome(res, by) if res["cambiato"] else "Era già così: nessun cambio."},
-                         ensure_ascii=False))
+        # «avvisi»: le righe «Attenzione: …» dell'esito, gia' tradotte (l'app non deve cercarle nel testo)
+        print(json.dumps({**res, "testo": outcome(res, by) if res["cambiato"] else t("Era già così: nessun cambio."),
+                          "avvisi": warnings(res)}, ensure_ascii=False))
         return 0
     print(__doc__)
     return 0

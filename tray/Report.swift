@@ -59,9 +59,9 @@ final class ReportModel: ObservableObject {
                 return
             }
             switch r?["errore"] as? String {
-            case "rete": self.failure = "Il Mac non riesce a raggiungere il servizio delle segnalazioni. Controlla la connessione a internet e riprova."
-            case "troppe": self.failure = "Hai inviato diverse segnalazioni in poco tempo. Aspetta un minuto e riprova."
-            default: self.failure = "Il servizio delle segnalazioni in questo momento non risponde. Riprova più tardi."
+            case "rete": self.failure = L("Il Mac non riesce a raggiungere il servizio delle segnalazioni. Controlla la connessione a internet e riprova.")
+            case "troppe": self.failure = L("Hai inviato diverse segnalazioni in poco tempo. Aspetta un minuto e riprova.")
+            default: self.failure = L("Il servizio delle segnalazioni in questo momento non risponde. Riprova più tardi.")
             }
             self.phase = .failed
         }
@@ -170,7 +170,7 @@ final class ReportController: NSObject, NSWindowDelegate {
         if window == nil {
             let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 620, height: 560), styleMask: [.titled, .closable],
                              backing: .buffered, defer: false)
-            w.title = "Segnala un problema"
+            w.title = L("Segnala un problema")
             w.isReleasedWhenClosed = false
             w.delegate = self
             w.contentViewController = NSHostingController(rootView: ReportView(model: model) { [weak self] in self?.window?.close() })

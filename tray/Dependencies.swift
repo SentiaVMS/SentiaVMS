@@ -39,8 +39,8 @@ func dependencyLocks(_ rules: [DepRule]) -> Bool { rules.contains { $0.locks } }
 // ---------------------------------------------------------------- notifiche per evento (26/11; versione 2 del 2/12)
 
 /// Eventi che inviano notifiche e canali (come notifiche.py).
-let notifyEvents: [(key: String, title: String)] = [("accecamento", "Telecamera accecata o oscurata"), ("estraneo", "Estraneo nella proprietà")]
-let notifyChannels: [(key: String, title: String)] = [("telegram", "Telegram"), ("alexa", "Alexa"), ("allarme", "Allarme"), ("automazioni", "Automazioni")]
+let notifyEvents: [(key: String, title: String)] = [("accecamento", L("Telecamera accecata o oscurata")), ("estraneo", L("Estraneo nella proprietà"))]
+let notifyChannels: [(key: String, title: String)] = [("telegram", "Telegram"), ("alexa", "Alexa"), ("allarme", L("Allarme")), ("automazioni", L("Automazioni"))]
 
 /// Percorsi "telecamera.notifiche.<evento>.<canale>" di un canale (tutti gli eventi) o di un evento (tutti i canali).
 func notifyPaths(channel: String? = nil, event: String? = nil) -> [String] {
@@ -74,14 +74,14 @@ func nestedChild(_ n: JNode?, _ dotted: String) -> JNode? {
 func nestedFieldTitle(_ dotted: String) -> String? {
     let p = dotted.split(separator: ".").map(String.init)
     if p.count == 3, p[0] == "notifiche", let e = notifyEvents.first(where: { $0.key == p[1] }) {
-        if let c = notifyChannels.first(where: { $0.key == p[2] }) { return "Notifiche › " + e.title + " › " + c.title }
-        if p[2] == "attivo" { return "Notifiche › " + e.title }
-        if p[2] == "pausa_minuti" { return "Notifiche › " + e.title + " › Pausa fra due avvisi" }
+        if let c = notifyChannels.first(where: { $0.key == p[2] }) { return L("Notifiche › %@ › %@", e.title, c.title) }
+        if p[2] == "attivo" { return L("Notifiche › %@", e.title) }
+        if p[2] == "pausa_minuti" { return L("Notifiche › %@ › Pausa fra due avvisi", e.title) }
     }
     switch dotted {
-    case "protezione.accecamento.sensibilita": return "Sensibilità del controllo dell'accecamento"
-    case "protezione.hlc.attivo": return "Compensazione delle alte luci (HLC)"
-    case "protezione.hlc.intensita": return "Intensità della compensazione delle alte luci"
+    case "protezione.accecamento.sensibilita": return L("Sensibilità del controllo dell'accecamento")
+    case "protezione.hlc.attivo": return L("Compensazione delle alte luci (HLC)")
+    case "protezione.hlc.intensita": return L("Intensità della compensazione delle alte luci")
     default: return nil
     }
 }
@@ -91,41 +91,41 @@ let dependencyRules: [DepRule] = [
             // 26/11 (l'autore): la protezione dell'inquadratura si prepara anche a telecamera spenta (e' solo configurazione)
             blocked: ["telecamera.registrazione_continua", "telecamera.protezione.accecamento.sensibilita"] + notifyEventPaths()
                      + notifyEvents.map { "telecamera.notifiche.\($0.key).pausa_minuti" } + notifyPaths(),
-            short: "la telecamera è spenta",
-            reason: "Una telecamera spenta non viene analizzata: niente registrazione continua, niente riconoscimento di persone e veicoli, niente eventi e quindi niente notifiche né allarme. Le impostazioni si possono preparare: valgono quando la accendi. Resta visibile nella Live view (anche con la compensazione delle alte luci).",
+            short: L("la telecamera è spenta"),
+            reason: L("Una telecamera spenta non viene analizzata: niente registrazione continua, niente riconoscimento di persone e veicoli, niente eventi e quindi niente notifiche né allarme. Le impostazioni si possono preparare: valgono quando la accendi. Resta visibile nella Live view (anche con la compensazione delle alte luci)."),
             locks: false),
     // versione 2 (2/12): l'evento si attiva sulla telecamera; spento, canali, azioni e pausa non servono
     DepRule(id: "estraneo_spento", blocker: "telecamera.notifiche.estraneo.attivo", when: false,
             blocked: notifyPaths(event: "estraneo") + ["telecamera.notifiche.estraneo.pausa_minuti"],
-            short: "l'evento «Estraneo nella proprietà» è spento su questa telecamera",
-            reason: "Con l'evento «Estraneo nella proprietà» spento questa telecamera non lo riconosce: dove inviarlo, cosa far partire e la pausa non hanno effetto.",
+            short: L("l'evento «Estraneo nella proprietà» è spento su questa telecamera"),
+            reason: L("Con l'evento «Estraneo nella proprietà» spento questa telecamera non lo riconosce: dove inviarlo, cosa far partire e la pausa non hanno effetto."),
             locks: false),
     DepRule(id: "accecamento_spento", blocker: "telecamera.notifiche.accecamento.attivo", when: false,
             blocked: ["telecamera.protezione.accecamento.sensibilita", "telecamera.notifiche.accecamento.pausa_minuti"]
                      + notifyPaths(event: "accecamento"),
-            short: "l'evento «Telecamera accecata o oscurata» è spento su questa telecamera",
-            reason: "Con l'evento «Telecamera accecata o oscurata» spento (sezione «Notifiche») questa telecamera non controlla se viene accecata o oscurata: la sensibilità, dove inviarlo, cosa far partire e la pausa non hanno effetto."),
+            short: L("l'evento «Telecamera accecata o oscurata» è spento su questa telecamera"),
+            reason: L("Con l'evento «Telecamera accecata o oscurata» spento (sezione «Notifiche») questa telecamera non controlla se viene accecata o oscurata: la sensibilità, dove inviarlo, cosa far partire e la pausa non hanno effetto.")),
     DepRule(id: "hlc_spenta", blocker: "telecamera.protezione.hlc.attivo", when: false,
             blocked: ["telecamera.protezione.hlc.intensita"],
-            short: "la compensazione delle alte luci è spenta",
-            reason: "Con la compensazione spenta l'intensità non viene usata."),
+            short: L("la compensazione delle alte luci è spenta"),
+            reason: L("Con la compensazione spenta l'intensità non viene usata.")),
     DepRule(id: "veicoli_spenti", blocker: "veicoli.attiva", when: false,
             // 26/11: notifica_telegram, noti_senza_notifica, mai_col_buio e mai_con_centrale_armata non servono piu' (i
             // veicoli non inviano notifiche: veicoli.py tg_on = False; il modello config.example.json non le ha piu')
             blocked: ["veicoli.soglia", "veicoli.secondi_prima", "veicoli.secondi_quiete", "veicoli.durata_massima_secondi",
                       "veicoli.lettura_targhe", "veicoli.confidenza_minima_targa"],
-            short: "il riconoscimento dei veicoli è spento",
-            reason: "Nessuna telecamera cerca auto, moto e furgoni: niente eventi dei veicoli, niente targhe e niente foto dei veicoli."),
+            short: L("il riconoscimento dei veicoli è spento"),
+            reason: L("Nessuna telecamera cerca auto, moto e furgoni: niente eventi dei veicoli, niente targhe e niente foto dei veicoli.")),
     DepRule(id: "veicoli_senza_targhe", blocker: "veicoli.lettura_targhe", when: false,
             blocked: ["veicoli.confidenza_minima_targa"],
-            short: "la lettura delle targhe è spenta",
-            reason: "Senza lettura delle targhe i veicoli si riconoscono solo dall'aspetto, come suggerimento nell'Analisi forense."),
+            short: L("la lettura delle targhe è spenta"),
+            reason: L("Senza lettura delle targhe i veicoli si riconoscono solo dall'aspetto, come suggerimento nell'Analisi forense.")),
     DepRule(id: "persone_note_spente", blocker: "persone_note.attiva", when: false,
             blocked: ["persone_note.probabilita_minima", "persone_note.passaggi_simili_minimi", "persone_note.secondi_osservazione",
                       "persone_note.anche_col_buio",
                       "persone_note.mai_con_centrale_armata", "persone_note.anche_allarme_e_automazioni"],
-            short: "il riconoscimento delle persone note è spento",
-            reason: "Queste voci decidono quando non avvisare per una persona nota: con la funzione spenta le notifiche partono sempre."),
+            short: L("il riconoscimento delle persone note è spento"),
+            reason: L("Queste voci decidono quando non avvisare per una persona nota: con la funzione spenta le notifiche partono sempre.")),
     DepRule(id: "senza_vlm", blocker: "verifica_vlm.attiva", when: false,
             // «Solo persone confermate» (Telegram e Alexa) resta valida: senza verifica decide se foto e annuncio
             // partono all'apertura di ogni evento (events.py), e l'intervallo minimo fra le foto le limita anche allora
@@ -134,57 +134,57 @@ let dependencyRules: [DepRule] = [
             // 26/11: allarme e automazioni restano validi, li puo' far partire anche «Telecamera accecata o oscurata»
             blocked: ["verifica_vlm.*", "oggetto_fisso.*", "persone_note.*",
                       "simulazione_presenza.luci_su_intrusione", "simulazione_presenza.minuti_luci_intrusione"] + notifyPaths(event: "estraneo"),
-            short: "la seconda verifica è spenta",
-            reason: "Senza la seconda verifica nessuna persona viene \"confermata\": il filtro oggetto fisso non ha voti da annullare; l'evento «Estraneo nella proprietà» (con le sue notifiche, l'allarme e le automazioni) e le luci della simulazione per l'estraneo non scattano mai. L'evento «Telecamera accecata o oscurata» non dipende dalla seconda verifica: per lui allarme e automazioni restano validi."),
+            short: L("la seconda verifica è spenta"),
+            reason: L("Senza la seconda verifica nessuna persona viene \"confermata\": il filtro oggetto fisso non ha voti da annullare; l'evento «Estraneo nella proprietà» (con le sue notifiche, l'allarme e le automazioni) e le luci della simulazione per l'estraneo non scattano mai. L'evento «Telecamera accecata o oscurata» non dipende dalla seconda verifica: per lui allarme e automazioni restano validi.")),
     DepRule(id: "senza_oggetto_fisso", blocker: "oggetto_fisso.attivo", when: false,
             blocked: ["oggetto_fisso.*"],
-            short: "il filtro oggetto fisso è spento",
-            reason: "Con il filtro spento le sue soglie non vengono usate: il voto della seconda verifica vale anche per gli oggetti immobili (es. un telo o un cespuglio)."),
+            short: L("il filtro oggetto fisso è spento"),
+            reason: L("Con il filtro spento le sue soglie non vengono usate: il voto della seconda verifica vale anche per gli oggetti immobili (es. un telo o un cespuglio).")),
     DepRule(id: "senza_filtro_sfocati", blocker: "filtro_sfocati.attivo", when: false,
             blocked: ["filtro_sfocati.*"],
-            short: "il filtro sfocati è spento",
-            reason: "Con il filtro spento le sue soglie non vengono usate: anche gli insetti davanti all'obiettivo possono aprire eventi."),
+            short: L("il filtro sfocati è spento"),
+            reason: L("Con il filtro spento le sue soglie non vengono usate: anche gli insetti davanti all'obiettivo possono aprire eventi.")),
     // versione 2 (2/12): Telegram non ha interruttore, e' acceso appena configurato (codice del bot e un destinatario)
     DepRule(id: "senza_telegram", blocker: "notifiche_telegram.bot_token", when: true,
             blocked: ["allarme_tuya.conferma_da_telegram", "azioni_tuya.annulla_da_telegram"] + notifyPaths(channel: "telegram"),
-            short: "Telegram non è configurato",
-            reason: "Senza il codice del bot e almeno un destinatario (pagina «Notifiche Telegram») non parte niente su Telegram: niente avvisi degli eventi, l'allarme non può chiedere conferma con i pulsanti (usa il conto alla rovescia, annullabile solo disarmando la centrale) e le automazioni non si possono annullare: rientrano allo scadere della loro durata senza Telegram.",
+            short: L("Telegram non è configurato"),
+            reason: L("Senza il codice del bot e almeno un destinatario (pagina «Notifiche Telegram») non parte niente su Telegram: niente avvisi degli eventi, l'allarme non può chiedere conferma con i pulsanti (usa il conto alla rovescia, annullabile solo disarmando la centrale) e le automazioni non si possono annullare: rientrano allo scadere della loro durata senza Telegram."),
             computed: { root in !alertChannelConfigured("telegram", root) }, locks: false),
     DepRule(id: "alexa_senza_account", blocker: "notifiche_alexa.account", when: true,
             blocked: notifyPaths(channel: "alexa"),
-            short: "nessun account Alexa è configurato",
-            reason: "Senza un account Alexa (sezione «Notifiche Alexa», «Configura Alexa…») non c'è nessun Echo a cui mandare l'annuncio: le caselle «Alexa» delle telecamere non hanno effetto.",
+            short: L("nessun account Alexa è configurato"),
+            reason: L("Senza un account Alexa (sezione «Notifiche Alexa», «Configura Alexa…») non c'è nessun Echo a cui mandare l'annuncio: le caselle «Alexa» delle telecamere non hanno effetto."),
             computed: { root in (root.child("notifiche_alexa")?.child("account")?.children.isEmpty ?? true) }, locks: false),
     DepRule(id: "alexa_senza_foto", blocker: "notifiche_alexa.mostra_foto", when: false,
             blocked: ["notifiche_alexa.secondi_a_schermo", "notifiche_alexa.minuti_link", "notifiche_alexa.minuti_conservazione_foto"],
-            short: "la foto sugli Echo Show è spenta",
-            reason: "Senza foto l'annuncio è solo a voce: la durata a schermo e la scadenza dei link non servono."),
+            short: L("la foto sugli Echo Show è spenta"),
+            reason: L("Senza foto l'annuncio è solo a voce: la durata a schermo e la scadenza dei link non servono.")),
     DepRule(id: "allarme_spento", blocker: "allarme_tuya.device_id", when: true,
             blocked: notifyPaths(channel: "allarme"),
-            short: "la centrale d'allarme non è configurata",
-            reason: "Senza i dati della centrale (identificativo, indirizzo e chiave locale, pagina «Allarme (centrale)») la centrale non si può comandare: le caselle «Allarme» delle telecamere non hanno effetto (si possono preparare).",
+            short: L("la centrale d'allarme non è configurata"),
+            reason: L("Senza i dati della centrale (identificativo, indirizzo e chiave locale, pagina «Allarme (centrale)») la centrale non si può comandare: le caselle «Allarme» delle telecamere non hanno effetto (si possono preparare)."),
             computed: { root in !alertChannelConfigured("allarme", root) }, locks: false),
     DepRule(id: "azioni_spente", blocker: "azioni_tuya.azioni", when: true,
             blocked: notifyPaths(channel: "automazioni"),
-            short: "nessuna automazione è pronta",
-            reason: "Senza almeno un'automazione pronta (pagina «Automazioni») nessun interruttore viene comandato: le caselle «Automazioni» delle telecamere non hanno effetto (si possono preparare).",
+            short: L("nessuna automazione è pronta"),
+            reason: L("Senza almeno un'automazione pronta (pagina «Automazioni») nessun interruttore viene comandato: le caselle «Automazioni» delle telecamere non hanno effetto (si possono preparare)."),
             computed: { root in !alertChannelConfigured("automazioni", root) }, locks: false),
     DepRule(id: "senza_annulla", blocker: "azioni_tuya.annulla_da_telegram", when: false,
             blocked: ["azioni_tuya.pausa_dopo_annulla_minuti"],
-            short: "l'annullamento da Telegram è spento",
-            reason: "Senza il pulsante \"Annulla e ripristina\" non ci sono annullamenti (quindi nemmeno la pausa dopo un annullamento) e i dispositivi rientrano sempre allo scadere della loro durata senza Telegram."),
+            short: L("l'annullamento da Telegram è spento"),
+            reason: L("Senza il pulsante \"Annulla e ripristina\" non ci sono annullamenti (quindi nemmeno la pausa dopo un annullamento) e i dispositivi rientrano sempre allo scadere della loro durata senza Telegram.")),
     DepRule(id: "presenza_senza_intrusione", blocker: "simulazione_presenza.luci_su_intrusione", when: false,
             blocked: ["simulazione_presenza.minuti_luci_intrusione"],
-            short: "le luci per l'estraneo sono spente",
-            reason: "Senza «Luci quando c'è un estraneo» la durata non viene usata."),
+            short: L("le luci per l'estraneo sono spente"),
+            reason: L("Senza «Luci quando c'è un estraneo» la durata non viene usata.")),
     DepRule(id: "presenza_senza_mattina", blocker: "simulazione_presenza.mattina", when: false,
             blocked: ["simulazione_presenza.mattina_inizio", "simulazione_presenza.mattina_fine"],
-            short: "la simulazione del mattino è spenta",
-            reason: "Senza la simulazione del mattino le luci si accendono solo la sera: gli orari del mattino non vengono usati."),
+            short: L("la simulazione del mattino è spenta"),
+            reason: L("Senza la simulazione del mattino le luci si accendono solo la sera: gli orari del mattino non vengono usati.")),
     DepRule(id: "conferma_telegram", blocker: "allarme_tuya.conferma_da_telegram", when: true,
             blocked: ["allarme_tuya.solo_se_centrale_armata", "allarme_tuya.ritardo_secondi"],
-            short: "l'allarme suona solo su conferma da Telegram",
-            reason: "Con la conferma da Telegram l'SOS parte solo quando qualcuno preme \"Suona allarme\", a prescindere dallo stato della centrale e senza conto alla rovescia."),
+            short: L("l'allarme suona solo su conferma da Telegram"),
+            reason: L("Con la conferma da Telegram l'SOS parte solo quando qualcuno preme \"Suona allarme\", a prescindere dallo stato della centrale e senza conto alla rovescia.")),
 ]
 
 // ---------------------------------------------------------------- valutazione
@@ -202,7 +202,7 @@ struct DepState {
 }
 
 func cameraList(_ root: JNode) -> [JNode] { (root.child("telecamere") ?? root.child("cameras"))?.children ?? [] }
-func cameraName(_ c: JNode) -> String { c.child("nome")?.text ?? c.child("name")?.text ?? "Telecamera" }
+func cameraName(_ c: JNode) -> String { c.child("nome")?.text ?? c.child("name")?.text ?? L("Telecamera") }
 
 /// Nodo di una voce: "sezione.voce" nel config, "telecamera.voce" nella telecamera data.
 func depNode(_ root: JNode, _ path: String, cam: JNode?) -> JNode? {
@@ -285,7 +285,7 @@ func refTitle(_ root: JNode, _ f: FieldRef) -> String {
     let parts = f.path.split(separator: ".", maxSplits: 1).map(String.init)
     if parts.count < 2 { return label(f.path) }
     if parts[0] == "telecamera" {
-        let name = cameraList(root).first { $0.id == f.cam }.map(cameraName) ?? "Telecamera"
+        let name = cameraList(root).first { $0.id == f.cam }.map(cameraName) ?? L("Telecamera")
         return name + " › " + (nestedFieldTitle(parts[1]) ?? shownTitle("telecamera", parts[1]))
     }
     return (sectionTitles[parts[0]] ?? label(parts[0])) + " › " + shownTitle(parts[0], parts[1])
@@ -305,7 +305,7 @@ func refList(_ root: JNode, _ refs: Set<FieldRef>) -> [String] {
     for (sec, fs) in bySection {
         let all = root.child(sec)?.children.filter { !$0.key.hasPrefix("_") }.count ?? 0
         if all > 2 && fs.count >= all - 1 {
-            lines.append((sectionTitles[sec] ?? label(sec)) + ": tutta la sezione")
+            lines.append(L("%@: tutta la sezione", sectionTitles[sec] ?? label(sec)))
         } else {
             lines += fs.map { refTitle(root, $0) }
         }
@@ -332,21 +332,21 @@ func dependencyChangeMessage(root: JNode, node: JNode, value: Bool) -> (title: S
     if newly.isEmpty && freed.isEmpty { return nil }
 
     let who = refTitle(root, loc.ref)
-    let title = (value ? "Attivare" : "Disattivare") + " «\(who)»?"
+    let title = value ? L("Attivare «%@»?", who) : L("Disattivare «%@»?", who)
     var body: [String] = []
     // prima cosa cambia (le voci), poi il perche': tutte le spiegazioni restano (quella di Telegram dice che
     // l'allarme non puo' piu' chiedere conferma, un'informazione di sicurezza)
     if !newly.isEmpty {
-        body.append("Queste voci restano impostate come sono ma non avranno più effetto:")
+        body.append(L("Queste voci restano impostate come sono ma non avranno più effetto:"))
         body += refList(root, newly)
         var reasons: [String] = []
         for f in newly { for r in after.blocked[f] ?? [] where !reasons.contains(r.reason) { reasons.append(r.reason) } }
         body.append("")
-        body.append("Perché: " + reasons.joined(separator: "\n"))
+        body.append(L("Perché: %@", reasons.joined(separator: "\n")))
     }
     if !freed.isEmpty {
         if !body.isEmpty { body.append("") }
-        body.append("Queste voci tornano valide con i valori che avevano:")
+        body.append(L("Queste voci tornano valide con i valori che avevano:"))
         body += refList(root, freed)
     }
     return (title, body.joined(separator: "\n"))
@@ -369,8 +369,8 @@ func confirmDependencyChange(root: JNode, node: JNode, value: Bool, window: NSWi
     a.messageText = msg.title
     a.informativeText = msg.body
     a.alertStyle = .informational
-    a.addButton(withTitle: value ? "Attiva" : "Disattiva")
-    a.addButton(withTitle: "Annulla")
+    a.addButton(withTitle: value ? L("Attiva", contesto: "pulsante di conferma") : L("Disattiva"))
+    a.addButton(withTitle: L("Annulla"))
     return a.runModal() == .alertFirstButtonReturn
 }
 

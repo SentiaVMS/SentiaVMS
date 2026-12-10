@@ -15,15 +15,15 @@ struct SmartLifePanel: View {
     var hasLogin: Bool { (state["accesso"] as? Bool) ?? false }
 
     var statusText: String {
-        if checking { return "Verifica del collegamento…" }
-        if state.isEmpty { return "Stato non letto." }
-        if (state["codice_utente"] as? Bool) == false { return "Inserisci il codice utente e salva, poi premi \"Collega con QR code\"." }
-        if !hasLogin { return "Non collegato: premi \"Collega con QR code\" e inquadralo con l'app Smart Life." }
+        if checking { return L("Verifica del collegamento…") }
+        if state.isEmpty { return L("Stato non letto.") }
+        if (state["codice_utente"] as? Bool) == false { return L("Inserisci il codice utente e salva, poi premi \"Collega con QR code\".") }
+        if !hasLogin { return L("Non collegato: premi \"Collega con QR code\" e inquadralo con l'app Smart Life.") }
         if linked {
             let cams = (state["camere"] as? [String]) ?? []
-            return "Collegato: \(state["dispositivi"] ?? 0) dispositivi nel tuo account" + (cams.isEmpty ? "." : "; camere: " + cams.joined(separator: ", ") + ".")
+            return L("Collegato: %@ dispositivi nel tuo account", "\(state["dispositivi"] ?? 0)") + (cams.isEmpty ? "." : L("; camere: %@.", cams.joined(separator: ", ")))
         }
-        return "Accesso fatto ma il cloud non risponde: \((state["errore"] as? String) ?? "errore sconosciuto"). Se persiste, ricollega con il QR code."
+        return L("Accesso fatto ma il cloud non risponde: %@. Se persiste, ricollega con il QR code.", (state["errore"] as? String) ?? L("errore sconosciuto"))
     }
 
     var body: some View {
@@ -31,7 +31,7 @@ struct SmartLifePanel: View {
             Label(statusText, systemImage: linked ? "checkmark.circle" : "exclamationmark.triangle")
                 .font(.caption).foregroundStyle(linked ? Color.secondary : Color.orange)
             HStack {
-                Button { startLogin() } label: { Label(hasLogin ? "Ricollega con QR code" : "Collega con QR code", systemImage: "qrcode") }
+                Button { startLogin() } label: { Label(hasLogin ? L("Ricollega con QR code") : L("Collega con QR code"), systemImage: "qrcode") }
                     .disabled(logging || checking)
                 Button("Verifica collegamento") { refresh() }.disabled(logging || checking)
                 if hasLogin {
@@ -89,10 +89,10 @@ struct SmartLifePanel: View {
         if model.dirty {
             // smartlife.py legge il codice utente dal file: serve salvare, ma tutte le modifiche in sospeso vanno con lui
             let a = NSAlert()
-            a.messageText = "Ci sono modifiche non salvate"
-            a.informativeText = "Per collegare Smart Life le salvo tutte, anche quelle delle altre pagine."
-            a.addButton(withTitle: "Salva e collega")
-            a.addButton(withTitle: "Annulla")
+            a.messageText = L("Ci sono modifiche non salvate")
+            a.informativeText = L("Per collegare Smart Life le salvo tutte, anche quelle delle altre pagine.")
+            a.addButton(withTitle: L("Salva e collega"))
+            a.addButton(withTitle: L("Annulla"))
             guard a.runModal() == .alertFirstButtonReturn else { return }
             do { try model.save() } catch { message = "\(error)"; return }
         }
@@ -129,7 +129,7 @@ struct SmartLifePanel: View {
             DispatchQueue.main.async {
                 logging = false
                 if result == "OK" {
-                    message = "Smart Life collegato."
+                    message = L("Smart Life collegato.")
                 } else if !result.isEmpty {
                     message = String(result.dropFirst(7))
                 }

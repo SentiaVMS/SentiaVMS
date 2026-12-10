@@ -31,7 +31,7 @@ func fetchSpeakers(token: String, done: @escaping (Result<[Speaker], String>) ->
             let l = (d?["dispositivi"] as? [[String: Any]] ?? []).map { Speaker(id: $0["id"] as? String ?? "", name: $0["nome"] as? String ?? "") }
             done(.success(l))
         } else {
-            done(.failure((d?["errore"] as? String).map { "Voice Monkey: " + $0 } ?? "Voice Monkey non risponde. Controlla la connessione e riprova."))
+            done(.failure((d?["errore"] as? String).map { "Voice Monkey: " + $0 } ?? L("Voice Monkey non risponde. Controlla la connessione e riprova.")))
         }
     }
 }
@@ -115,7 +115,7 @@ struct AlexaSection: View {
     func test(_ acc: JNode, done: @escaping () -> Void) {
         runAppScriptInput("alexa.py", ["--prova-account"], input: ["account": plainJSON(acc)]) { d in
             done()
-            message = (d?["righe"] as? [String])?.joined(separator: "\n") ?? "Prova non riuscita."
+            message = (d?["righe"] as? [String])?.joined(separator: "\n") ?? L("Prova non riuscita.")
         }
     }
 }
@@ -132,11 +132,11 @@ struct AlexaAccountCard: View {
 
     var echoNames: String {
         let n = (acc.child("dispositivi")?.children ?? []).map { $0.child("nome")?.text ?? $0.child("id")?.text ?? $0.text }
-        return n.isEmpty ? "nessuno" : n.joined(separator: ", ")
+        return n.isEmpty ? L("nessuno") : n.joined(separator: ", ")
     }
     var photo: String {
-        guard let r = acc.child("cloudflare_r2") else { return "No, solo voce" }
-        return "Sì · Cloudflare R2, spazio «\(r.child("bucket")?.text ?? "")»"
+        guard let r = acc.child("cloudflare_r2") else { return L("No, solo voce") }
+        return L("Sì · Cloudflare R2, spazio «%@»", r.child("bucket")?.text ?? "")
     }
 
     var body: some View {
@@ -171,7 +171,7 @@ struct AlexaAccountCard: View {
             }
             .buttonStyle(.borderless)
         } header: {
-            Text(acc.child("nome")?.text.isEmpty == false ? acc.child("nome")!.text : "Account Alexa")
+            Text(acc.child("nome")?.text.isEmpty == false ? acc.child("nome")!.text : L("Account Alexa"))
         }
     }
 }
@@ -181,11 +181,11 @@ private var alexaChecks: [String: (date: Date, ok: Bool, text: String)] = [:]
 
 /// Errore di alexa.py --dispositivi in parole semplici.
 func alexaVerifyError(_ e: String?) -> String {
-    guard let e, !e.isEmpty else { return "Voice Monkey non risponde: controlla la connessione a Internet e riprova." }
-    if e.contains("codice non valido") { return "Il codice di Voice Monkey non è più valido: rifallo con «Modifica…»." }
-    if e.contains("HTTP") { return "Voice Monkey non risponde in questo momento: riprova fra qualche minuto." }
+    guard let e, !e.isEmpty else { return L("Voice Monkey non risponde: controlla la connessione a Internet e riprova.") }
+    if e.contains("codice non valido") { return L("Il codice di Voice Monkey non è più valido: rifallo con «Modifica…».") }
+    if e.contains("HTTP") { return L("Voice Monkey non risponde in questo momento: riprova fra qualche minuto.") }
     if e.contains("urlopen") || e.contains("timed out") || e.contains("Errno") {
-        return "Voice Monkey non risponde: controlla la connessione a Internet e riprova."
+        return L("Voice Monkey non risponde: controlla la connessione a Internet e riprova.")
     }
     return "Voice Monkey: " + e
 }
@@ -230,9 +230,10 @@ struct AlexaVerifyRow: View {
                 let ids = Set((d?["dispositivi"] as? [[String: Any]] ?? []).compactMap { $0["id"] as? String })
                 let missing = chosen.filter { !ids.contains($0) }.count
                 ok = !ids.isEmpty && missing == 0
-                text = ids.isEmpty ? "Collegato, ma su Voice Monkey non c'è nessun Echo."
-                    : "Collegato: \(ids.count) Echo" + (missing == 0 ? "" : missing == 1
-                        ? " · 1 Echo scelto non c'è più (usa «Cambia…»)" : " · \(missing) Echo scelti non ci sono più (usa «Cambia…»)")
+                text = ids.isEmpty ? L("Collegato, ma su Voice Monkey non c'è nessun Echo.")
+                    : missing == 0 ? L("Collegato: %lld Echo", ids.count)
+                    : missing == 1 ? L("Collegato: %lld Echo · 1 Echo scelto non c'è più (usa «Cambia…»)", ids.count)
+                    : L("Collegato: %lld Echo · %lld Echo scelti non ci sono più (usa «Cambia…»)", ids.count, missing)
             } else {
                 ok = false
                 // errore di Voice Monkey in parole semplici; se lo script stesso non parte, il suo messaggio
@@ -265,7 +266,7 @@ struct EchoPicker: View {
         }
         .onAppear {
             fetchSpeakers(token: acc.child("token")?.text ?? "") { r in
-                switch r { case .success(let l): list = l; state = l.isEmpty ? "Nessun Echo su Voice Monkey." : ""
+                switch r { case .success(let l): list = l; state = l.isEmpty ? L("Nessun Echo su Voice Monkey.") : ""
                            case .failure(let e): state = e }
             }
         }
@@ -276,7 +277,7 @@ struct EchoPicker: View {
 /// telecamera apre la sua scheda. Mostra le impostazioni normali (non una programmazione in corso).
 private struct AlexaCameraUsage: View {
     @EnvironmentObject var model: SettingsModel
-    static let eventTitle = ["estraneo": "Estraneo nella proprietà", "accecamento": "Telecamera accecata o oscurata"]
+    static let eventTitle = ["estraneo": L("Estraneo nella proprietà"), "accecamento": L("Telecamera accecata o oscurata")]
 
     var rows: [(cam: JNode, events: [String], off: Bool)] {
         (model.cameras?.children ?? []).compactMap { c in
@@ -291,7 +292,8 @@ private struct AlexaCameraUsage: View {
     func label(_ cam: JNode, _ events: [String], _ off: Bool) -> String {
         let evs: [String] = events.map { readinessEventShort[$0] ?? $0 }
         let name: String = cam.child("nome")?.text ?? ""
-        return name + " (" + evs.joined(separator: ", ") + ")" + (off ? " · spenta" : "")
+        let s = name + " (" + evs.joined(separator: ", ") + ")"
+        return off ? L("%@ · spenta", s) : s
     }
 
     var body: some View {
@@ -328,8 +330,8 @@ enum AlexaStep: Hashable {
         switch self {
         case .vmAccount, .vmSkill, .vmSpeakers, .vmRoutine, .vmToken: return "Voice Monkey"
         case .echo: return "Echo"
-        case .photo, .cfAccount, .cfBucket, .cfToken, .cfAccountId, .cfPublic: return "Foto"
-        case .done: return "Fatto"
+        case .photo, .cfAccount, .cfBucket, .cfToken, .cfAccountId, .cfPublic: return L("Foto")
+        case .done: return L("Fatto")
         }
     }
 }
@@ -383,12 +385,12 @@ struct AlexaWizard: View {
         return s + [.done]
     }
     var step: AlexaStep { steps[min(index, steps.count - 1)] }
-    var parts: [String] { ["Voice Monkey", "Echo", "Foto", "Fatto"] }
+    var parts: [String] { ["Voice Monkey", "Echo", L("Foto"), L("Fatto")] }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 6) {
-                Text(editing != nil ? "Modifica «\(editing?.child("nome")?.text ?? "")»" : existing.isEmpty ? "Configura Alexa" : "Aggiungi un account Alexa")
+                Text(editing != nil ? L("Modifica «%@»", editing?.child("nome")?.text ?? "") : existing.isEmpty ? L("Configura Alexa") : L("Aggiungi un account Alexa"))
                     .font(.title2.weight(.semibold))
                 HStack(spacing: 6) {
                     ForEach(Array(parts.enumerated()), id: \.offset) { i, t in
@@ -396,7 +398,7 @@ struct AlexaWizard: View {
                         if i < parts.count - 1 { Text("›").foregroundStyle(.secondary) }
                     }
                     Spacer()
-                    Text("Passo \(index + 1) di \(steps.count)").font(.caption).foregroundStyle(.secondary)
+                    Text(L("Passo %lld di %lld", index + 1, steps.count)).font(.caption).foregroundStyle(.secondary)
                 }
                 ProgressView(value: Double(index + 1), total: Double(steps.count)).tint(.accentColor)
             }
@@ -445,7 +447,7 @@ struct AlexaWizard: View {
             Text("I codici inseriti finora andranno persi.")
         }
         .onAppear {
-            name = existing.isEmpty ? "Casa" : "Alexa \(existing.count + 1)"
+            name = existing.isEmpty ? L("Casa") : "Alexa \(existing.count + 1)"
             reuseFrom = withPhoto.first
             // account nuovo: si parte da «Solo voce, per ora» (la foto si sceglie al passo o si aggiunge dopo con «Modifica…»)
             if editing == nil { photo = false }
@@ -485,14 +487,14 @@ struct AlexaWizard: View {
         if canGoOn { return nil }
         func f(_ k: String) -> Bool { !(r2[k] ?? "").trimmingCharacters(in: .whitespaces).isEmpty }
         switch step {
-        case .vmToken: return "Incolla il codice per continuare."
+        case .vmToken: return L("Incolla il codice per continuare.")
         case .echo:
             if speakers.isEmpty { return nil }   // lo spiega gia' il passo, con «Rileggi gli Echo»
-            return chosen.isEmpty ? "Spunta almeno un Echo." : "Dai un nome all'account."
-        case .cfBucket: return "Scrivi il nome dello spazio."
-        case .cfToken: return "Servono tutti e due i codici della chiave."
-        case .cfAccountId: return "Incolla l'Account ID."
-        case .cfPublic: return f("indirizzo_pubblico") ? "L'indirizzo deve iniziare con https://pub-." : "Incolla l'indirizzo pubblico."
+            return chosen.isEmpty ? L("Spunta almeno un Echo.") : L("Dai un nome all'account.")
+        case .cfBucket: return L("Scrivi il nome dello spazio.")
+        case .cfToken: return L("Servono tutti e due i codici della chiave.")
+        case .cfAccountId: return L("Incolla l'Account ID.")
+        case .cfPublic: return f("indirizzo_pubblico") ? L("L'indirizzo deve iniziare con https://pub-.") : L("Incolla l'indirizzo pubblico.")
         default: return nil
         }
     }
@@ -506,7 +508,7 @@ struct AlexaWizard: View {
     }
 
     /// Etichetta del pulsante finale (citata anche nell'ultimo passo).
-    var finishLabel: String { editing != nil ? "Salva le modifiche" : existing.isEmpty ? "Attiva" : "Aggiungi" }
+    var finishLabel: String { editing != nil ? L("Salva le modifiche") : existing.isEmpty ? L("Attiva") : L("Aggiungi") }
 
     /// Codice e chiavi come all'apertura della procedura (dall'account modificato, altrimenti vuoti).
     var startToken: String { editing?.child("token")?.text ?? "" }
@@ -520,10 +522,10 @@ struct AlexaWizard: View {
 
     func stepTitle(_ s: AlexaStep) -> String {
         switch s {
-        case .cfBucket: return "Crea lo spazio per le foto"
-        case .cfToken: return "Crea la chiave d'accesso"
-        case .cfAccountId: return "Copia l'Account ID"
-        default: return "Accendi l'indirizzo pubblico"
+        case .cfBucket: return L("Crea lo spazio per le foto")
+        case .cfToken: return L("Crea la chiave d'accesso")
+        case .cfAccountId: return L("Copia l'Account ID")
+        default: return L("Accendi l'indirizzo pubblico")
         }
     }
 
@@ -532,53 +534,53 @@ struct AlexaWizard: View {
     @ViewBuilder var content: some View {
         switch step {
         case .vmAccount:
-            page("Crea l'account Voice Monkey",
-                 intro: "Voice Monkey è un servizio gratuito che permette a questa app di far parlare i tuoi Echo. Il piano gratuito basta per iniziare: 200 annunci al mese (ogni Echo conta come un annuncio).",
-                 items: ["Premi «Apri Voice Monkey» e scegli «Sign up». Puoi registrarti anche con il tuo account Amazon.",
-                         "Completa la registrazione, poi torna qui e premi «Avanti»."],
-                 links: [("Apri Voice Monkey", "https://voicemonkey.io")])
+            page(L("Crea l'account Voice Monkey"),
+                 intro: L("Voice Monkey è un servizio gratuito che permette a questa app di far parlare i tuoi Echo. Il piano gratuito basta per iniziare: 200 annunci al mese (ogni Echo conta come un annuncio)."),
+                 items: [L("Premi «Apri Voice Monkey» e scegli «Sign up». Puoi registrarti anche con il tuo account Amazon."),
+                         L("Completa la registrazione, poi torna qui e premi «Avanti».")],
+                 links: [(L("Apri Voice Monkey"), "https://voicemonkey.io")])
         case .vmSkill:
-            page("Collega Voice Monkey ad Alexa",
-                 intro: "Alexa deve conoscere Voice Monkey: si fa attivando la sua skill.",
-                 items: ["Premi «Apri la skill»: si apre la pagina della skill Voice Monkey (sul telefono puoi cercarla nell'app Alexa › Altro › Skill e giochi).",
-                         "Premi «Abilita» o «Attiva».",
-                         "Quando te lo chiede, accedi con lo stesso account Voice Monkey creato prima: così i due account si collegano.",
-                         "Se Alexa propone di cercare nuovi dispositivi, accetta."],
-                 links: [("Apri la skill", "https://skills-store.amazon.com/deeplink/dp/B08C6Z4C3R")])
+            page(L("Collega Voice Monkey ad Alexa"),
+                 intro: L("Alexa deve conoscere Voice Monkey: si fa attivando la sua skill."),
+                 items: [L("Premi «Apri la skill»: si apre la pagina della skill Voice Monkey (sul telefono puoi cercarla nell'app Alexa › Altro › Skill e giochi)."),
+                         L("Premi «Abilita» o «Attiva»."),
+                         L("Quando te lo chiede, accedi con lo stesso account Voice Monkey creato prima: così i due account si collegano."),
+                         L("Se Alexa propone di cercare nuovi dispositivi, accetta.")],
+                 links: [(L("Apri la skill"), "https://skills-store.amazon.com/deeplink/dp/B08C6Z4C3R")])
         case .vmSpeakers:
-            page("Crea un altoparlante per ogni Echo",
-                 intro: "Su Voice Monkey ogni Echo che deve annunciare è un «altoparlante» (Speaker).",
-                 items: ["Premi «Apri Speakers».",
-                         "Premi «Add New Speaker».",
-                         "Scrivi un nome che riconosci, solo lettere, numeri e spazi (per esempio «Echo Show cucina»), e premi «Create Speaker».",
-                         "Ripeti per ogni Echo che deve annunciare. Puoi aggiungere anche un Echo senza schermo: dirà solo la frase."],
-                 links: [("Apri Speakers", "https://app.voicemonkey.io/speakers")])
+            page(L("Crea un altoparlante per ogni Echo"),
+                 intro: L("Su Voice Monkey ogni Echo che deve annunciare è un «altoparlante» (Speaker)."),
+                 items: [L("Premi «Apri Speakers»."),
+                         L("Premi «Add New Speaker»."),
+                         L("Scrivi un nome che riconosci, solo lettere, numeri e spazi (per esempio «Echo Show cucina»), e premi «Create Speaker»."),
+                         L("Ripeti per ogni Echo che deve annunciare. Puoi aggiungere anche un Echo senza schermo: dirà solo la frase.")],
+                 links: [(L("Apri Speakers"), "https://app.voicemonkey.io/speakers")])
         case .vmRoutine:
-            page("Collega ogni altoparlante al suo Echo",
-                 intro: "Serve una routine nell'app Alexa per ogni Echo: dice ad Alexa quale Echo deve parlare.",
-                 items: ["Nell'app Alexa sul telefono apri Altro › Routine e premi «+».",
-                         "«Quando succede questo»: Casa intelligente › Alexa Voice Monkey v3 › VM Speakers › l'altoparlante creato prima.",
-                         "«Aggiungi azione»: Skill › Voice Monkey. Non scrivere un comando personalizzato.",
-                         "«Da»: scegli l'Echo fisico che deve parlare, poi salva la routine.",
-                         "Ripeti per ogni Echo, cambiando solo l'altoparlante e il «Da».",
-                         "Prova: sulla pagina Speakers premi «Test» accanto a ogni altoparlante. L'Echo deve parlare entro un paio di secondi."],
-                 links: [("Guida di Voice Monkey", "https://voicemonkey.io/docs/getting-started/add-device.html"),
-                         ("Apri Speakers", "https://app.voicemonkey.io/speakers")])
+            page(L("Collega ogni altoparlante al suo Echo"),
+                 intro: L("Serve una routine nell'app Alexa per ogni Echo: dice ad Alexa quale Echo deve parlare."),
+                 items: [L("Nell'app Alexa sul telefono apri Altro › Routine e premi «+»."),
+                         L("«Quando succede questo»: Casa intelligente › Alexa Voice Monkey v3 › VM Speakers › l'altoparlante creato prima."),
+                         L("«Aggiungi azione»: Skill › Voice Monkey. Non scrivere un comando personalizzato."),
+                         L("«Da»: scegli l'Echo fisico che deve parlare, poi salva la routine."),
+                         L("Ripeti per ogni Echo, cambiando solo l'altoparlante e il «Da»."),
+                         L("Prova: sulla pagina Speakers premi «Test» accanto a ogni altoparlante. L'Echo deve parlare entro un paio di secondi.")],
+                 links: [(L("Guida di Voice Monkey"), "https://voicemonkey.io/docs/getting-started/add-device.html"),
+                         (L("Apri Speakers"), "https://app.voicemonkey.io/speakers")])
         case .vmToken where editing != nil:
-            page("Codice di Voice Monkey",
-                 intro: "Il codice è già inserito. Cambialo solo se ne hai creato uno nuovo su Voice Monkey; altrimenti premi «Avanti» per rileggere i tuoi Echo (se Voice Monkey non risponde puoi continuare con quelli salvati).",
-                 items: [], links: [("Apri API Tokens", "https://app.voicemonkey.io/tokens")])
+            page(L("Codice di Voice Monkey"),
+                 intro: L("Il codice è già inserito. Cambialo solo se ne hai creato uno nuovo su Voice Monkey; altrimenti premi «Avanti» per rileggere i tuoi Echo (se Voice Monkey non risponde puoi continuare con quelli salvati)."),
+                 items: [], links: [(L("Apri API Tokens"), "https://app.voicemonkey.io/tokens")])
             SecureField("Incolla qui il codice", text: $token).textFieldStyle(.roundedBorder)
         case .vmToken:
-            page("Copia il codice di Voice Monkey",
-                 intro: "Con questo codice l'app può mandare gli annunci. Resta salvato solo su questo Mac.",
-                 items: ["Premi «Apri API Tokens».",
-                         "Copia il codice (il «token») e incollalo qui sotto.",
-                         "Premi «Avanti»: l'app legge gli Echo che hai aggiunto."],
-                 links: [("Apri API Tokens", "https://app.voicemonkey.io/tokens")])
+            page(L("Copia il codice di Voice Monkey"),
+                 intro: L("Con questo codice l'app può mandare gli annunci. Resta salvato solo su questo Mac."),
+                 items: [L("Premi «Apri API Tokens»."),
+                         L("Copia il codice (il «token») e incollalo qui sotto."),
+                         L("Premi «Avanti»: l'app legge gli Echo che hai aggiunto.")],
+                 links: [(L("Apri API Tokens"), "https://app.voicemonkey.io/tokens")])
             SecureField("Incolla qui il codice", text: $token).textFieldStyle(.roundedBorder)
         case .echo:
-            page("Scegli gli Echo", intro: "Questi sono gli altoparlanti trovati sul tuo account Voice Monkey. Spunta quelli che devono annunciare.", items: [], links: [])
+            page(L("Scegli gli Echo"), intro: L("Questi sono gli altoparlanti trovati sul tuo account Voice Monkey. Spunta quelli che devono annunciare."), items: [], links: [])
             if speakers.isEmpty {
                 Label {
                     Text("Nessun altoparlante su Voice Monkey: crealo nella pagina Speakers, poi premi «Rileggi gli Echo».")
@@ -599,24 +601,24 @@ struct AlexaWizard: View {
             Text("Il nome ti serve solo per riconoscerlo nelle impostazioni (per esempio «Casa» o il nome di chi lo usa).")
                 .font(.caption).foregroundStyle(.secondary)
         case .photo:
-            page("Foto sugli Echo Show",
-                 intro: "Gli Echo Show possono mostrare la foto della persona col riquadro rosso, la stessa che arriva su Telegram. Per farla vedere all'Echo, la foto va su uno spazio internet tuo (Cloudflare R2, gratuito) con un nome casuale; le foto più vecchie di un'ora si cancellano al primo annuncio successivo e, al più tardi, dopo un giorno con la regola dello spazio.",
+            page(L("Foto sugli Echo Show"),
+                 intro: L("Gli Echo Show possono mostrare la foto della persona col riquadro rosso, la stessa che arriva su Telegram. Per farla vedere all'Echo, la foto va su uno spazio internet tuo (Cloudflare R2, gratuito) con un nome casuale; le foto più vecchie di un'ora si cancellano al primo annuncio successivo e, al più tardi, dopo un giorno con la regola dello spazio."),
                  items: [], links: [])
             // scelta esplicita (prima un interruttore acceso): chi vuole solo la voce arriva subito alla prova
             Picker("", selection: $photo) {
-                Text("Anche la foto sugli Echo Show" + (reusable.isEmpty ? " (\(cloudflareSteps) passi in più su Cloudflare, gratuito)" : "")).tag(true)
-                Text(editing != nil ? "Solo voce" : "Solo voce, per ora (la foto si aggiunge dopo con «Modifica…»)").tag(false)
+                Text(reusable.isEmpty ? L("Anche la foto sugli Echo Show (%lld passi in più su Cloudflare, gratuito)", cloudflareSteps) : L("Anche la foto sugli Echo Show")).tag(true)
+                Text(editing != nil ? L("Solo voce") : L("Solo voce, per ora (la foto si aggiunge dopo con «Modifica…»)")).tag(false)
             }
             .pickerStyle(.radioGroup).labelsHidden()
             if photo && !reusable.isEmpty {
                 Text("Spazio per le foto").font(.headline).padding(.top, 4)
                 Picker("", selection: Binding(get: { reuseFrom?.id }, set: { id in reuseFrom = reusable.first { $0.id == id } })) {
                     ForEach(reusable) { a in
-                        Text(a.id == editing?.id ? "Tieni lo spazio attuale («\(a.child("cloudflare_r2")?.child("bucket")?.text ?? "")»)"
-                                                 : "Usa lo stesso spazio di «\(a.child("nome")?.text ?? "")»").tag(Optional(a.id))
+                        Text(a.id == editing?.id ? L("Tieni lo spazio attuale («%@»)", a.child("cloudflare_r2")?.child("bucket")?.text ?? "")
+                                                 : L("Usa lo stesso spazio di «%@»", a.child("nome")?.text ?? "")).tag(Optional(a.id))
                     }
-                    Text(editing?.child("cloudflare_r2") != nil ? "Cambia i dati dello spazio (nei prossimi passi)"
-                                                                 : "Usa un altro spazio (lo configuriamo nei prossimi passi)").tag(Optional<UUID>.none)
+                    Text(editing?.child("cloudflare_r2") != nil ? L("Cambia i dati dello spazio (nei prossimi passi)")
+                                                                 : L("Usa un altro spazio (lo configuriamo nei prossimi passi)")).tag(Optional<UUID>.none)
                 }
                 .pickerStyle(.radioGroup).labelsHidden()
             } else if photo {
@@ -625,52 +627,52 @@ struct AlexaWizard: View {
                 Text("Gli Echo diranno solo la frase.").font(.callout).foregroundStyle(.secondary)
             }
         case .cfAccount:
-            page("Crea l'account Cloudflare e attiva R2",
-                 intro: "Cloudflare R2 è lo spazio internet gratuito dove l'Echo Show va a prendere la foto.",
-                 items: ["Premi «Apri Cloudflare» e registrati (basta un'email).",
-                         "Nel menu a sinistra apri «R2 Object Storage» e attivalo.",
-                         "Cloudflare può chiedere una carta: con le foto delle telecamere resti nel piano gratuito."],
-                 links: [("Apri Cloudflare", "https://dash.cloudflare.com/sign-up")])
+            page(L("Crea l'account Cloudflare e attiva R2"),
+                 intro: L("Cloudflare R2 è lo spazio internet gratuito dove l'Echo Show va a prendere la foto."),
+                 items: [L("Premi «Apri Cloudflare» e registrati (basta un'email)."),
+                         L("Nel menu a sinistra apri «R2 Object Storage» e attivalo."),
+                         L("Cloudflare può chiedere una carta: con le foto delle telecamere resti nel piano gratuito.")],
+                 links: [(L("Apri Cloudflare"), "https://dash.cloudflare.com/sign-up")])
         case .cfBucket:
-            page("Crea lo spazio per le foto",
-                 intro: "Su R2 lo spazio si chiama «bucket».",
-                 items: ["In R2 premi «Create bucket».",
-                         "Come nome scrivi sentiavms-foto (oppure un altro nome: in quel caso scrivilo qui sotto).",
-                         "Lascia il resto com'è e premi «Create bucket».",
-                         "Consigliato: nelle «Settings» del bucket, in «Object lifecycle rules», aggiungi una regola che cancella gli oggetti dopo 1 giorno (toglie anche l'ultima foto se non arrivano altri annunci)."],
-                 links: [("Apri R2", "https://dash.cloudflare.com/?to=/:account/r2/overview")])
-            field("Nome dello spazio", "bucket")
+            page(L("Crea lo spazio per le foto"),
+                 intro: L("Su R2 lo spazio si chiama «bucket»."),
+                 items: [L("In R2 premi «Create bucket»."),
+                         L("Come nome scrivi sentiavms-foto (oppure un altro nome: in quel caso scrivilo qui sotto)."),
+                         L("Lascia il resto com'è e premi «Create bucket»."),
+                         L("Consigliato: nelle «Settings» del bucket, in «Object lifecycle rules», aggiungi una regola che cancella gli oggetti dopo 1 giorno (toglie anche l'ultima foto se non arrivano altri annunci).")],
+                 links: [(L("Apri R2"), "https://dash.cloudflare.com/?to=/:account/r2/overview")])
+            field(L("Nome dello spazio"), "bucket")
         case .cfToken:
-            page("Crea la chiave d'accesso",
-                 intro: "La chiave permette all'app di mettere e togliere foto solo in questo spazio, e in nient'altro del tuo account.",
-                 items: ["Torna su R2 › Overview e, accanto ad «API Tokens», premi «Manage».",
-                         "Premi «Create Account API token».",
-                         "In «Permissions» scegli «Object Read & Write».",
-                         "In «Specify bucket(s)» scegli solo lo spazio creato prima (sentiavms-foto).",
-                         "Crea la chiave e copia subito «Access Key ID» e «Secret Access Key» qui sotto: la seconda non si potrà più rivedere."],
-                 links: [("Guida di Cloudflare", "https://developers.cloudflare.com/r2/api/tokens/")])
+            page(L("Crea la chiave d'accesso"),
+                 intro: L("La chiave permette all'app di mettere e togliere foto solo in questo spazio, e in nient'altro del tuo account."),
+                 items: [L("Torna su R2 › Overview e, accanto ad «API Tokens», premi «Manage»."),
+                         L("Premi «Create Account API token»."),
+                         L("In «Permissions» scegli «Object Read & Write»."),
+                         L("In «Specify bucket(s)» scegli solo lo spazio creato prima (sentiavms-foto)."),
+                         L("Crea la chiave e copia subito «Access Key ID» e «Secret Access Key» qui sotto: la seconda non si potrà più rivedere.")],
+                 links: [(L("Guida di Cloudflare"), "https://developers.cloudflare.com/r2/api/tokens/")])
             field("Access Key ID", "access_key_id")
             field("Secret Access Key", "secret_access_key", secret: true)
         case .cfAccountId:
-            page("Copia l'Account ID",
-                 intro: "È l'identificativo del tuo account Cloudflare: serve a trovare il tuo spazio.",
-                 items: ["Nella pagina R2 › Overview, a destra in «Account Details», trovi «Account ID».",
-                         "Copialo qui sotto e premi «Avanti»."],
-                 links: [("Dove trovo l'Account ID", "https://developers.cloudflare.com/fundamentals/account/find-account-and-zone-ids/")])
+            page(L("Copia l'Account ID"),
+                 intro: L("È l'identificativo del tuo account Cloudflare: serve a trovare il tuo spazio."),
+                 items: [L("Nella pagina R2 › Overview, a destra in «Account Details», trovi «Account ID»."),
+                         L("Copialo qui sotto e premi «Avanti».")],
+                 links: [(L("Dove trovo l'Account ID"), "https://developers.cloudflare.com/fundamentals/account/find-account-and-zone-ids/")])
             field("Account ID", "account_id")
         case .cfPublic:
-            page("Accendi l'indirizzo pubblico",
-                 intro: "Gli Echo Show non riescono ad aprire i link protetti di Cloudflare: serve l'indirizzo pubblico dello spazio. Resta sicuro: ogni foto ha un nome casuale impossibile da indovinare, l'elenco dello spazio non si vede e le foto si cancellano dopo un'ora.",
-                 items: ["Apri lo spazio sentiavms-foto › «Settings».",
-                         "In «Public Development URL» premi «Enable», scrivi allow e premi «Allow».",
-                         "Copia l'indirizzo che compare (inizia con https://pub- e finisce con .r2.dev) e incollalo qui sotto.",
-                         "Premi «Avanti»: l'app carica una foto di prova, controlla che si apra e la cancella."],
-                 links: [("Apri lo spazio", "https://dash.cloudflare.com/?to=/:account/r2/overview")])
-            field("Indirizzo pubblico", "indirizzo_pubblico")
+            page(L("Accendi l'indirizzo pubblico"),
+                 intro: L("Gli Echo Show non riescono ad aprire i link protetti di Cloudflare: serve l'indirizzo pubblico dello spazio. Resta sicuro: ogni foto ha un nome casuale impossibile da indovinare, l'elenco dello spazio non si vede e le foto si cancellano dopo un'ora."),
+                 items: [L("Apri lo spazio sentiavms-foto › «Settings»."),
+                         L("In «Public Development URL» premi «Enable», scrivi allow e premi «Allow»."),
+                         L("Copia l'indirizzo che compare (inizia con https://pub- e finisce con .r2.dev) e incollalo qui sotto."),
+                         L("Premi «Avanti»: l'app carica una foto di prova, controlla che si apra e la cancella.")],
+                 links: [(L("Apri lo spazio"), "https://dash.cloudflare.com/?to=/:account/r2/overview")])
+            field(L("Indirizzo pubblico"), "indirizzo_pubblico")
         case .done:
-            page("«\(name)» è pronto", intro: nil, items: [], links: [])
-            Text("Echo: " + speakers.filter { chosen.contains($0.id) }.map(\.name).joined(separator: ", ")).foregroundStyle(.secondary)
-            Text("Foto: " + (photo ? (reuseFrom.map { $0.id == editing?.id ? "sì, nello spazio attuale" : "sì, nello stesso spazio di «\($0.child("nome")?.text ?? "")»" } ?? "sì, sugli Echo Show") : "no, solo voce"))
+            page(L("«%@» è pronto", name), intro: nil, items: [], links: [])
+            Text(L("Echo: %@", speakers.filter { chosen.contains($0.id) }.map(\.name).joined(separator: ", "))).foregroundStyle(.secondary)
+            Text(L("Foto: %@", photo ? (reuseFrom.map { $0.id == editing?.id ? L("sì, nello spazio attuale") : L("sì, nello stesso spazio di «%@»", $0.child("nome")?.text ?? "") } ?? L("sì, sugli Echo Show")) : L("no, solo voce")))
                 .foregroundStyle(.secondary)
             Text("Telecamere che annunciano (vale per tutti gli account Alexa)").font(.headline).padding(.top, 6)
             ForEach(cameraNames, id: \.self) { c in
@@ -741,7 +743,7 @@ struct AlexaWizard: View {
                 if (d?["ok"] as? Bool) == true { r2Pending = false; index += 1 }
                 else if (d?["in_attesa"] as? Bool) == true {
                     r2Pending = true
-                    error = "Cloudflare non ha ancora attivato l'accesso al tuo spazio: succede quando R2 è appena stato attivato e può richiedere da qualche minuto a qualche ora. Puoi riprovare più tardi con «Avanti», oppure «Continua comunque»: gli annunci partono subito a voce e la foto comparirà da sola quando Cloudflare sarà pronto."
+                    error = L("Cloudflare non ha ancora attivato l'accesso al tuo spazio: succede quando R2 è appena stato attivato e può richiedere da qualche minuto a qualche ora. Puoi riprovare più tardi con «Avanti», oppure «Continua comunque»: gli annunci partono subito a voce e la foto comparirà da sola quando Cloudflare sarà pronto.")
                 } else {
                     r2Pending = false
                     // errori riconosciuti da alexa.py: frase che dice gia' quale passo correggere
@@ -749,7 +751,7 @@ struct AlexaWizard: View {
                         error = msg
                         errorStep = ["chiave": .cfToken, "spazio": .cfBucket, "account_id": .cfAccountId][p]
                     } else {
-                        error = "Cloudflare R2: " + ((d?["errore"] as? String) ?? "non risponde.") + " Controlla i dati dei passi precedenti."
+                        error = L("Cloudflare R2: %@ Controlla i dati dei passi precedenti.", (d?["errore"] as? String) ?? L("non risponde."))
                     }
                 }
             }
@@ -792,10 +794,10 @@ struct AlexaWizard: View {
     }
 
     func sendTest() {
-        busy = true; testText = "Invio…"
+        busy = true; testText = L("Invio…")
         runAppScriptInput("alexa.py", ["--prova-account"], input: ["account": plainJSON(accountNode())]) { d in
             busy = false
-            testText = (d?["righe"] as? [String])?.joined(separator: " ") ?? "Prova non riuscita."
+            testText = (d?["righe"] as? [String])?.joined(separator: " ") ?? L("Prova non riuscita.")
         }
     }
 
@@ -844,7 +846,7 @@ let alexaPhraseDefaults = ["estraneo": "Attenzione: estraneo nella proprietà, {
                            "accecamento": "Attenzione: telecamera {camera} accecata alle {ora}"]
 /// Inizio usato se l'utente svuota il campo.
 private let alexaPhraseStarts = ["estraneo": "Attenzione: estraneo nella proprietà", "accecamento": "Attenzione: telecamera accecata"]
-private let alexaPhraseTitles = ["estraneo": "Estraneo nella proprietà", "accecamento": "Telecamera accecata o oscurata"]
+private let alexaPhraseTitles = ["estraneo": L("Estraneo nella proprietà"), "accecamento": L("Telecamera accecata o oscurata")]
 
 /// Frase di un evento (notifiche_alexa.frasi.<evento>), composta senza segnaposto a vista: l'inizio scritto
 /// dall'utente + ", <telecamera>" + ", alle <ora>" a scelta. Nel config resta la stringa con {camera} e {ora}.
@@ -858,13 +860,15 @@ struct AlexaPhraseField: View {
     /// come events.py: stringa vuota o assente = frase di base
     var text: String {
         let t = section.child("frasi")?.child(event)?.text ?? ""
-        return t.isEmpty ? (alexaPhraseDefaults[event] ?? "") : t
+        // vuota o uguale a quella di base italiana: la frase di base nella lingua dell'app (come alexa.event_phrase)
+        return t.isEmpty || t == alexaPhraseDefaults[event] ? L(alexaPhraseDefaults[event] ?? "") : t
     }
     var withCamera: Bool { text.contains("{camera}") }
     var withTime: Bool { text.contains("{ora}") }
     var base: String {
         var t = text
-        for p in [", {camera},", ", {camera}", " da {camera}", ", alle {ora}", " alle {ora}", "{camera}", "{ora}"] {
+        for p in [", {camera},", ", {camera}", " da {camera}", L(", alle {ora}"), L(" alle {ora}"), ", alle {ora}", " alle {ora}",
+                  "{camera}", "{ora}"] {
             t = t.replacingOccurrences(of: p, with: "")
         }
         while t.contains("  ") { t = t.replacingOccurrences(of: "  ", with: " ") }
@@ -872,8 +876,8 @@ struct AlexaPhraseField: View {
     }
     func compose(_ b: String, _ cam: Bool, _ time: Bool) {
         let typed = b.trimmingCharacters(in: .whitespaces)
-        let start = typed.isEmpty ? (alexaPhraseStarts[event] ?? "Attenzione") : typed
-        write(start + (cam ? ", {camera}" : "") + (time ? (cam ? ", alle {ora}" : " alle {ora}") : ""))
+        let start = typed.isEmpty ? L(alexaPhraseStarts[event] ?? "Attenzione") : typed
+        write(start + (cam ? ", {camera}" : "") + (time ? (cam ? L(", alle {ora}") : L(" alle {ora}")) : ""))
     }
     func write(_ t: String) {
         section.objectWillChange.send()      // ridisegna interruttori e anteprima (il campo osserva la sezione)
@@ -895,7 +899,7 @@ struct AlexaPhraseField: View {
     }
     var sampleCamera: String {
         model.cameras?.children.first { camChannel($0, event, "alexa") }?.child("nome")?.text
-            ?? model.cameras?.children.first?.child("nome")?.text ?? "giardino"
+            ?? model.cameras?.children.first?.child("nome")?.text ?? L("giardino")
     }
     var preview: String {
         let f = DateFormatter(); f.dateFormat = "HH:mm"
@@ -906,7 +910,7 @@ struct AlexaPhraseField: View {
         VStack(alignment: .leading, spacing: 6) {
             LabeledContent(alexaPhraseTitles[event] ?? event) {
                 TextField("", text: Binding(get: { base }, set: { compose($0, withCamera, withTime) }),
-                          prompt: Text(alexaPhraseStarts[event] ?? ""))
+                          prompt: Text(L(alexaPhraseStarts[event] ?? "")))
                     .labelsHidden().textFieldStyle(.roundedBorder).frame(width: 280)
             }
             HStack(spacing: 18) {

@@ -58,6 +58,7 @@ if str(BASE) not in sys.path:   # l'app lancia gli script con python -I
     sys.path.insert(0, str(BASE))
 import percorsi  # noqa: E402
 import segnale  # noqa: E402
+from lingua import t  # noqa: E402
 os.environ.setdefault("HF_HOME", str(percorsi.modelli() / "hf"))
 os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
 
@@ -1147,11 +1148,27 @@ _verifier = None
 _verifier_retry = False     # caricamento fallito: un thread riprova ogni VLM_RETRY_S (prima non si riprovava mai)
 VLM_RETRY_S = 300
 # senza la seconda verifica nessuna persona e' confermata: l'estraneo non scatta affatto (l'accecamento si')
-VLM_DOWN_TEXT = ("⚠️ Il riconoscimento delle persone non funziona: finché non torna NON arrivano gli avvisi di "
-                 "«Estraneo nella proprietà» (né foto, né Alexa, né allarme, né automazioni). L'avviso «Telecamera "
-                 "accecata o oscurata» resta attivo. Riprovo da solo ogni 5 minuti.")
-VLM_BACK_TEXT = ("✅ Riconoscimento delle persone di nuovo attivo: gli avvisi di «Estraneo nella proprietà» "
-                 "tornano normali.")
+# messaggi come funzioni: tradotti al momento dell'invio, nella lingua del programma
+def VLM_DOWN_TEXT() -> str:  # noqa: N802
+    return t("⚠️ Il riconoscimento delle persone non funziona: finché non torna NON arrivano gli avvisi di «Estraneo nella proprietà» (né foto, né Alexa, né allarme, né automazioni). L'avviso «Telecamera accecata o oscurata» resta attivo. Riprovo da solo ogni 5 minuti.")  # noqa: E501
+
+
+def VLM_BACK_TEXT() -> str:  # noqa: N802
+    return t("✅ Riconoscimento delle persone di nuovo attivo: gli avvisi di «Estraneo nella proprietà» tornano normali.")
+
+
+# frasi di base degli annunci Alexa (= alexaPhraseDefaults in tray/AlexaUI.swift): se la frase del config e' vuota o
+# e' ancora quella di base italiana, alexa.event_phrase usa la frase di base nella lingua del programma
+ALEXA_BASE = {"estraneo": "Attenzione: estraneo nella proprietà, {camera}, alle {ora}",
+              "accecamento": "Attenzione: telecamera {camera} accecata alle {ora}"}
+
+
+def blinding_label(kind: str) -> str:
+    """Tipo di accecamento a parole, nella lingua del programma (= sabotaggio.describe)."""
+    import sabotaggio
+    return {"abbagliamento": t("abbagliamento (luce diretta nell'obiettivo)"),
+            "oscuramento": t("oscuramento (obiettivo coperto o immagine nera)"),
+            "sfocatura": t("sfocatura (obiettivo spruzzato o coperto)")}.get(kind) or sabotaggio.describe(kind)
 _vote_fail = {"n": 0}       # voti falliti di fila (tutte le camere): con un modello guasto ogni evento resta non confermato
 
 
@@ -1179,7 +1196,7 @@ def _vlm_retry(cfg: dict, model_id: str):
             _verifier, _verifier_retry = v, False
         log.warning("seconda verifica di nuovo disponibile (tentativo %d): i prossimi eventi hanno di nuovo i voti, "
                     "allarme e automazioni tornano attivi", n)
-        _vlm_tell(cfg, VLM_BACK_TEXT)
+        _vlm_tell(cfg, VLM_BACK_TEXT())
         return
 
 
@@ -1203,7 +1220,7 @@ def get_verifier(cfg: dict):
             log.exception("modello di verifica non caricato: %s", e)
             log.error("seconda verifica (persona o animale) non caricata: eventi senza voti, allarme e automazioni non "
                       "scattano finche' non torna; riprovo ogni 5 minuti")
-    _vlm_tell(cfg, VLM_DOWN_TEXT)
+    _vlm_tell(cfg, VLM_DOWN_TEXT())
     threading.Thread(target=_vlm_retry, args=(cfg, model_id), daemon=True, name="verifica-riprova").start()
     return None
 
@@ -2067,11 +2084,12 @@ class Notifier:
             except Exception as e:
                 log.warning("[%s] foto dell'estraneo: %s", self.name, e)
             jpg = clip.base.with_suffix(".jpg")
-            caption = f"⚠️ Estraneo nella proprietà · {self.name} · {when[:5]}"
-            what = f"Estraneo nella proprietà ({self.name})"
-            s = alexa.settings(self.cfg)
-            speech = str((s.get("frasi") or {}).get("estraneo") or "Attenzione: estraneo nella proprietà, {camera}, alle {ora}")
-            sent = self._route("estraneo", what, when, jpg, caption + " (spezzone in arrivo)", speech)
+            caption = t("⚠️ Estraneo nella proprietà · {telecamera} · {ora} (spezzone in arrivo)", telecamera=self.name,
+                        ora=when[:5])
+            what = t("Estraneo nella proprietà ({telecamera})", telecamera=self.name)
+            speech = alexa.event_phrase(self.cfg, "estraneo", ALEXA_BASE["estraneo"],
+                                        t("Attenzione: estraneo nella proprietà, {camera}, alle {ora}"))
+            sent = self._route("estraneo", what, when, jpg, caption, speech)
             clip.photo_sent = bool(sent.get("telegram"))
             clip.announced = bool(sent.get("alexa"))
             clip.alarmed = bool(sent.get("allarme"))
@@ -2102,8 +2120,8 @@ class Notifier:
         if path.suffix != ".mp4" or not path.exists():
             return False
         when = clip.base.name.rsplit("_", 1)[-1].replace("-", ":")
-        telegram.notify_video(self.cfg, path, f"⚠️ Estraneo nella proprietà · {self.name} · {when[:5]} – spezzone di "
-                                              f"{dur:.0f} s", camera=self.name)
+        telegram.notify_video(self.cfg, path, t("⚠️ Estraneo nella proprietà · {telecamera} · {ora} – spezzone di {secondi} s",
+                                                telecamera=self.name, ora=when[:5], secondi=f"{dur:.0f}"), camera=self.name)
         log.info("[%s] Telegram: spezzone dell'estraneo in invio", self.name)
         det = getattr(clip, "detail", None)
         dpath = getattr(det, "path", None)
@@ -2112,12 +2130,12 @@ class Notifier:
             th.join(DETAIL_PHOTO_GAP_S + 5)     # prima la foto del dettaglio, poi il suo spezzone
         if dpath is not None and dpath.suffix == ".mp4" and dpath.exists():
             if (det.framing or {}).get("inquadrato") is False:     # niente video inutile: solo l'avviso
-                telegram.send_async(self.cfg, "sendMessage", {"text": f"🔍 Estraneo nella proprietà · {self.name} · "
-                                    f"{when[:5]} – il secondo obiettivo non ha inquadrato la persona (resta lo spezzone "
-                                    f"del primo)"}, None, "messaggio", None, self.name)
+                telegram.send_async(self.cfg, "sendMessage", {"text": t(
+                    "🔍 Estraneo nella proprietà · {telecamera} · {ora} – il secondo obiettivo non ha inquadrato la persona (resta lo spezzone del primo)",  # noqa: E501
+                    telecamera=self.name, ora=when[:5])}, None, "messaggio", None, self.name)
             else:
-                telegram.notify_video(self.cfg, dpath, f"🔍 Estraneo nella proprietà · {self.name} · {when[:5]} – "
-                                                       f"dettaglio (secondo obiettivo)", camera=self.name)
+                telegram.notify_video(self.cfg, dpath, t("🔍 Estraneo nella proprietà · {telecamera} · {ora} – dettaglio (secondo obiettivo)",
+                                                         telecamera=self.name, ora=when[:5]), camera=self.name)
             log.info("[%s] Telegram: dettaglio dell'estraneo in invio", self.name)
         return True
 
@@ -2142,14 +2160,14 @@ class Notifier:
             sent = []
             if done.get("telegram"):
                 try:
-                    telegram.notify_photo(self.cfg, photo, f"🔍 Estraneo nella proprietà · {self.name} · {when[:5]} – "
-                                                           f"dettaglio (secondo obiettivo)", camera=self.name)
+                    telegram.notify_photo(self.cfg, photo, t("🔍 Estraneo nella proprietà · {telecamera} · {ora} – dettaglio (secondo obiettivo)",
+                                                             telecamera=self.name, ora=when[:5]), camera=self.name)
                     sent.append("telegram")
                 except Exception as e:
                     log.warning("[%s] Telegram: foto del dettaglio non inviata: %s", self.name, e)
             if done.get("alexa"):
                 try:   # tipo a parte: l'intervallo minimo dell'annuncio dell'estraneo non lo blocca
-                    alexa.notify(self.cfg, self.name, when, photo, speech="Immagine ravvicinata da {camera}",
+                    alexa.notify(self.cfg, self.name, when, photo, speech=t("Immagine ravvicinata da {camera}"),
                                  kind="estraneo_dettaglio")
                     sent.append("alexa")
                 except Exception as e:
@@ -2194,12 +2212,12 @@ class Notifier:
             log.warning("[%s] ACCECAMENTO (%s): in pausa ancora %.0f s, niente notifiche", self.name, label, left)
         else:
             # stesso formato dell'estraneo (nome dell'evento · telecamera · ora) + spiegazione e cosa fare
-            caption = (f"⚠️ Telecamera accecata o oscurata · {self.name} · {when[:5]}\n"
-                       f"{label[:1].upper()}{label[1:]}. Guarda le altre telecamere o la Live view sul Mac.")
-            what = f"Telecamera accecata o oscurata ({self.name}: {label})"
-            s = alexa.settings(self.cfg)
-            speech = str((s.get("frasi") or {}).get("accecamento")
-                         or "Attenzione: telecamera {camera} accecata alle {ora}")
+            shown = blinding_label(r["tipo"])
+            caption = t("⚠️ Telecamera accecata o oscurata · {telecamera} · {ora}\n{tipo}. Guarda le altre telecamere o la Live view sul Mac.",  # noqa: E501
+                        telecamera=self.name, ora=when[:5], tipo=shown[:1].upper() + shown[1:])
+            what = t("Telecamera accecata o oscurata ({telecamera}: {tipo})", telecamera=self.name, tipo=shown)
+            speech = alexa.event_phrase(self.cfg, "accecamento", ALEXA_BASE["accecamento"],
+                                        t("Attenzione: telecamera {camera} accecata alle {ora}"))
             sent = self._route("accecamento", what, when, jpg, caption, speech)
             log.warning("[%s] ACCECAMENTO (%s): inviato su %s", self.name, label,
                         ", ".join(k for k, v in sent.items() if v) or "nessun canale")
@@ -2227,8 +2245,9 @@ class Notifier:
         tg = bool((start_row.get("canali") or {}).get("telegram")) and telegram.configured(self.cfg)
         if tg:
             try:
-                telegram.send_async(self.cfg, "sendMessage", {"text": f"✅ Telecamera di nuovo libera · {self.name} · "
-                                    f"{wall:%H:%M}: immagine tornata normale dopo {r.get('durata_s', 0):.0f} s"},
+                telegram.send_async(self.cfg, "sendMessage", {"text": t(
+                    "✅ Telecamera di nuovo libera · {telecamera} · {ora}: immagine tornata normale dopo {secondi} s",
+                    telecamera=self.name, ora=f"{wall:%H:%M}", secondi=f"{r.get('durata_s', 0):.0f}")},
                                     None, "messaggio", None, self.name)
             except Exception as e:
                 log.warning("[%s] Telegram (rientro dall'accecamento): %s", self.name, e)

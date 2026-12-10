@@ -18,6 +18,8 @@ struct CameraLens {
     let path: String
     var name = ""
     var detail = ""
+    /// parola breve dell'obiettivo per i testi («superiore»): `name` senza «Obiettivo » (tradotta)
+    var word = ""
 }
 
 enum CameraPTZ { case none, tuya, onvif(port: Int, lens: Int) }
@@ -89,12 +91,14 @@ let cameraCatalog: CatalogFile? = {
     return try? JSONDecoder().decode(CatalogFile.self, from: d)
 }()
 
+/// I testi del catalogo (sottotitoli, motivi, passi, note) passano da L(): le traduzioni stanno nel catalogo della
+/// lingua come gli altri testi (lingue/copertura.py --catalogo-telecamere li elenca).
 private let catalogParts: (brands: [CameraBrand], models: [CameraModel]) = {
     var brands: [CameraBrand] = [], models: [CameraModel] = []
     for b in cameraCatalog?.marche ?? [] where !["tuya", "ezviz", "altra"].contains(b.id) {
         let compatible = b.compatibile ?? true
-        brands.append(CameraBrand(id: b.id, name: b.nome, subtitle: b.sottotitolo ?? "", icon: compatible ? "video" : "video.slash",
-                                  popular: b.popolare ?? false, compatible: compatible, reason: b.motivo ?? "",
+        brands.append(CameraBrand(id: b.id, name: b.nome, subtitle: L(b.sottotitolo ?? ""), icon: compatible ? "video" : "video.slash",
+                                  popular: b.popolare ?? false, compatible: compatible, reason: L(b.motivo ?? ""),
                                   searchText: ([b.nome] + (b.alias ?? []) + (b.produttori_onvif ?? [])).joined(separator: " ").lowercased()))
         guard compatible else { continue }
         for m in b.modelli ?? [] {
@@ -105,15 +109,15 @@ private let catalogParts: (brands: [CameraBrand], models: [CameraModel]) = {
             case "facoltativa": auth = .userAndPassword
             default:
                 auth = (m.utente_fisso ?? false)
-                    ? .password(user: user, label: m.etichetta_password ?? "Password", help: m.aiuto_password ?? "La password della telecamera.",
+                    ? .password(user: user, label: L(m.etichetta_password ?? "Password"), help: m.aiuto_password.map { L($0) } ?? L("La password della telecamera."),
                                 placeholder: "INSERISCI_PASSWORD")
                     : .userAndPassword
             }
             let ptz: CameraPTZ = (b.ptz_onvif == "si" || b.ptz_onvif == "alcuni") ? .onvif(port: b.porta_onvif ?? 80, lens: 1) : .none
-            models.append(CameraModel(id: m.id, brand: b.id, name: m.nome, subtitle: m.sottotitolo ?? "", port: m.porta ?? 554, auth: auth,
+            models.append(CameraModel(id: m.id, brand: b.id, name: L(m.nome), subtitle: L(m.sottotitolo ?? ""), port: m.porta ?? 554, auth: auth,
                                       lenses: [CameraLens(suffix: "", path: m.principale)], ptz: ptz,
                                       tuyaProductNames: [], tuyaVersion: nil, defaultEvents: [], secondsAfterEvent: 20,
-                                      note: b.note ?? "", setupSteps: b.passi ?? [], lowPath: m.leggero, defaultUser: user,
+                                      note: L(b.note ?? ""), setupSteps: (b.passi ?? []).map { L($0) }, lowPath: m.leggero, defaultUser: user,
                                       example: m.esempio ?? ""))
         }
     }
@@ -134,43 +138,43 @@ let cameraBrands: [CameraBrand] = builtinBrands.prefix(2) + catalogParts.brands 
 let cameraModels: [CameraModel] = builtinModels + catalogParts.models
 
 private let builtinBrands: [CameraBrand] = [
-    CameraBrand(id: "tuya", name: "Tuya / Smart Life", subtitle: "Telecamere che usi con l'app Smart Life o Tuya", icon: "lightbulb.led", popular: true,
+    CameraBrand(id: "tuya", name: "Tuya / Smart Life", subtitle: L("Telecamere che usi con l'app Smart Life o Tuya"), icon: "lightbulb.led", popular: true,
                 searchText: "tuya smart life smartlife"),
-    CameraBrand(id: "ezviz", name: "EZVIZ", subtitle: "Telecamere che usi con l'app EZVIZ", icon: "video", popular: true, searchText: "ezviz"),
-    CameraBrand(id: "altra", name: "Altra marca", subtitle: "Altre telecamere: serve l'indirizzo del video (rtsp://…) che trovi nel manuale o nell'app", icon: "video.badge.ellipsis",
+    CameraBrand(id: "ezviz", name: "EZVIZ", subtitle: L("Telecamere che usi con l'app EZVIZ"), icon: "video", popular: true, searchText: "ezviz"),
+    CameraBrand(id: "altra", name: L("Altra marca"), subtitle: L("Altre telecamere: serve l'indirizzo del video (rtsp://…) che trovi nel manuale o nell'app"), icon: "video.badge.ellipsis",
                 searchText: "altra rtsp onvif generica"),
 ]
 
 private let builtinModels: [CameraModel] = [
-    CameraModel(id: "tuya.lampadina", brand: "tuya", name: "Lampadina con telecamera (esterna)",
-                subtitle: "Si avvita al portalampada, ruota e ha i fari", port: 554, auth: .none,
+    CameraModel(id: "tuya.lampadina", brand: "tuya", name: L("Lampadina con telecamera (esterna)"),
+                subtitle: L("Si avvita al portalampada, ruota e ha i fari"), port: 554, auth: .none,
                 lenses: [CameraLens(suffix: "", path: "/stream1")], ptz: .tuya,
                 tuyaProductNames: ["light bulb cam"], tuyaVersion: "3.3",
-                defaultEvents: ["tuya:115", "tuya:185"], secondsAfterEvent: 120, note: "Esterna.", setupSteps: []),
-    CameraModel(id: "tuya.interna", brand: "tuya", name: "Telecamera interna",
-                subtitle: "Da appoggiare o da soffitto, ruota", port: 8554, auth: .optionalPassword(user: "admin"),
+                defaultEvents: ["tuya:115", "tuya:185"], secondsAfterEvent: 120, note: L("Esterna."), setupSteps: []),
+    CameraModel(id: "tuya.interna", brand: "tuya", name: L("Telecamera interna"),
+                subtitle: L("Da appoggiare o da soffitto, ruota"), port: 8554, auth: .optionalPassword(user: "admin"),
                 lenses: [CameraLens(suffix: "", path: "/profile0")], ptz: .tuya,
                 tuyaProductNames: ["telecamera interna"], tuyaVersion: "3.4",
-                defaultEvents: ["onvif:RuleEngine/CellMotionDetector/Motion"], secondsAfterEvent: 20, note: "Interna.",
-                setupSteps: ["Apri la telecamera nell'app Smart Life › ingranaggio › ONVIF.", "Accendi ONVIF.",
-                             "Se ti chiede una password, sceglila e scrivila qui sotto."]),
-    CameraModel(id: "ezviz.h9c", brand: "ezviz", name: "H9c Dual 3K (due obiettivi)",
-                subtitle: "Due obiettivi: superiore grandangolare e inferiore motorizzato", port: 554,
-                auth: .password(user: "admin", label: "Codice di verifica", help: "Le 6 lettere maiuscole sull'etichetta della telecamera.",
+                defaultEvents: ["onvif:RuleEngine/CellMotionDetector/Motion"], secondsAfterEvent: 20, note: L("Interna."),
+                setupSteps: [L("Apri la telecamera nell'app Smart Life › ingranaggio › ONVIF."), L("Accendi ONVIF."),
+                             L("Se ti chiede una password, sceglila e scrivila qui sotto.")]),
+    CameraModel(id: "ezviz.h9c", brand: "ezviz", name: L("H9c Dual 3K (due obiettivi)"),
+                subtitle: L("Due obiettivi: superiore grandangolare e inferiore motorizzato"), port: 554,
+                auth: .password(user: "admin", label: L("Codice di verifica"), help: L("Le 6 lettere maiuscole sull'etichetta della telecamera."),
                                 placeholder: "INSERISCI_CODICE_VERIFICA"),
                 // canale 1 = superiore, 2 = inferiore (con il PTZ): da confermare con "ezviz.py --prova" a installazione fatta
-                lenses: [CameraLens(suffix: " superiore", path: "/Streaming/Channels/101", name: "Obiettivo superiore", detail: "grandangolare, fisso"),
-                         CameraLens(suffix: " inferiore", path: "/Streaming/Channels/201", name: "Obiettivo inferiore", detail: "teleobiettivo, motorizzato")],
+                lenses: [CameraLens(suffix: " superiore", path: "/Streaming/Channels/101", name: L("Obiettivo superiore"), detail: L("grandangolare, fisso"), word: L("superiore")),
+                         CameraLens(suffix: " inferiore", path: "/Streaming/Channels/201", name: L("Obiettivo inferiore"), detail: L("teleobiettivo, motorizzato"), word: L("inferiore"))],
                 ptz: .onvif(port: 80, lens: 2), tuyaProductNames: [], tuyaVersion: nil, defaultEvents: [], secondsAfterEvent: 20,
                 note: "EZVIZ a due obiettivi: stesso indirizzo IP e codice di verifica per entrambi.",
-                setupSteps: ["Nell'app EZVIZ: Impostazioni › Visualizzazione LAN › scegli la telecamera › ingranaggio › Impostazioni servizio locale: accendi RTSP."]),
-    CameraModel(id: "ezviz.altro", brand: "ezviz", name: "Altro modello EZVIZ", subtitle: "Un obiettivo", port: 554,
-                auth: .password(user: "admin", label: "Codice di verifica", help: "Le 6 lettere maiuscole sull'etichetta della telecamera.",
+                setupSteps: [L("Nell'app EZVIZ: Impostazioni › Visualizzazione LAN › scegli la telecamera › ingranaggio › Impostazioni servizio locale: accendi RTSP.")]),
+    CameraModel(id: "ezviz.altro", brand: "ezviz", name: L("Altro modello EZVIZ"), subtitle: L("Un obiettivo"), port: 554,
+                auth: .password(user: "admin", label: L("Codice di verifica"), help: L("Le 6 lettere maiuscole sull'etichetta della telecamera."),
                                 placeholder: "INSERISCI_CODICE_VERIFICA"),
                 lenses: [CameraLens(suffix: "", path: "/Streaming/Channels/101")], ptz: .none,
                 tuyaProductNames: [], tuyaVersion: nil, defaultEvents: [], secondsAfterEvent: 20, note: "EZVIZ.",
-                setupSteps: ["Nell'app EZVIZ: Impostazioni › Visualizzazione LAN › scegli la telecamera › ingranaggio › Impostazioni servizio locale: accendi RTSP."]),
-    CameraModel(id: "altra.rtsp", brand: "altra", name: "Ho l'indirizzo RTSP", subtitle: "Lo trovi nel manuale o nell'app della telecamera",
+                setupSteps: [L("Nell'app EZVIZ: Impostazioni › Visualizzazione LAN › scegli la telecamera › ingranaggio › Impostazioni servizio locale: accendi RTSP.")]),
+    CameraModel(id: "altra.rtsp", brand: "altra", name: L("Ho l'indirizzo RTSP"), subtitle: L("Lo trovi nel manuale o nell'app della telecamera"),
                 port: 554, auth: .userAndPassword, lenses: [CameraLens(suffix: "", path: "/")], ptz: .none,
                 tuyaProductNames: [], tuyaVersion: nil, defaultEvents: [], secondsAfterEvent: 20, note: "", setupSteps: []),
 ]
@@ -400,18 +404,18 @@ struct CameraAddressFields: View {
             case .none:
                 EmptyView()
             case .optionalPassword:
-                secretRow("Password ONVIF", "Lasciala vuota se non l'hai mai impostata.", binding({ $0.password }, { a, v in
+                secretRow(L("Password ONVIF"), L("Lasciala vuota se non l'hai mai impostata."), binding({ $0.password }, { a, v in
                     a.password = v; if v.isEmpty { a.user = "" } else if a.user.isEmpty { a.user = "admin" }
                 }))
             case .password(_, let label, let help, let ph):
-                secretRow(label, help + (group.count > 1 ? " Vale per tutti gli obiettivi." : ""),
+                secretRow(label, group.count > 1 ? L("%@ Vale per tutti gli obiettivi.", help) : help,
                           binding({ $0.password }, { $0.password = $1 }, all: true, placeholder: ph))
             case .userAndPassword:
                 LabeledContent("Utente") {
                     TextField("Utente", text: binding({ $0.user }, { $0.user = $1 })).labelsHidden()
                         .textFieldStyle(.roundedBorder).frame(width: 180)
                 }
-                secretRow("Password", "", binding({ $0.password }, { $0.password = $1 }))
+                secretRow(L("Password"), "", binding({ $0.password }, { $0.password = $1 }))
             }
             DisclosureGroup(isExpanded: $advanced) {
                 if case .optionalPassword = camModel.auth {
@@ -462,7 +466,7 @@ struct CameraAddressFields: View {
             HStack {
                 if reveal { TextField(title, text: b) } else { SecureField(title, text: b) }
                 Button { reveal.toggle() } label: { Image(systemName: reveal ? "eye.slash" : "eye") }
-                    .buttonStyle(.borderless).help(reveal ? "Nascondi" : "Mostra")
+                    .buttonStyle(.borderless).help(reveal ? L("Nascondi") : L("Mostra"))
             }
             .labelsHidden().textFieldStyle(.roundedBorder).frame(width: 200)
         } label: {
@@ -486,7 +490,7 @@ struct CameraAddressFields: View {
                     Text(maskedURL(url).masked).font(.callout.monospaced()).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
                 }
                 Button { reveal.toggle() } label: { Image(systemName: reveal ? "eye.slash" : "eye") }
-                    .buttonStyle(.borderless).help(reveal ? "Nascondi" : "Mostra e modifica")
+                    .buttonStyle(.borderless).help(reveal ? L("Nascondi") : L("Mostra e modifica"))
                 Button {
                     NSPasteboard.general.clearContents(); NSPasteboard.general.setString(url, forType: .string)
                 } label: { Image(systemName: "doc.on.doc") }.buttonStyle(.borderless).help("Copia l'indirizzo completo")

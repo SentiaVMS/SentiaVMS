@@ -283,11 +283,12 @@ extension App {
             return auto == "si"
         }
         let a = NSAlert()
-        a.messageText = fromWindow ? "Chiudere SentiaVMS e fermare la sorveglianza?" : "Uscire da SentiaVMS?"
-        a.informativeText = (fromWindow ? "In Impostazioni › Generale «Resta attiva in background quando chiudi la finestra» è spento: chiudendo la finestra si chiude tutto il programma.\n\n" : "")
-            + "Si fermano l'analisi delle telecamere, il bot Telegram e la simulazione di presenza; le automazioni accese tornano subito allo stato finale. Da Telegram non si potrà riaccendere: serve il Mac (apri SentiaVMS).\n\nSe c'è un evento in registrazione, il programma lo finisce prima di chiudersi."
-        a.addButton(withTitle: fromWindow ? "Chiudi tutto" : "Esci")
-        a.addButton(withTitle: "Annulla")
+        a.messageText = fromWindow ? L("Chiudere SentiaVMS e fermare la sorveglianza?") : L("Uscire da SentiaVMS?")
+        a.informativeText = (fromWindow ? L("In Impostazioni › Generale «Resta attiva in background quando chiudi la finestra» è spento: chiudendo la finestra si chiude tutto il programma.") + "\n\n" : "")
+            + L("Si fermano l'analisi delle telecamere, il bot Telegram e la simulazione di presenza; le automazioni accese tornano subito allo stato finale. Da Telegram non si potrà riaccendere: serve il Mac (apri SentiaVMS).")
+            + "\n\n" + L("Se c'è un evento in registrazione, il programma lo finisce prima di chiudersi.")
+        a.addButton(withTitle: fromWindow ? L("Chiudi tutto") : L("Esci", contesto: "uscita dall'app"))
+        a.addButton(withTitle: L("Annulla"))
         NSApp.activate(ignoringOtherApps: true)
         return a.runModal() == .alertFirstButtonReturn
     }
@@ -431,16 +432,41 @@ struct AppLifecycleSection: View {
         }
     }
 
+    /// Generale › «Lingua» (config generale › lingua): vale dalla prossima apertura dell'app.
+    private var language: Binding<String> {
+        Binding(get: { languageSetting(model.root) }, set: { v in
+            let root = model.root
+            let gen: JNode = root.child("generale") ?? {
+                let n = JNode(key: "generale", kind: .object); root.children.append(n); return n
+            }()
+            setField(gen, "lingua", v)
+            gen.objectWillChange.send(); root.objectWillChange.send()
+            model.objectWillChange.send()
+        })
+    }
+
     var body: some View {
         Section("App") {
-            row(.background, "Resta attiva in background quando chiudi la finestra",
+            Picker(selection: language) {
+                Text("Come il Mac").tag("sistema")
+                ForEach(interfaceLanguages, id: \.code) { l in Text(verbatim: l.name).tag(l.code) }
+            } label: {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Lingua")
+                    Text(languageSetting(model.root) == "sistema"
+                         ? L("La lingua del Mac, se è disponibile; altrimenti l'inglese. La nuova lingua si vede dalla prossima apertura dell'app; i messaggi di Telegram e Alexa la usano subito.")
+                         : L("La nuova lingua si vede dalla prossima apertura dell'app; i messaggi di Telegram e Alexa la usano subito."))
+                        .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            row(.background, L("Resta attiva in background quando chiudi la finestra"),
                 appSetting(.background, model.root)
-                    ? "Chiudendo la finestra restano l'icona nella barra dei menu e la sorveglianza. Per chiudere tutto: icona › «Esci da SentiaVMS…»."
-                    : "Chiudendo la finestra si chiude tutto il programma, sorveglianza compresa (prima chiede conferma).")
-            row(.login, "Apri l'app all'accesso al Mac",
+                    ? L("Chiudendo la finestra restano l'icona nella barra dei menu e la sorveglianza. Per chiudere tutto: icona › «Esci da SentiaVMS…».")
+                    : L("Chiudendo la finestra si chiude tutto il programma, sorveglianza compresa (prima chiede conferma)."))
+            row(.login, L("Apri l'app all'accesso al Mac"),
                 appSetting(.login, model.root)
-                    ? "All'accesso parte l'app con la sola icona e la sorveglianza: analizzano le telecamere accese qui."
-                    : "All'accesso non parte niente: la sorveglianza c'è solo dopo aver aperto SentiaVMS.")
+                    ? L("All'accesso parte l'app con la sola icona e la sorveglianza: analizzano le telecamere accese qui.")
+                    : L("All'accesso non parte niente: la sorveglianza c'è solo dopo aver aperto SentiaVMS."))
         }
     }
 }

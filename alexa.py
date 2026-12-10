@@ -45,6 +45,8 @@ BASE = Path(__file__).resolve().parent
 if str(BASE) not in sys.path:   # l'app lancia gli script con python -I
     sys.path.insert(0, str(BASE))
 import percorsi  # noqa: E402
+import lingua  # noqa: E402
+from lingua import t  # noqa: E402
 CONFIG = percorsi.config()
 PREFIX = "sentiavms/"            # tutte le foto nel contenitore stanno qui: la pulizia tocca solo questa cartella
 log = logging.getLogger("sentiavms")
@@ -55,6 +57,21 @@ _lock = threading.Lock()
 # --------------------------------------------------------------------------- impostazioni
 def settings(cfg: dict) -> dict:
     return cfg.get("notifiche_alexa") or {}
+
+
+def voice_language() -> str:
+    """Lingua dell'annuncio di Voice Monkey = lingua del programma."""
+    return "it-IT" if lingua.attuale() == "it" else "en-GB"
+
+
+def event_phrase(cfg: dict, kind: str, default_it: str, default: str | None = None) -> str:
+    """Frase dell'annuncio di un evento (notifiche_alexa.frasi.<kind>, con {camera} e {ora}). Vuota o uguale alla
+    frase di base italiana (quella che le Impostazioni scrivono da sole): la frase di base nella lingua del programma
+    (`default`, gia' tradotta; senza: t(default_it)). Una frase scritta dall'utente resta com'e'."""
+    v = str((settings(cfg).get("frasi") or {}).get(kind) or "").strip()
+    if not v or v == default_it:
+        return default if default is not None else t(default_it)
+    return v
 
 
 def _filled(v) -> bool:
@@ -266,7 +283,7 @@ def list_speakers(token: str) -> list[dict]:
 
 def announce(cfg: dict, acc: dict, speech: str, image_url: str | None = None) -> tuple[bool, str]:
     s = settings(cfg)
-    body = {"token": str(acc["token"]).strip(), "device": devices(acc), "speech": speech, "language": "it-IT"}
+    body = {"token": str(acc["token"]).strip(), "device": devices(acc), "speech": speech, "language": voice_language()}
     if image_url:
         body["image"] = image_url
         body["display_seconds"] = int(float(s.get("secondi_a_schermo", 60)))
@@ -317,7 +334,7 @@ def notify(cfg: dict, cam: str, when: str, photo: Path | None, speech: str | Non
             log.info("[%s] Alexa: annuncio non inviato, l'ultimo %.0f s fa (intervallo minimo %.0f s)", cam, ago, gap)
             return
         _last[kind] = time.monotonic()
-    speech = str(speech or s.get("frase") or "Persona vista da {camera} alle {ora}")
+    speech = str(speech or s.get("frase") or t("Persona vista da {camera} alle {ora}"))
     speech = speech.replace("{camera}", cam).replace("{ora}", when[:5])
     data = photo.read_bytes() if photo and photo.exists() else None   # letta subito: il file poi viene rinominato
     for acc in accounts(cfg):
@@ -361,11 +378,11 @@ def test_account(cfg: dict, acc: dict) -> list[str]:
     if photo_enabled(cfg, acc):
         try:
             url = upload_photo(acc["cloudflare_r2"], _last_event_photo(), float(settings(cfg).get("minuti_link", 15)))
-            lines.append("Foto caricata.")
+            lines.append(t("Foto caricata."))
         except Exception as e:
-            lines.append(f"Foto non riuscita: {e}")
-    ok, info = announce(cfg, acc, "Prova delle notifiche delle telecamere.", url)
-    lines.append("Annuncio inviato agli Echo." if ok else f"Annuncio non riuscito: {info}")
+            lines.append(t("Foto non riuscita: {errore}", errore=e))
+    ok, info = announce(cfg, acc, t("Prova delle notifiche delle telecamere."), url)
+    lines.append(t("Annuncio inviato agli Echo.") if ok else t("Annuncio non riuscito: {errore}", errore=info))
     if photo_enabled(cfg, acc):
         try:
             cleanup(acc["cloudflare_r2"], float(settings(cfg).get("minuti_conservazione_foto", 60)))
@@ -375,18 +392,17 @@ def test_account(cfg: dict, acc: dict) -> list[str]:
 
 
 # errori della verifica di R2 -> frase per la procedura e passo da correggere (la procedura offre «Torna al passo»)
-_R2_ERRORS = [
+_R2_ERRORS = [   # frasi come funzioni: tradotte al momento, nella lingua del programma
     (("InvalidAccessKeyId", "SignatureDoesNotMatch", "InvalidArgument"), "chiave",
-     "La chiave d'accesso non è giusta: ricopia «Access Key ID» e «Secret Access Key» (passo «Crea la chiave d'accesso»)."),
+     lambda: t("La chiave d'accesso non è giusta: ricopia «Access Key ID» e «Secret Access Key» (passo «Crea la chiave d'accesso»).")),
     (("NoSuchBucket",), "spazio",
-     "Non esiste uno spazio con questo nome: controlla il nome nel passo «Crea lo spazio per le foto»."),
+     lambda: t("Non esiste uno spazio con questo nome: controlla il nome nel passo «Crea lo spazio per le foto».")),
     (("AccessDenied",), "chiave",
-     "La chiave d'accesso non può scrivere in questo spazio: nel passo «Crea la chiave d'accesso» scegli «Object Read & Write» "
-     "e proprio questo spazio (passo «Crea lo spazio per le foto»)."),
+     lambda: t("La chiave d'accesso non può scrivere in questo spazio: nel passo «Crea la chiave d'accesso» scegli «Object Read & Write» e proprio questo spazio (passo «Crea lo spazio per le foto»).")),  # noqa: E501
     (("nodename nor servname", "Name or service not known", "getaddrinfo", "No address associated"), "account_id",
-     "L'Account ID non è giusto: ricopialo nel passo «Copia l'Account ID»."),
+     lambda: t("L'Account ID non è giusto: ricopialo nel passo «Copia l'Account ID».")),
     (("l'indirizzo pubblico non apre la foto",), "indirizzo",
-     "L'indirizzo pubblico non apre la foto: controlla di averlo acceso e copiato per intero (passo «Accendi l'indirizzo pubblico»)."),
+     lambda: t("L'indirizzo pubblico non apre la foto: controlla di averlo acceso e copiato per intero (passo «Accendi l'indirizzo pubblico»).")),  # noqa: E501
 ]
 
 
@@ -394,7 +410,7 @@ def r2_error_text(text: str) -> tuple[str, str | None]:
     """Errore grezzo di --verifica-r2 -> (frase per l'utente, passo da correggere o None se non riconosciuto)."""
     for keys, step, msg in _R2_ERRORS:
         if any(k in text for k in keys):
-            return msg, step
+            return msg(), step
     return text, None
 
 
@@ -424,20 +440,21 @@ def _cli() -> int:
             pending = "HANDSHAKE_FAILURE" in text.upper() or "handshake failure" in text
             if pending:
                 print(json.dumps({"ok": False, "in_attesa": True,
-                                  "errore": "Cloudflare non ha ancora attivato l'accesso al tuo spazio R2"}))
+                                  "errore": t("Cloudflare non ha ancora attivato l'accesso al tuo spazio R2")},
+                                 ensure_ascii=False))
             else:
                 msg, step = r2_error_text(text)
-                print(json.dumps({"ok": False, "in_attesa": False, "errore": msg, "passo": step}))
+                print(json.dumps({"ok": False, "in_attesa": False, "errore": msg, "passo": step}, ensure_ascii=False))
         return 0
     if "--prova-account" in a:
         cfg = json.loads(CONFIG.read_text())
         lines = test_account(cfg, _stdin_json().get("account", {}))
-        print(json.dumps({"ok": lines[-1].startswith("Annuncio inviato"), "righe": lines}))
+        print(json.dumps({"ok": lines[-1] == t("Annuncio inviato agli Echo."), "righe": lines}, ensure_ascii=False))
         return 0
     if "--prova" in a:
         cfg = json.loads(CONFIG.read_text())
         if not accounts(cfg):
-            print("Nessun account Alexa: aggiungilo dalle Impostazioni.")
+            print(t("Nessun account Alexa: aggiungilo dalle Impostazioni."))
             return 1
         out = []
         for acc in accounts(cfg):

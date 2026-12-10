@@ -79,7 +79,7 @@ final class AssistantController: ObservableObject {
         p.terminationHandler = { [weak self] _ in
             DispatchQueue.main.async {
                 guard let self else { return }
-                if self.busy { self.finishWithError("L'assistente si è chiuso durante la risposta.") }
+                if self.busy { self.finishWithError(L("L'assistente si è chiuso durante la risposta.")) }
                 self.modelState = "spento"
             }
         }
@@ -89,7 +89,7 @@ final class AssistantController: ObservableObject {
             proc = p
             input = inp.fileHandleForWriting
         } catch {
-            status = "Assistente non avviato: \(error.localizedDescription)"
+            status = L("Assistente non avviato: %@", error.localizedDescription)
         }
     }
 
@@ -123,18 +123,18 @@ final class AssistantController: ObservableObject {
             if let m = (e["minuti_inattivita"] as? NSNumber)?.intValue { idleMinutes = m }
         case "modello":
             modelState = e["stato"] as? String ?? "spento"
-            status = modelState == "caricamento" ? "Carico il modello in memoria (può volerci un minuto)…" : (e["testo"] as? String ?? "")
+            status = modelState == "caricamento" ? L("Carico il modello in memoria (può volerci un minuto)…") : (e["testo"] as? String ?? "")
             if modelState == "spento" && busy { busy = false; live = nil; reloadCurrent() }
         case "inattivita":
             if let m = (e["minuti"] as? NSNumber)?.intValue { idleMinutes = m }
         case "stato":
             status = e["testo"] as? String ?? ""
         case "pensiero":
-            if busy { status = "Sta ragionando…" }
+            if busy { status = L("Sta ragionando…") }
             live?.thinking += e["delta"] as? String ?? ""
         case "testo":
             // la riga di stato resta finché lavora: anche quando prepara in silenzio il prossimo passo si vede che è vivo
-            if busy { status = "Scrive la risposta…" }
+            if busy { status = L("Scrive la risposta…") }
             live?.text += e["delta"] as? String ?? ""
         case "testo_in_pensiero":
             // il modello stava ancora ragionando: il testo arrivato finora va nel ragionamento
@@ -149,7 +149,7 @@ final class AssistantController: ObservableObject {
                 if !(live?.text.isEmpty ?? true) { live?.text += "\n\n" }
                 if !(live?.thinking.isEmpty ?? true) { live?.thinking += "\n\n" }
                 live?.tools.append(ChatTool(name: name, args: args, state: state, summary: ""))
-                status = "Uso «\(name)»…"
+                status = L("Uso «%@»…", name)
             } else if let i = live?.tools.lastIndex(where: { $0.name == name && $0.state == "in corso" }) {
                 live?.tools[i].state = state
                 live?.tools[i].seconds = e["secondi"] as? Double
@@ -174,7 +174,7 @@ final class AssistantController: ObservableObject {
             reloadCurrent()
             loadList()
         case "errore":
-            finishWithError(e["testo"] as? String ?? "errore")
+            finishWithError(e["testo"] as? String ?? L("errore"))
         default: break
         }
     }
@@ -206,7 +206,7 @@ final class AssistantController: ObservableObject {
         conversations = files.filter { $0.pathExtension == "json" && !$0.lastPathComponent.hasPrefix("prova-") }.compactMap { f in
             guard let d = try? Data(contentsOf: f), let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any] else { return nil }
             return ChatSummary(id: o["id"] as? String ?? f.deletingPathExtension().lastPathComponent,
-                               title: (o["titolo"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? "Nuova conversazione",
+                               title: (o["titolo"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? L("Nuova conversazione"),
                                updated: o["aggiornata"] as? String ?? o["creata"] as? String ?? "")
         }.sorted { $0.updated > $1.updated }
     }
@@ -270,12 +270,12 @@ final class AssistantController: ObservableObject {
         entries.append(ChatEntry(role: "utente", text: q, time: tf.string(from: Date())))
         live = ChatEntry(role: "assistente", text: "")
         busy = true
-        status = "Invio la domanda…"
+        status = L("Invio la domanda…")
         draft = ""
         send(["azione": "chiedi", "conversazione": current!, "testo": q])
     }
 
-    func stop() { send(["azione": "ferma"]); status = "Mi fermo…" }
+    func stop() { send(["azione": "ferma"]); status = L("Mi fermo…") }
 
     /// «Avvia chat»: solo ora il modello va in memoria.
     func startChat() {
@@ -310,7 +310,7 @@ struct AssistantView: View {
                 Menu {
                     ForEach([5, 10, 15, 20, 30, 60], id: \.self) { m in
                         Button { model.setIdle(m) } label: {
-                            if m == model.idleMinutes { Label("\(m) minuti", systemImage: "checkmark") } else { Text("\(m) minuti") }
+                            if m == model.idleMinutes { Label(L("%lld minuti", m), systemImage: "checkmark") } else { Text(L("%lld minuti", m)) }
                         }
                     }
                 } label: { Label("Termina dopo \(model.idleMinutes) min", systemImage: "timer") }
@@ -389,14 +389,14 @@ struct AssistantView: View {
             if model.modelState != "acceso" {
                 VStack(spacing: 6) {
                     Button { model.startChat() } label: {
-                        Label(model.modelState == "caricamento" ? "Avvio della chat…" : "Avvia chat", systemImage: "play.circle.fill")
+                        Label(model.modelState == "caricamento" ? L("Avvio della chat…") : L("Avvia chat"), systemImage: "play.circle.fill")
                             .font(.title3).padding(.horizontal, 18).padding(.vertical, 6)
                     }
                     .buttonStyle(.borderedProminent)
                     .disabled(model.modelState == "caricamento" || !model.modelInstalled)
                     Text(model.currentClosed && model.pickedFromSidebar
-                         ? "Con «Avvia chat» riprendi questa conversazione da dove eri rimasto. L'assistente si spegne da solo dopo \(model.idleMinutes) minuti senza domande, o con «Termina chat»."
-                         : "L'assistente si prepara solo quando premi «Avvia chat» e si spegne da solo dopo \(model.idleMinutes) minuti senza domande, o con «Termina chat». Ogni nuova chat parte da zero.")
+                         ? L("Con «Avvia chat» riprendi questa conversazione da dove eri rimasto. L'assistente si spegne da solo dopo %lld minuti senza domande, o con «Termina chat».", model.idleMinutes)
+                         : L("L'assistente si prepara solo quando premi «Avvia chat» e si spegne da solo dopo %lld minuti senza domande, o con «Termina chat». Ogni nuova chat parte da zero.", model.idleMinutes))
                         .font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
                 }
                 .frame(maxWidth: .infinity)
@@ -446,10 +446,10 @@ struct AssistantView: View {
             Text("Fai domande sui dati della sorveglianza: l'assistente consulta i dati dell'app, guarda foto e fotogrammi e risponde con analisi, tabelle, grafici, immagini e video. Gira tutto su questo Mac.")
                 .foregroundStyle(.secondary)
             Text("Per esempio:").font(.headline).padding(.top, 6)
-            ForEach(["Quanti eventi con persone ci sono stati negli ultimi 7 giorni, per telecamera? Fammi un grafico.",
-                     "Mostrami cosa è successo ieri sera dopo le 20 sulle telecamere esterne.",
-                     "Quali veicoli tornano più spesso e a che ore?",
-                     "Come sono le abitudini dei vicini nell'ultima settimana?"], id: \.self) { q in
+            ForEach([L("Quanti eventi con persone ci sono stati negli ultimi 7 giorni, per telecamera? Fammi un grafico."),
+                     L("Mostrami cosa è successo ieri sera dopo le 20 sulle telecamere esterne."),
+                     L("Quali veicoli tornano più spesso e a che ore?"),
+                     L("Come sono le abitudini dei vicini nell'ultima settimana?")], id: \.self) { q in
                 Button { model.draft = q; inputFocused = true } label: {
                     Text(q).frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -500,7 +500,7 @@ struct EntryView: View {
         case "ripresa":
             HStack(spacing: 8) {
                 VStack { Divider() }
-                Text("Conversazione ripresa\(entry.time.isEmpty ? "" : " · " + shortDate(entry.time))")
+                Text(L("Conversazione ripresa") + (entry.time.isEmpty ? "" : " · " + shortDate(entry.time)))
                     .font(.caption).foregroundStyle(.secondary).fixedSize()
                 VStack { Divider() }
             }
@@ -639,6 +639,9 @@ struct SegmentView: View {
         }
     }
 }
+
+/// Numeri e date dei grafici nella lingua dell'app (italiano come prima; inglese britannico per l'inglese).
+private var chatLocale: Locale { Locale(identifier: currentInterfaceLanguage == "it" ? "it_IT" : "en_GB") }
 
 private func jsonObject(_ s: String) -> [String: Any]? {
     (try? JSONSerialization.jsonObject(with: Data(s.utf8))) as? [String: Any]
@@ -808,26 +811,26 @@ struct ChartBlock: View {
     }
 
     private static func number(_ v: Double) -> String {
-        let f = NumberFormatter(); f.locale = Locale(identifier: "it_IT"); f.numberStyle = .decimal
+        let f = NumberFormatter(); f.locale = chatLocale; f.numberStyle = .decimal
         f.maximumFractionDigits = v.rounded() == v ? 0 : (abs(v) < 10 ? 2 : 1)
         return f.string(from: NSNumber(value: v)) ?? "\(v)"
     }
 
     private static func compact(_ v: Double) -> String {
-        if abs(v) >= 1_000_000 { return number((v / 100_000).rounded() / 10) + " Mln" }
+        if abs(v) >= 1_000_000 { return number((v / 100_000).rounded() / 10) + " " + L("Mln") }
         if abs(v) >= 10_000 { return number((v / 100).rounded() / 10) + "k" }
         return number(v)
     }
 
     private static func dayText(_ d: Date, withTime: Bool) -> String {
-        let f = DateFormatter(); f.locale = Locale(identifier: "it_IT")
+        let f = DateFormatter(); f.locale = chatLocale
         f.dateFormat = withTime ? "EEE d MMM, HH:mm" : "EEEE d MMMM"
         return f.string(from: d)
     }
 
     private static func shortText(_ p: Point, withTime: Bool) -> String {
         guard let d = p.date else { return p.label }
-        let f = DateFormatter(); f.locale = Locale(identifier: "it_IT")
+        let f = DateFormatter(); f.locale = chatLocale
         f.dateFormat = withTime ? "d MMM HH:mm" : "d MMM"
         return f.string(from: d)
     }
@@ -886,8 +889,8 @@ struct ChartBlock: View {
         }
         return Parsed(o: o, kind: kind, series: series, useDates: useDates,
                       withTime: all.contains { $0.label.count > 10 },
-                      xName: o["x"] as? String ?? (useDates ? "data" : "voce"),
-                      yName: o["y"] as? String ?? "valore")
+                      xName: o["x"] as? String ?? (useDates ? L("data") : L("voce")),
+                      yName: o["y"] as? String ?? L("valore"))
     }
 
     // MARK: vista
@@ -906,7 +909,7 @@ struct ChartBlock: View {
                         else { labelChart(d, visible) }
                     }
                     .frame(height: 270)
-                    .environment(\.locale, Locale(identifier: "it_IT"))
+                    .environment(\.locale, chatLocale)
                     if d.kind != "torta" && d.series.count > 1 { legend(d) }
                 }
             }
@@ -936,23 +939,23 @@ struct ChartBlock: View {
                     .background(RoundedRectangle(cornerRadius: 6).fill(Color.primary.opacity(0.06)))
             }
             .buttonStyle(.plain)
-            .help(showTable ? "Mostra il grafico" : "Mostra i dati in tabella")
+            .help(showTable ? L("Mostra il grafico") : L("Mostra i dati in tabella"))
         }
     }
 
     private func summary(_ d: Parsed, _ visible: [Series]) -> String? {
         let pts = d.kind == "torta" ? d.series.flatMap(\.points).filter { !hidden.contains($0.label) } : visible.flatMap(\.points)
         guard !pts.isEmpty else { return nil }
-        if d.kind == "torta" { return "Totale " + Self.number(pts.reduce(0) { $0 + $1.y }) }
+        if d.kind == "torta" { return L("Totale %@", Self.number(pts.reduce(0) { $0 + $1.y })) }
         guard visible.count == 1, let s = visible.first, let top = s.points.max(by: { $0.y < $1.y }) else { return nil }
         let mean = s.total / Double(s.points.count)
-        var parts = ["Totale " + Self.number(s.total), "media " + Self.number((mean * 10).rounded() / 10),
-                     "massimo " + Self.number(top.y) + " (" + Self.shortText(top, withTime: d.withTime) + ")"]
+        var parts = [L("Totale %@", Self.number(s.total)), L("media %@", Self.number((mean * 10).rounded() / 10)),
+                     L("massimo %@ (%@)", Self.number(top.y), Self.shortText(top, withTime: d.withTime))]
         if d.useDates, s.points.count >= 2 {
             let last = s.points[s.points.count - 1].y, prev = s.points[s.points.count - 2].y
             if prev != 0 {
                 let ch = (last - prev) / abs(prev) * 100
-                parts.append("ultimo " + (ch >= 0 ? "▲ " : "▼ ") + Self.number(abs(ch.rounded())) + "%")
+                parts.append(L("ultimo %@", (ch >= 0 ? "▲ " : "▼ ") + Self.number(abs(ch.rounded())) + "%"))
             }
         }
         return parts.joined(separator: " · ")
@@ -979,7 +982,7 @@ struct ChartBlock: View {
                     .opacity(off ? 0.5 : 1)
                 }
                 .buttonStyle(.plain)
-                .help(off ? "Mostra «\(s.name)»" : "Nascondi «\(s.name)»")
+                .help(off ? L("Mostra «%@»", s.name) : L("Nascondi «%@»", s.name))
             }
         }
     }
@@ -1105,7 +1108,7 @@ struct ChartBlock: View {
             .foregroundStyle(Color.secondary.opacity(0.55))
             .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4]))
             .annotation(position: .top, alignment: .leading, spacing: 2) {
-                Text("media " + Self.number((m * 10).rounded() / 10)).font(.caption2).foregroundStyle(.secondary)
+                Text(L("media %@", Self.number((m * 10).rounded() / 10))).font(.caption2).foregroundStyle(.secondary)
             }
     }
 
@@ -1227,7 +1230,7 @@ struct ChartBlock: View {
                     if let f = proxy.plotFrame {
                         let r = geo[f]
                         VStack(spacing: 2) {
-                            Text(hit?.label ?? "Totale").font(.caption).foregroundStyle(.secondary)
+                            Text(hit?.label ?? L("Totale")).font(.caption).foregroundStyle(.secondary)
                                 .lineLimit(2).multilineTextAlignment(.center).minimumScaleFactor(0.8)
                             Text(Self.number(hit?.y ?? total)).font(.title2.weight(.semibold).monospacedDigit())
                             if let h = hit, total > 0 {
@@ -1263,7 +1266,7 @@ struct ChartBlock: View {
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .help(off ? "Mostra «\(p.label)»" : "Nascondi «\(p.label)»")
+                    .help(off ? L("Mostra «%@»", p.label) : L("Nascondi «%@»", p.label))
                 }
             }
             .frame(maxWidth: 240)
@@ -1398,5 +1401,5 @@ private func shortDate(_ iso: String) -> String {
     guard iso.count >= 16 else { return iso }
     let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd"
     let day = String(iso.prefix(10)), time = String(iso.dropFirst(11).prefix(5))
-    return day == f.string(from: Date()) ? "oggi \(time)" : "\(day.suffix(2))/\(day.dropFirst(5).prefix(2)) \(time)"
+    return day == f.string(from: Date()) ? L("oggi %@", time) : "\(day.suffix(2))/\(day.dropFirst(5).prefix(2)) \(time)"
 }

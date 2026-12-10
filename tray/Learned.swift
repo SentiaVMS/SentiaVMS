@@ -26,7 +26,7 @@ struct ELearned: Identifiable {
     }
     var isAnimal: Bool { gruppo == "animali" }
     var title: String { elementName(nome, gruppo, id) }
-    var cameras: String { telecamere.isEmpty ? "telecamera sconosciuta" : telecamere.joined(separator: ", ") }
+    var cameras: String { telecamere.isEmpty ? L("telecamera sconosciuta") : telecamere.joined(separator: ", ") }
     /// Da sistemare: il sistema non lo sa ancora riconoscere, puo' ancora far scattare eventi.
     var toFix: Bool { stato != "filtrato" && stato != "in attesa" }
     // in corso = grigio (non c'e' niente da fare); da sistemare = colore degli avvisi, sempre con il triangolo
@@ -34,9 +34,9 @@ struct ELearned: Identifiable {
     var stateIcon: String { stato == "filtrato" ? "checkmark.circle.fill" : (stato == "in attesa" ? "clock" : "exclamationmark.triangle.fill") }
     var stateTitle: String {
         switch stato {
-        case "filtrato": return isAnimal ? "Riconosciuto" : "Ignorato dalla sorveglianza"
-        case "in attesa": return "In corso"
-        default: return "Non ancora imparato"
+        case "filtrato": return isAnimal ? L("Riconosciuto") : L("Ignorato dalla sorveglianza")
+        case "in attesa": return L("In corso")
+        default: return L("Non ancora imparato")
         }
     }
 }
@@ -92,16 +92,16 @@ final class LearnedModel: ObservableObject {
         if i.isAnimal {
             run(["--dimentica-animale", i.id]) { [weak self] d in
                 let gone = (d["eliminate"] as? NSNumber)?.intValue ?? 0, back = (d["tornate"] as? NSNumber)?.intValue ?? 0
-                var t = "«\(i.title)» non è più fra gli animali conosciuti: eventi e presenze simili non vengono più scartati."
-                if gone > 0 { t += gone == 1 ? " 1 passaggio senza immagini eliminato." : " \(gone) passaggi senza immagini eliminati." }
-                if back > 0 { t += " \(back) immagini tornano in «Da classificare»." }
+                var t = L("«%@» non è più fra gli animali conosciuti: eventi e presenze simili non vengono più scartati.", i.title)
+                if gone > 0 { t += gone == 1 ? " " + L("1 passaggio senza immagini eliminato.") : " " + L("%lld passaggi senza immagini eliminati.", gone) }
+                if back > 0 { t += " " + L("%lld immagini tornano in «Da classificare».", back) }
                 self?.notice = t
             }
         } else {
             run(["--dimentica", i.id]) { [weak self] d in
                 let k = (d["da_dimenticare"] as? NSNumber)?.intValue ?? 0
-                self?.notice = k > 0 ? "«\(i.title)» non verrà più ignorato: la sorveglianza lo dimentica entro 2 minuti (col programma acceso). Le sue immagini rimaste tornano in «Da classificare»."
-                                     : "«\(i.title)» tolto dagli oggetti (la memoria della scena non lo conosceva). Le sue immagini rimaste tornano in «Da classificare»."
+                self?.notice = k > 0 ? L("«%@» non verrà più ignorato: la sorveglianza lo dimentica entro 2 minuti (col programma acceso). Le sue immagini rimaste tornano in «Da classificare».", i.title)
+                                     : L("«%@» tolto dagli oggetti (la memoria della scena non lo conosceva). Le sue immagini rimaste tornano in «Da classificare».", i.title)
             }
         }
     }
@@ -109,7 +109,8 @@ final class LearnedModel: ObservableObject {
     /// «Non è un oggetto / animale…»: la classificazione era sbagliata, le immagini tornano da classificare.
     func wrong(_ i: ELearned) {
         run(["--non-imparato", i.id]) { [weak self] _ in
-            self?.notice = "«\(i.title)» tolto dagli \(i.isAnimal ? "animali" : "oggetti"): le sue immagini sono di nuovo in «Da classificare»."
+            self?.notice = i.isAnimal ? L("«%@» tolto dagli animali: le sue immagini sono di nuovo in «Da classificare».", i.title)
+                                      : L("«%@» tolto dagli oggetti: le sue immagini sono di nuovo in «Da classificare».", i.title)
         }
     }
 }
@@ -160,9 +161,9 @@ struct LearnedView: View {
             HStack(spacing: 0) {
                 ScrollView {
                     if model.shown.isEmpty && !model.loading {
-                        Text(model.items.isEmpty ? "Niente qui per ora: gli oggetti e gli animali classificati compaiono qui."
-                             : model.filter == "da_sistemare" && model.search.isEmpty ? "Niente da sistemare: il sistema sa riconoscere tutti gli oggetti e gli animali classificati."
-                             : "Nessun oggetto o animale con questi filtri.")
+                        Text(model.items.isEmpty ? L("Niente qui per ora: gli oggetti e gli animali classificati compaiono qui.")
+                             : model.filter == "da_sistemare" && model.search.isEmpty ? L("Niente da sistemare: il sistema sa riconoscere tutti gli oggetti e gli animali classificati.")
+                             : L("Nessun oggetto o animale con questi filtri."))
                             .foregroundStyle(.secondary).padding(40)
                     }
                     LazyVGrid(columns: cols, spacing: 12) {
@@ -185,18 +186,18 @@ struct LearnedView: View {
             .frame(minWidth: 820, minHeight: 600)
         }
         .alert(item: $forgetAsk) { i in
-            Alert(title: Text(i.isAnimal ? "Dimenticare «\(i.title)»?" : "Non ignorare più «\(i.title)»?"),
+            Alert(title: Text(i.isAnimal ? L("Dimenticare «%@»?", i.title) : L("Non ignorare più «%@»?", i.title)),
                   message: Text(i.isAnimal
-                    ? "Esce dagli animali conosciuti: eventi e presenze simili non verranno più scartati in automatico. I passaggi senza immagini vengono eliminati dall'archivio; quelli con immagini tornano in «Da classificare». Si può rifare classificandolo di nuovo «Animali»."
-                    : "La sorveglianza tornerà ad aprire eventi in quel punto. Le immagini rimaste tornano in «Da classificare», dove potrai dire cos'è; per ignorarlo di nuovo va classificato ancora «Oggetti»."),
-                  primaryButton: .destructive(Text(i.isAnimal ? "Dimentica" : "Non ignorarlo più")) { model.forget(i) }, secondaryButton: .cancel(Text("Annulla")))
+                    ? L("Esce dagli animali conosciuti: eventi e presenze simili non verranno più scartati in automatico. I passaggi senza immagini vengono eliminati dall'archivio; quelli con immagini tornano in «Da classificare». Si può rifare classificandolo di nuovo «Animali».")
+                    : L("La sorveglianza tornerà ad aprire eventi in quel punto. Le immagini rimaste tornano in «Da classificare», dove potrai dire cos'è; per ignorarlo di nuovo va classificato ancora «Oggetti».")),
+                  primaryButton: .destructive(Text(i.isAnimal ? L("Dimentica") : L("Non ignorarlo più"))) { model.forget(i) }, secondaryButton: .cancel(Text("Annulla")))
         }
         .sheet(item: $wrongAsk) { i in
             VStack(alignment: .leading, spacing: 12) {
-                Text("«\(i.title)» non è \(i.isAnimal ? "un animale" : "un oggetto")?").font(.headline)
+                Text(i.isAnimal ? L("«%@» non è un animale?", i.title) : L("«%@» non è un oggetto?", i.title)).font(.headline)
                 Text(i.isAnimal
-                     ? "Esce dagli animali conosciuti e le sue \(i.conImmagini) immagini tornano in «Da classificare», dove potrai dire cos'è. Finché non è riclassificato, eventi e presenze simili non vengono scartati."
-                     : "La sorveglianza smette di ignorarlo (entro 2 minuti, col programma acceso) e le sue \(i.conImmagini) immagini tornano in «Da classificare», dove potrai dire cos'è.")
+                     ? L("Esce dagli animali conosciuti e le sue %lld immagini tornano in «Da classificare», dove potrai dire cos'è. Finché non è riclassificato, eventi e presenze simili non vengono scartati.", i.conImmagini)
+                     : L("La sorveglianza smette di ignorarlo (entro 2 minuti, col programma acceso) e le sue %lld immagini tornano in «Da classificare», dove potrai dire cos'è.", i.conImmagini))
                     .fixedSize(horizontal: false, vertical: true)
                 HStack {
                     Spacer()
@@ -255,7 +256,7 @@ struct LearnedView: View {
             if i.stato != "filtrato" {
                 Text(i.stateTitle).font(.caption2.weight(.semibold)).foregroundStyle(i.stateColor).lineLimit(1)
             }
-            Text("visto \(i.visto) \(i.visto == 1 ? "volta" : "volte")\(i.ultimo.map { " · ultima \(elementTime($0))" } ?? "")")
+            Text((i.visto == 1 ? L("visto 1 volta") : L("visto %lld volte", i.visto)) + (i.ultimo.map { " · " + L("ultima %@", elementTime($0)) } ?? ""))
                 .font(.caption2).foregroundStyle(.secondary).lineLimit(1)
         }
         .padding(6)
@@ -271,22 +272,22 @@ struct LearnedView: View {
                 thumb(i, height: 170)
                 Text(i.title).font(.headline).textSelection(.enabled)
                 Text(i.id).font(.caption.monospaced()).foregroundStyle(.secondary).textSelection(.enabled)
-                Label(i.isAnimal ? "Animale" : "Oggetto", systemImage: i.isAnimal ? "pawprint" : "cube").font(.callout)
+                Label(i.isAnimal ? L("Animale") : L("Oggetto"), systemImage: i.isAnimal ? "pawprint" : "cube").font(.callout)
                 Text(i.cameras).font(.callout)
-                Text("Visto \(i.visto) \(i.visto == 1 ? "volta" : "volte")\(i.ultimo.map { ", l'ultima il \(elementTime($0))" } ?? "")").font(.callout)
+                Text((i.visto == 1 ? L("Visto 1 volta") : L("Visto %lld volte", i.visto)) + (i.ultimo.map { ", " + L("l'ultima il %@", elementTime($0)) } ?? "")).font(.callout)
                 HStack(alignment: .top, spacing: 6) {
                     Image(systemName: i.stateIcon).font(.callout).foregroundStyle(i.stateColor)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(i.stateTitle).font(.callout.weight(.semibold))
                         Text(i.spiegazione).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                         if !i.isAnimal && i.nonImparati > 0 {
-                            Label(i.nonImparati == 1 ? "1 passaggio non imparato: nell'evento si era spostato."
-                                                     : "\(i.nonImparati) passaggi non imparati: nell'evento si era spostato.",
+                            Label(i.nonImparati == 1 ? L("1 passaggio non imparato: nell'evento si era spostato.")
+                                                     : L("%lld passaggi non imparati: nell'evento si era spostato.", i.nonImparati),
                                   systemImage: "exclamationmark.triangle.fill").font(.caption).foregroundStyle(warningColor)
                         }
                     }
                 }
-                Text(i.conImmagini > 0 ? "Immagini ancora presenti: \(i.conImmagini)." : "Prove tolte: resta solo la miniatura.")
+                Text(i.conImmagini > 0 ? L("Immagini ancora presenti: %lld.", i.conImmagini) : L("Prove tolte: resta solo la miniatura."))
                     .font(.caption).foregroundStyle(.secondary)
                 Divider()
                 if i.isAnimal {
@@ -294,8 +295,8 @@ struct LearnedView: View {
                         .help("Esce dagli animali conosciuti: non viene più scartato in automatico")
                     Button("Non è un animale…") { wrongAsk = i }
                         .disabled(model.busy || i.conImmagini == 0)
-                    Text(i.conImmagini == 0 ? "«Non è un animale» non serve più: non ci sono immagini da riclassificare."
-                                            : "«Non è un animale»: la classificazione era sbagliata, le immagini tornano in «Da classificare».")
+                    Text(i.conImmagini == 0 ? L("«Non è un animale» non serve più: non ci sono immagini da riclassificare.")
+                                            : L("«Non è un animale»: la classificazione era sbagliata, le immagini tornano in «Da classificare»."))
                         .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 } else {
                     // per un oggetto «Dimentica» e «Non è un oggetto» facevano la stessa cosa (elementi.wrong_learned):

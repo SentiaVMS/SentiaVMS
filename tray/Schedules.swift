@@ -28,10 +28,10 @@ private func friendly(_ iso: String?) -> String {
     guard let iso, let d = isoMinute.date(from: iso) else { return "" }
     let cal = Calendar.current
     let t = d.formatted(date: .omitted, time: .shortened)
-    if cal.isDateInToday(d) { return "oggi alle \(t)" }
-    if cal.isDateInTomorrow(d) { return "domani alle \(t)" }
-    let f = DateFormatter(); f.locale = Locale(identifier: "it_IT"); f.dateFormat = "EEEE d MMMM"
-    return f.string(from: d) + " alle \(t)"
+    if cal.isDateInToday(d) { return L("oggi alle %@", t) }
+    if cal.isDateInTomorrow(d) { return L("domani alle %@", t) }
+    let f = DateFormatter(); f.locale = itLocale; f.dateFormat = "EEEE d MMMM"
+    return L("%@ alle %@", f.string(from: d), t)
 }
 
 /// Frase del "quando": "Ogni notte", "Lun, mar, mer · dalle 22:00 alle 06:00", "Dal 20/12 al 6/1 · tutto il giorno".
@@ -41,23 +41,27 @@ func scheduleWhen(_ q: JNode?) -> String {
     let f = DateFormatter(); f.locale = Locale(identifier: "it_IT"); f.dateFormat = "d/M"
     func d(_ s: String) -> String { PresenceSchedule.iso.date(from: s).map { f.string(from: $0) } ?? s }
     var days: String
+    var everyDay = false           // «Ogni giorno» (prima confrontato col testo, che ora si traduce)
     switch mode {
     case "giorni":
         let g = q?.child("giorni")?.children.map(\.text) ?? []
-        days = g.count == 7 ? "Ogni giorno" : g.isEmpty ? "Nessun giorno" : PresenceSchedule.days.filter(g.contains).map { $0.capitalized }.joined(separator: ", ")
+        everyDay = g.count == 7
+        // nomi brevi mostrati (= valore salvato con la maiuscola in italiano)
+        days = g.count == 7 ? L("Ogni giorno") : g.isEmpty ? L("Nessun giorno")
+            : PresenceSchedule.days.enumerated().filter { g.contains($0.element) }.map { PresenceSchedule.dayNames[$0.offset] }.joined(separator: ", ")
     case "date":
         let l = q?.child("date")?.children.map { d($0.text) } ?? []
-        days = l.isEmpty ? "Nessuna data" : (l.count == 1 ? "Il " : "Il ") + l.joined(separator: ", ")
+        days = l.isEmpty ? L("Nessuna data") : L("Il %@", l.joined(separator: ", "))
     case "periodi":
-        let l = q?.child("periodi")?.children.map { "dal \(d($0.child("dal")?.text ?? "")) al \(d($0.child("al")?.text ?? ""))" } ?? []
-        days = l.isEmpty ? "Nessun periodo" : l.joined(separator: ", ").capitalizedFirst
-    default: days = "Ogni giorno"
+        let l = q?.child("periodi")?.children.map { L("dal %@ al %@", d($0.child("dal")?.text ?? ""), d($0.child("al")?.text ?? "")) } ?? []
+        days = l.isEmpty ? L("Nessun periodo") : l.joined(separator: ", ").capitalizedFirst
+    default: days = L("Ogni giorno"); everyDay = true
     }
     switch band {
-    case "notte": return days == "Ogni giorno" ? "Ogni notte (dal tramonto all'alba)" : days + " · di notte"
-    case "giorno": return days + " · di giorno"
-    case "orari": return days + " · dalle \(q?.child("dalle")?.text ?? "22:00") alle \(q?.child("alle")?.text ?? "06:00")"
-    default: return days + " · tutto il giorno"
+    case "notte": return everyDay ? L("Ogni notte (dal tramonto all'alba)") : L("%@ · di notte", days)
+    case "giorno": return L("%@ · di giorno", days)
+    case "orari": return L("%@ · dalle %@ alle %@", days, q?.child("dalle")?.text ?? "22:00", q?.child("alle")?.text ?? "06:00")
+    default: return L("%@ · tutto il giorno", days)
     }
 }
 
@@ -164,7 +168,7 @@ struct SchedulesPage: View {
         editingIndex = nil
         let p = JNode(kind: .object, children: [
             JNode(key: "id", kind: .string, text: String(UUID().uuidString.prefix(8)).lowercased()),
-            JNode(key: "nome", kind: .string, text: "Notte"),
+            JNode(key: "nome", kind: .string, text: L("Notte")),
             JNode(key: "attiva", kind: .bool, flag: true),
             JNode(key: "quando", kind: .object, children: [
                 JNode(key: "modo", kind: .string, text: "ogni_giorno"),
@@ -196,10 +200,9 @@ struct SchedulesPage: View {
             // senza fine e «ogni giorno, tutto il giorno»: l'interruzione decade a mezzanotte
             let midnight = (d?["senza_fine"] as? Bool ?? false) && scheduleStopsAtMidnight(p)
             message = (d?["ok"] as? Bool) == true
-                ? "Interrotta. Le sue telecamere tornano alle loro impostazioni normali, ognuna appena finisce l'evento in corso; "
-                    + (midnight ? "la programmazione non ha una fine, quindi l'interruzione vale fino a mezzanotte: poi riparte da sola."
-                                : "la programmazione ripartirà la prossima volta.")
-                : "Non interrotta: " + ((d?["errore"] as? String) ?? scriptErrorText("programmazioni.py") ?? "errore sconosciuto") + "."
+                ? (midnight ? L("Interrotta. Le sue telecamere tornano alle loro impostazioni normali, ognuna appena finisce l'evento in corso; la programmazione non ha una fine, quindi l'interruzione vale fino a mezzanotte: poi riparte da sola.")
+                            : L("Interrotta. Le sue telecamere tornano alle loro impostazioni normali, ognuna appena finisce l'evento in corso; la programmazione ripartirà la prossima volta."))
+                : L("Non interrotta: %@.", (d?["errore"] as? String) ?? scriptErrorText("programmazioni.py") ?? L("errore sconosciuto"))
             loadStatus()
         }
     }
@@ -216,20 +219,20 @@ struct ScheduleCard: View {
     let onStop: () -> Void
 
     var stateLine: (String, Color) {
-        if !saved { return ("Da salvare: vale dopo «Salva»", .orange) }
-        if !(p.child("attiva")?.flag ?? true) { return ("Sospesa", .secondary) }
-        guard let s = status else { return ("Stato non ancora letto", .secondary) }
+        if !saved { return (L("Da salvare: vale dopo «Salva»"), .orange) }
+        if !(p.child("attiva")?.flag ?? true) { return (L("Sospesa"), .secondary) }
+        guard let s = status else { return (L("Stato non ancora letto"), .secondary) }
         if s.running {
-            if s.endless { return ("In corso (senza fine)", .green) }
+            if s.endless { return (L("In corso (senza fine)"), .green) }
             let e = friendly(s.end)
-            return (e.isEmpty ? "In corso" : "In corso fino a " + e, .green)
+            return (e.isEmpty ? L("In corso") : L("In corso fino a %@", e), .green)
         }
         if s.interrupted {
-            if scheduleStopsAtMidnight(p) { return ("Interrotta fino a mezzanotte, poi riparte da sola", .orange) }
-            return ("Interrotta fino alla prossima volta" + (s.next.map { ": " + friendly($0) } ?? ""), .orange)
+            if scheduleStopsAtMidnight(p) { return (L("Interrotta fino a mezzanotte, poi riparte da sola"), .orange) }
+            return (s.next.map { L("Interrotta fino alla prossima volta: %@", friendly($0)) } ?? L("Interrotta fino alla prossima volta"), .orange)
         }
-        if let n = s.next { return ("Prossima: " + friendly(n), .secondary) }
-        return ("Non ricapita più", .secondary)
+        if let n = s.next { return (L("Prossima: %@", friendly(n)), .secondary) }
+        return (L("Non ricapita più"), .secondary)
     }
 
     var body: some View {
@@ -237,11 +240,11 @@ struct ScheduleCard: View {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(scheduleWhen(p.child("quando"))).font(.callout)
-                    Text("Telecamere: " + ((p.child("telecamere")?.children.map(\.text) ?? []).joined(separator: ", ").nonEmpty ?? "nessuna"))
+                    Text(L("Telecamere: %@", (p.child("telecamere")?.children.map(\.text) ?? []).joined(separator: ", ").nonEmpty ?? L("nessuna")))
                         .font(.callout).foregroundStyle(.secondary)
                     let silent = scheduleSilentCameras(model.root, cameras: p.child("telecamere")?.children.map(\.text) ?? [])
-                    Text(silent.isEmpty ? "Avvisi: quelli scelti nella scheda di ogni telecamera."
-                         : "Senza avvisi attivi nella loro scheda (solo analisi e spezzoni): " + silent.joined(separator: ", ") + ".")
+                    Text(silent.isEmpty ? L("Avvisi: quelli scelti nella scheda di ogni telecamera.")
+                         : L("Senza avvisi attivi nella loro scheda (solo analisi e spezzoni): %@.", silent.joined(separator: ", ")))
                         .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                     Label(stateLine.0, systemImage: status?.running == true ? "dot.radiowaves.left.and.right" : "calendar")
                         .font(.caption).foregroundStyle(stateLine.1).padding(.top, 2)
@@ -257,7 +260,7 @@ struct ScheduleCard: View {
                 Button(role: .destructive) { onDelete() } label: { Label("Elimina…", systemImage: "trash") }.foregroundStyle(.red)
             }
             .buttonStyle(.borderless)
-        } header: { Text(p.child("nome")?.text.nonEmpty ?? "Programmazione") }
+        } header: { Text(p.child("nome")?.text.nonEmpty ?? L("Programmazione")) }
     }
 }
 
@@ -305,8 +308,8 @@ struct ScheduleEditor: View {
     var valid: Bool { !(draft.child("nome")?.text ?? "").trimmingCharacters(in: .whitespaces).isEmpty && !chosen.isEmpty }
     /// Primo motivo per cui «Aggiungi/Fatto» e' spento (nessun pulsante grigio senza spiegazione).
     var invalidReason: String? {
-        if (draft.child("nome")?.text ?? "").trimmingCharacters(in: .whitespaces).isEmpty { return "Scrivi un nome" }
-        if chosen.isEmpty { return "Scegli almeno una telecamera" }
+        if (draft.child("nome")?.text ?? "").trimmingCharacters(in: .whitespaces).isEmpty { return L("Scrivi un nome") }
+        if chosen.isEmpty { return L("Scegli almeno una telecamera") }
         return nil
     }
     /// Non partira' mai: nessun giorno, nessuna data o nessun periodo da oggi in poi. Solo avviso (si puo' salvare
@@ -323,7 +326,7 @@ struct ScheduleEditor: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Text(isNew ? "Nuova programmazione" : "Modifica programmazione").font(.title2.weight(.semibold))
+            Text(isNew ? L("Nuova programmazione") : L("Modifica programmazione")).font(.title2.weight(.semibold))
                 .frame(maxWidth: .infinity, alignment: .leading).padding([.horizontal, .top], 20).padding(.bottom, 8)
             Form {
                 Section {
@@ -345,7 +348,7 @@ struct ScheduleEditor: View {
                         })) {
                             HStack {
                                 Text(c.name)
-                                Text(c.ready ? (c.place == "esterna" ? "esterna" : c.place == "interna" ? "interna" : "") : "da completare")
+                                Text(c.ready ? (c.place == "esterna" ? L("esterna") : c.place == "interna" ? L("interna") : "") : L("da completare"))
                                     .font(.caption).foregroundStyle(c.ready ? Color.secondary : Color.orange)
                             }
                         }
@@ -370,7 +373,7 @@ struct ScheduleEditor: View {
                 }
                 Spacer()
                 Button("Annulla") { done(nil) }.keyboardShortcut(.cancelAction)
-                Button(isNew ? "Aggiungi" : "Fatto") { done(draft) }.keyboardShortcut(.defaultAction).buttonStyle(.borderedProminent).disabled(!valid)
+                Button(isNew ? L("Aggiungi") : L("Fatto")) { done(draft) }.keyboardShortcut(.defaultAction).buttonStyle(.borderedProminent).disabled(!valid)
             }
             .padding(14)
         }
@@ -380,7 +383,7 @@ struct ScheduleEditor: View {
     /// Telecamere scelte senza avvisi attivi nella loro scheda: si dice, non blocca.
     var silentNotes: [String] {
         scheduleSilentCameras(general, cameras: draft.child("telecamere")?.children.map(\.text) ?? [])
-            .map { "\($0): nessun avviso attivo nella sua scheda, solo analisi e spezzoni." }
+            .map { L("%@: nessun avviso attivo nella sua scheda, solo analisi e spezzoni.", $0) }
     }
 
     @ViewBuilder var whenSection: some View {
@@ -416,7 +419,7 @@ struct ScheduleEditor: View {
                     Button { array("date").children.removeAll { $0.id == n.id }; touch() } label: { Image(systemName: "minus.circle") }.buttonStyle(.borderless)
                         .help("Togli questa data").accessibilityLabel("Togli questa data")
                 }
-                .environment(\.locale, Locale(identifier: "it_IT"))
+                .environment(\.locale, itLocale)
             }
             Button { array("date").children.append(JNode(kind: .string, text: PresenceSchedule.iso.string(from: Date()))); touch() } label: {
                 Label("Aggiungi una data", systemImage: "plus.circle") }.buttonStyle(.borderless)
@@ -449,7 +452,7 @@ struct ScheduleEditor: View {
                 DatePicker("Dalle", selection: time("dalle"), displayedComponents: .hourAndMinute)
                 DatePicker("alle", selection: time("alle"), displayedComponents: .hourAndMinute)
             }
-            .environment(\.locale, Locale(identifier: "it_IT"))
+            .environment(\.locale, itLocale)
             Text("Se l'ora di fine è prima di quella d'inizio, finisce il giorno dopo.").font(.caption).foregroundStyle(.secondary)
         default: EmptyView()
         }

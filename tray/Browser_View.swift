@@ -72,7 +72,7 @@ struct BrowserView: View {
                 ContentUnavailableView {
                     Label(pickText, systemImage: "play.rectangle")
                 } description: {
-                    Text(model.filtered.isEmpty ? "" : "Clicca una miniatura per guardarla qui. Con le frecce ← → passi alla precedente e alla successiva.")
+                    Text(model.filtered.isEmpty ? "" : L("Clicca una miniatura per guardarla qui. Con le frecce ← → passi alla precedente e alla successiva."))
                 }
             }
         }
@@ -81,11 +81,11 @@ struct BrowserView: View {
 
     var pickText: String {
         switch model.section {
-        case .recordings: return "Scegli una registrazione"
-        case .clips: return "Scegli una clip"
-        case .screenshots: return "Scegli uno screenshot"
-        case .vehicles: return "Scegli un veicolo"
-        default: return "Scegli un evento"
+        case .recordings: return L("Scegli una registrazione")
+        case .clips: return L("Scegli una clip")
+        case .screenshots: return L("Scegli uno screenshot")
+        case .vehicles: return L("Scegli un veicolo")
+        default: return L("Scegli un evento")
         }
     }
 }
@@ -146,9 +146,9 @@ struct BrowserGrid: View {
                 let t = model.section.emptyText
                 let filteredOut = model.count(model.section) > 0
                 ContentUnavailableView {
-                    Label(filteredOut ? "Niente con questi filtri" : t.0, systemImage: filteredOut ? "line.3.horizontal.decrease.circle" : model.section.icon)
+                    Label(filteredOut ? L("Niente con questi filtri") : t.0, systemImage: filteredOut ? "line.3.horizontal.decrease.circle" : model.section.icon)
                 } description: {
-                    Text(filteredOut ? "Prova «Tutte le telecamere» o «Tutto il periodo»." : t.1)
+                    Text(filteredOut ? L("Prova «Tutte le telecamere» o «Tutto il periodo».") : t.1)
                 } actions: {
                     if filteredOut { Button("Togli i filtri") { model.camera = nil; model.period = .all } }
                     else if model.section == .recordings {
@@ -217,14 +217,14 @@ struct BrowserGrid: View {
         let n = model.filtered.count
         let what: String
         switch model.section {
-        case .recordings: what = n == 1 ? "registrazione" : "registrazioni"
-        case .clips: what = n == 1 ? "clip" : "clip"
-        case .screenshots: what = n == 1 ? "screenshot" : "screenshot"
-        case .vehicles: what = n == 1 ? "veicolo" : "veicoli"
-        case .alerts: what = n == 1 ? "avviso" : "avvisi"
-        default: what = n == 1 ? "evento" : "eventi"
+        case .recordings: what = n == 1 ? L("1 registrazione") : L("%lld registrazioni", n)
+        case .clips: what = n == 1 ? L("1 clip") : L("%lld clip", n)
+        case .screenshots: what = n == 1 ? L("1 screenshot") : L("%lld screenshot", n)
+        case .vehicles: what = n == 1 ? L("1 veicolo") : L("%lld veicoli", n)
+        case .alerts: what = n == 1 ? L("1 avviso") : L("%lld avvisi", n)
+        default: what = n == 1 ? L("1 evento") : L("%lld eventi", n)
         }
-        return "\(n) \(what)" + (model.camera.map { " · \($0)" } ?? "") + (model.period == .all ? "" : " · " + model.period.title.lowercased())
+        return what + (model.camera.map { " · \($0)" } ?? "") + (model.period == .all ? "" : " · " + model.period.title.lowercased())
     }
 }
 
@@ -254,15 +254,15 @@ struct DayHeader: View {
             let ev = items.filter { $0.kind == .event }
             let sent = items.filter(\.alertSent).count
             if sent > 0 {
-                Label(sent == 1 ? "1 avviso" : "\(sent) avvisi", systemImage: "exclamationmark.triangle.fill")
+                Label(sent == 1 ? L("1 avviso") : L("%lld avvisi", sent), systemImage: "exclamationmark.triangle.fill")
                     .font(.caption.weight(.semibold)).foregroundStyle(.red)
             }
             if !ev.isEmpty {
                 let p = ev.filter(\.confirmed).count
-                let n = ev.count == 1 ? "1 evento" : "\(ev.count) eventi"
-                Text(p > 0 ? "\(n) · \(p) con persone" : n).font(.caption).foregroundStyle(.secondary)
+                let n = ev.count == 1 ? L("1 evento") : L("%lld eventi", ev.count)
+                Text(p > 0 ? L("%@ · %lld con persone", n, p) : n).font(.caption).foregroundStyle(.secondary)
             } else if items.allSatisfy({ $0.kind == .vehicle }) {
-                Text(items.count == 1 ? "1 veicolo" : "\(items.count) veicoli").font(.caption).foregroundStyle(.secondary)
+                Text(items.count == 1 ? L("1 veicolo") : L("%lld veicoli", items.count)).font(.caption).foregroundStyle(.secondary)
             } else if !items.allSatisfy({ $0.kind == .blinding }) {
                 Text("\(items.count)").font(.caption).foregroundStyle(.secondary)
             }
@@ -278,11 +278,11 @@ struct VerdictBadge: View {
     let item: MediaItem
     var badge: (String, String)? {
         switch item.kind {
-        case .blinding: return ("Telecamera accecata", "eye.slash.fill")
-        case .vehicle: return ("Veicolo", "car.fill")
+        case .blinding: return (L("Telecamera accecata"), "eye.slash.fill")
+        case .vehicle: return (L("Veicolo"), "car.fill")
         case .event:
-            if item.isEstraneo { return ("Estraneo", "exclamationmark.triangle.fill") }
-            return item.confirmed ? ("Persona", "person.fill") : ("Non confermato", "questionmark")
+            if item.isEstraneo { return (L("Estraneo"), "exclamationmark.triangle.fill") }
+            return item.confirmed ? (L("Persona"), "person.fill") : (L("Non confermato"), "questionmark")
         default: return nil
         }
     }
@@ -400,7 +400,7 @@ struct DayTimeline: View {
 
     func secs(_ d: Date) -> Double { d.timeIntervalSince(Calendar.current.startOfDay(for: d)) }
     func eventWord(_ e: MediaItem) -> String {
-        e.kind == .blinding ? "Telecamera accecata" : e.isEstraneo ? "Estraneo" : e.confirmed ? "Persona" : "Non confermato"
+        e.kind == .blinding ? L("Telecamera accecata") : e.isEstraneo ? L("Estraneo") : e.confirmed ? L("Persona") : L("Non confermato")
     }
 
     var body: some View {
@@ -412,14 +412,14 @@ struct DayTimeline: View {
                     RoundedRectangle(cornerRadius: height / 2).fill(Color.accentColor.opacity(0.45))
                         .frame(width: max(height, w * (b - a) / 86400), height: height)
                         .offset(x: w * a / 86400)
-                        .help("Registrato dalle \(String(format: "%02d:%02d", Int(a) / 3600, (Int(a) % 3600) / 60)) alle \(String(format: "%02d:%02d", Int(b) / 3600, (Int(b) % 3600) / 60))")
+                        .help(L("Registrato dalle %@ alle %@", String(format: "%02d:%02d", Int(a) / 3600, (Int(a) % 3600) / 60), String(format: "%02d:%02d", Int(b) / 3600, (Int(b) % 3600) / 60)))
                 }
                 ForEach(events) { e in
                     RoundedRectangle(cornerRadius: 1.5).fill(eventTint(e))
                         .overlay(RoundedRectangle(cornerRadius: 1.5).stroke(Color.black.opacity(0.25), lineWidth: 0.5))
                         .frame(width: 3, height: height + 4)
                         .offset(x: w * secs(e.date) / 86400 - 1.5)
-                        .help("\(eventWord(e)) alle \(fmtDate(e.date, "HH:mm"))")
+                        .help(L("%@ alle %@", eventWord(e), fmtDate(e.date, "HH:mm")))
                         .onTapGesture { onPick?(max(0, secs(e.date) - 10)) }
                 }
                 if let m = marker {
@@ -469,13 +469,13 @@ struct MediaDetail: View {
     var title: String {
         switch item.kind {
         case .event:
-            if item.isEstraneo { return "Estraneo nella proprietà" }
-            return item.confirmed ? "Persona confermata" : "Possibile persona, non confermata"
-        case .blinding: return "Telecamera accecata o oscurata"
-        case .vehicle: return "Veicolo in movimento"
-        case .recording: return "Registrazione continua"
-        case .clip: return "Clip dalla Live view"
-        case .screenshot: return "Screenshot dalla Live view"
+            if item.isEstraneo { return L("Estraneo nella proprietà") }
+            return item.confirmed ? L("Persona confermata") : L("Possibile persona, non confermata")
+        case .blinding: return L("Telecamera accecata o oscurata")
+        case .vehicle: return L("Veicolo in movimento")
+        case .recording: return L("Registrazione continua")
+        case .clip: return L("Clip dalla Live view")
+        case .screenshot: return L("Screenshot dalla Live view")
         }
     }
 
@@ -510,19 +510,17 @@ struct MediaDetail: View {
     /// Testo della conferma del Cestino (con l'avviso dei file trattenuti, 2/12).
     var trashMessage: String {
         let base: String = item.kind == .blinding
-                 ? "La foto della telecamera accecata delle \(fmtDate(item.date, "HH:mm")) di \(item.camera). Puoi recuperarla dal Cestino."
+                 ? L("La foto della telecamera accecata delle %@ di %@. Puoi recuperarla dal Cestino.", fmtDate(item.date, "HH:mm"), item.camera)
                  : item.kind == .vehicle
-                 ? "Il veicolo delle \(fmtDate(item.date, "HH:mm")) di \(item.camera): filmato e foto. Nell'Analisi forense resterà senza filmato. Puoi recuperarli dal Cestino."
+                 ? L("Il veicolo delle %@ di %@: filmato e foto. Nell'Analisi forense resterà senza filmato. Puoi recuperarli dal Cestino.", fmtDate(item.date, "HH:mm"), item.camera)
                  : item.kind == .event
-                 ? "L'evento delle \(fmtDate(item.date, "HH:mm")) di \(item.camera): "
-                   + (eventDetailURL(item) != nil ? "filmato, foto e filmato del dettaglio" : "filmato e foto")
-                   + ". Eliminarlo non insegna niente al sistema e nell'Analisi forense resterà senza filmato: "
-                   + "se era un falso allarme, classificalo prima in Analisi forense → Da classificare. Puoi recuperarli dal Cestino."
-                 : "\(item.url.lastPathComponent). Puoi recuperarlo dal Cestino."
+                 ? (eventDetailURL(item) != nil
+                    ? L("L'evento delle %@ di %@: filmato, foto e filmato del dettaglio. Eliminarlo non insegna niente al sistema e nell'Analisi forense resterà senza filmato: se era un falso allarme, classificalo prima in Analisi forense → Da classificare. Puoi recuperarli dal Cestino.", fmtDate(item.date, "HH:mm"), item.camera)
+                    : L("L'evento delle %@ di %@: filmato e foto. Eliminarlo non insegna niente al sistema e nell'Analisi forense resterà senza filmato: se era un falso allarme, classificalo prima in Analisi forense → Da classificare. Puoi recuperarli dal Cestino.", fmtDate(item.date, "HH:mm"), item.camera))
+                 : L("%@. Puoi recuperarlo dal Cestino.", item.url.lastPathComponent)
         let held = model.held[item.id] ?? []
         guard !held.isEmpty else { return base }
-        return base + "\n\nATTENZIONE: questo file è trattenuto: " + held.map(\.text).joined(separator: "; ")
-            + ". Cestinandolo queste classificazioni o decisioni non si potranno più fare con le immagini."
+        return base + "\n\n" + L("ATTENZIONE: questo file è trattenuto: %@. Cestinandolo queste classificazioni o decisioni non si potranno più fare con le immagini.", held.map(\.text).joined(separator: "; "))
     }
 
     /// filmato a schermo (non la foto): le frecce lo spostano
@@ -530,7 +528,7 @@ struct MediaDetail: View {
 
     /// Legenda dei tasti, piccola ma sempre visibile sotto il filmato (richiesta dell'autore).
     var keyLegend: some View {
-        Text(playing ? "← → nel filmato · ⌘← ⌘→ evento precedente / successivo" : "⌘← ⌘→ evento precedente / successivo")
+        Text(playing ? L("← → nel filmato · ⌘← ⌘→ evento precedente / successivo") : L("⌘← ⌘→ evento precedente / successivo"))
             .font(.caption).foregroundStyle(.secondary)
             .frame(maxWidth: .infinity, alignment: .trailing)
             .background(alignment: .leading) {
@@ -596,10 +594,10 @@ struct MediaDetail: View {
                     if item.photo != nil { Label("Foto", systemImage: "person.crop.rectangle").tag(2) }
                 }
                 .pickerStyle(.segmented).labelsHidden().fixedSize().padding(10)
-                .help(item.kind == .vehicle ? "La foto mostra con il riquadro il veicolo" : detail != nil ? (eventDetailMissed(item)
-                                       ? "Il secondo obiettivo non ha inquadrato la persona: l'evento resta quello del primo obiettivo. La foto mostra con il riquadro la figura riconosciuta"
-                                       : "Dettaglio: lo stesso evento ripreso dal secondo obiettivo. La foto mostra con il riquadro la figura riconosciuta")
-                                    : "La foto mostra con il riquadro la figura riconosciuta")
+                .help(item.kind == .vehicle ? L("La foto mostra con il riquadro il veicolo") : detail != nil ? (eventDetailMissed(item)
+                                       ? L("Il secondo obiettivo non ha inquadrato la persona: l'evento resta quello del primo obiettivo. La foto mostra con il riquadro la figura riconosciuta")
+                                       : L("Dettaglio: lo stesso evento ripreso dal secondo obiettivo. La foto mostra con il riquadro la figura riconosciuta"))
+                                    : L("La foto mostra con il riquadro la figura riconosciuta"))
             }
         }
     }
@@ -614,7 +612,7 @@ struct MediaDetail: View {
                 }
                 Text(item.kind == .recording
                      ? "\(item.camera) · \(dayTitle(item.date))"
-                     : "\(item.camera) · \(dayTitle(item.date)) alle \(fmtDate(item.date, "HH:mm:ss"))")
+                     : L("%@ · %@ alle %@", item.camera, dayTitle(item.date), fmtDate(item.date, "HH:mm:ss")))
                     .foregroundStyle(.secondary)
             }
             Spacer()
@@ -666,8 +664,8 @@ struct MediaDetail: View {
             if item.kind == .event {
                 GridRow {
                     Text("Esito").foregroundStyle(.secondary)
-                    Text(item.isEstraneo ? "Persona confermata dentro la proprietà, non riconosciuta come familiare"
-                         : item.confirmed ? "Persona confermata" : "Il sistema ha visto una figura, ma la seconda verifica non l'ha confermata come persona")
+                    Text(item.isEstraneo ? L("Persona confermata dentro la proprietà, non riconosciuta come familiare")
+                         : item.confirmed ? L("Persona confermata") : L("Il sistema ha visto una figura, ma la seconda verifica non l'ha confermata come persona"))
                 }
             }
             if item.kind == .blinding {
@@ -701,9 +699,9 @@ struct MediaDetail: View {
 
     var blindingText: String {
         let k = item.alert?.kind ?? item.verdict ?? ""
-        return ["abbagliamento": "Abbagliamento (luce diretta nell'obiettivo)",
-                "oscuramento": "Oscuramento (obiettivo coperto o immagine nera)",
-                "sfocatura": "Sfocatura (obiettivo spruzzato o coperto)"][k] ?? "Immagine persa"
+        return ["abbagliamento": L("Abbagliamento (luce diretta nell'obiettivo)"),
+                "oscuramento": L("Oscuramento (obiettivo coperto o immagine nera)"),
+                "sfocatura": L("Sfocatura (obiettivo spruzzato o coperto)")][k] ?? L("Immagine persa")
     }
 
     var actions: some View {
@@ -719,27 +717,27 @@ struct MediaDetail: View {
             if item.kind == .event || item.kind == .vehicle {
                 // si classifica solo nell'Analisi forense: questa finestra serve a guardare
                 Button { openForensicForEvent(named: item.eventName) } label: {
-                    actLabel("Classifica…", "tag", level, short: "Classifica")
+                    actLabel(L("Classifica…"), "tag", level, short: L("Classifica"))
                 }
                 .help("Apri questo evento nell'Analisi forense, dove si dice chi o cosa era")
             }
             if item.kind != .recording {
                 let photoOnly = item.kind == .screenshot || item.kind == .blinding
                 Button { NSWorkspace.shared.open(item.url) } label: {
-                    actLabel(photoOnly ? "Apri in Anteprima" : "Apri in QuickTime", "arrow.up.forward.app", level,
-                             short: photoOnly ? "Anteprima" : "QuickTime")
+                    actLabel(photoOnly ? L("Apri in Anteprima") : L("Apri in QuickTime"), "arrow.up.forward.app", level,
+                             short: photoOnly ? L("Anteprima") : "QuickTime")
                 }
             } else if let u = segURL {
-                Button { NSWorkspace.shared.open(u) } label: { actLabel("Apri questo tratto", "arrow.up.forward.app", level, short: "Apri") }
+                Button { NSWorkspace.shared.open(u) } label: { actLabel(L("Apri questo tratto"), "arrow.up.forward.app", level, short: L("Apri")) }
             }
-            Button { NSWorkspace.shared.activateFileViewerSelecting([item.url]) } label: { actLabel("Mostra nel Finder", "folder", level, short: "Finder") }
+            Button { NSWorkspace.shared.activateFileViewerSelecting([item.url]) } label: { actLabel(L("Mostra nel Finder"), "folder", level, short: "Finder") }
             if item.kind != .recording {
-                ShareLink(item: item.url) { actLabel("Condividi", "square.and.arrow.up", level) }
+                ShareLink(item: item.url) { actLabel(L("Condividi"), "square.and.arrow.up", level) }
             }
             Spacer()
-            Button(role: .destructive) { confirmTrash = true } label: { actLabel("Cestino", "trash", level) }
+            Button(role: .destructive) { confirmTrash = true } label: { actLabel(L("Cestino"), "trash", level) }
                 .disabled(item.kind == .recording && item.isToday)
-                .help(item.kind == .recording && item.isToday ? "La registrazione di oggi è ancora in scrittura" : "Sposta nel Cestino")
+                .help(item.kind == .recording && item.isToday ? L("La registrazione di oggi è ancora in scrittura") : L("Sposta nel Cestino"))
         }
         .controlSize(.large)
     }
@@ -782,7 +780,7 @@ struct MediaDetail: View {
                 if let o = old { try? FileManager.default.removeItem(at: o) }
                 guard let (u, from) = r else {
                     segURL = nil
-                    error = "Questo momento non è nella registrazione (la telecamera non registrava, o il file è più corto)."
+                    error = L("Questo momento non è nella registrazione (la telecamera non registrava, o il file è più corto).")
                     return
                 }
                 segURL = u; segStart = from
@@ -802,8 +800,8 @@ struct HeldBadge: View {
 
     var pendingClass: Bool { reasons.contains { $0.motivo == "classificazione" || $0.motivo == "verifica" } }
     var title: String {
-        pendingClass ? "Classificazioni in sospeso"
-            : reasons.contains { $0.motivo == "analisi" } ? "Da decidere nell'analisi" : "Giornata da analizzare"
+        pendingClass ? L("Classificazioni in sospeso")
+            : reasons.contains { $0.motivo == "analisi" } ? L("Da decidere nell'analisi") : L("Giornata da analizzare")
     }
     var tint: Color { pendingClass ? .orange : reasons.contains { $0.motivo == "analisi" } ? .blue : .gray }
 

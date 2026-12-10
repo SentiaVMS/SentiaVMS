@@ -7,6 +7,42 @@ import SwiftUI
 
 let detectionPort = 47811
 
+/// Nomi mostrati degli oggetti riconosciuti: il programma (anteprima.py, LABELS) li manda in italiano, qui si
+/// traducono nella lingua dell'app (la chiave resta il nome italiano ricevuto).
+let detObjectNames: [String: String] = [
+    "persona": L("persona"), "bicicletta": L("bicicletta"), "auto": L("auto"), "moto": L("moto"), "aereo": L("aereo"),
+    "autobus": L("autobus"), "treno": L("treno"), "camion": L("camion"), "barca": L("barca"), "semaforo": L("semaforo"),
+    "idrante": L("idrante"), "cartello di stop": L("cartello di stop"), "parchimetro": L("parchimetro"),
+    "panchina": L("panchina"), "uccello": L("uccello"), "gatto": L("gatto"), "cane": L("cane"), "cavallo": L("cavallo"),
+    "pecora": L("pecora"), "mucca": L("mucca"), "elefante": L("elefante"), "orso": L("orso"), "zebra": L("zebra"),
+    "giraffa": L("giraffa"), "zaino": L("zaino"), "ombrello": L("ombrello"), "borsa": L("borsa"),
+    "cravatta": L("cravatta"), "valigia": L("valigia"), "frisbee": L("frisbee"), "sci": L("sci"),
+    "snowboard": L("snowboard"), "pallone": L("pallone"), "aquilone": L("aquilone"), "mazza": L("mazza"),
+    "guantone": L("guantone"), "skateboard": L("skateboard"), "tavola da surf": L("tavola da surf"),
+    "racchetta": L("racchetta"), "bottiglia": L("bottiglia"), "bicchiere": L("bicchiere"), "tazza": L("tazza"),
+    "forchetta": L("forchetta"), "coltello": L("coltello"), "cucchiaio": L("cucchiaio"), "ciotola": L("ciotola"),
+    "banana": L("banana"), "mela": L("mela"), "panino": L("panino"), "arancia": L("arancia"),
+    "broccoli": L("broccoli"), "carota": L("carota"), "hot dog": L("hot dog"), "pizza": L("pizza"),
+    "ciambella": L("ciambella"), "torta": L("torta"), "sedia": L("sedia"), "divano": L("divano"),
+    "pianta in vaso": L("pianta in vaso"), "letto": L("letto"), "tavolo": L("tavolo"), "WC": L("WC"),
+    "televisore": L("televisore"), "portatile": L("portatile"), "mouse": L("mouse"), "telecomando": L("telecomando"),
+    "tastiera": L("tastiera"), "telefono": L("telefono"), "microonde": L("microonde"), "forno": L("forno"),
+    "tostapane": L("tostapane"), "lavandino": L("lavandino"), "frigorifero": L("frigorifero"), "libro": L("libro"),
+    "orologio": L("orologio"), "vaso": L("vaso"), "forbici": L("forbici"), "peluche": L("peluche"),
+    "asciugacapelli": L("asciugacapelli"), "spazzolino": L("spazzolino"),
+]
+
+/// Stato dell'analisi solo per l'anteprima come lo manda il programma (anteprima.py, in italiano): testo mostrato.
+func detPreviewState(_ m: String) -> String {
+    switch m {
+    case "caricamento del modello": return L("caricamento del modello")
+    case "analisi della sorveglianza": return L("analisi della sorveglianza")
+    case "collegamento alla telecamera": return L("collegamento alla telecamera")
+    case "nessun segnale, riprovo…": return L("nessun segnale, riprovo…")
+    default: return m.hasPrefix("errore: ") ? L("errore: %@", String(m.dropFirst(8))) : m
+    }
+}
+
 struct DetBox: Decodable, Hashable {
     let tipo: String     // persona | persona_piccola | persona_sfocata | oggetto
     let nome: String
@@ -56,31 +92,31 @@ extension LiveModel {
             guard let self = self, self.focused == c.name else { return }
             guard let s = s else {
                 let a = NSAlert()
-                a.messageText = "Il programma di sorveglianza non risponde"
-                a.informativeText = "Il riconoscimento gira dentro il programma di sorveglianza, che ora si sta accendendo o sta ripartendo: riprova tra qualche secondo. Se il problema resta, guarda la prima riga del menu SentiaVMS nella barra."
+                a.messageText = L("Il programma di sorveglianza non risponde")
+                a.informativeText = L("Il riconoscimento gira dentro il programma di sorveglianza, che ora si sta accendendo o sta ripartendo: riprova tra qualche secondo. Se il problema resta, guarda la prima riga del menu SentiaVMS nella barra.")
                 a.addButton(withTitle: "OK")
                 a.runModal()
                 return
             }
             if let e = s.errore, s.analisi == nil {
-                self.showToast("Rilevamenti non disponibili: \(e)")
+                self.showToast(L("Rilevamenti non disponibili: %@", e))
                 return
             }
             if (s.analisi ?? "no") == "no" {
                 let a = NSAlert()
-                a.messageText = "«\(c.name)» non è sotto analisi in questo momento"
-                a.informativeText = "Vuoi avviare il riconoscimento solo per questa anteprima?\n\nIl sistema guarderà la telecamera finché l'anteprima resta aperta, usando la scheda grafica del Mac. Non registra eventi, non manda notifiche e non attiva allarme o automazioni. Si ferma da solo quando chiudi l'anteprima o spegni i rilevamenti."
-                a.addButton(withTitle: "Avvia per l'anteprima")
-                a.addButton(withTitle: "Annulla")
+                a.messageText = L("«%@» non è sotto analisi in questo momento", c.name)
+                a.informativeText = L("Vuoi avviare il riconoscimento solo per questa anteprima?\n\nIl sistema guarderà la telecamera finché l'anteprima resta aperta, usando la scheda grafica del Mac. Non registra eventi, non manda notifiche e non attiva allarme o automazioni. Si ferma da solo quando chiudi l'anteprima o spegni i rilevamenti.")
+                a.addButton(withTitle: L("Avvia per l'anteprima"))
+                a.addButton(withTitle: L("Annulla"))
                 let autoYes = CommandLine.arguments.contains("--conferma-automatica")  // solo per le prove
                 guard autoYes || a.runModal() == .alertFirstButtonReturn, self.focused == c.name else { return }
                 detectionRequest("/anteprima?avvia", camera: c.name, post: true) { [weak self] r in
                     guard let self = self else { return }
                     if let e = r?.errore {
-                        self.showToast("Riconoscimento non avviato: \(e)")
+                        self.showToast(L("Riconoscimento non avviato: %@", e))
                         return
                     }
-                    guard r != nil else { self.showToast("Il programma di sorveglianza non risponde"); return }
+                    guard r != nil else { self.showToast(L("Il programma di sorveglianza non risponde")); return }
                     self.detOwnPreview = true
                     self.beginPolling(c.name)
                 }
@@ -107,7 +143,7 @@ extension LiveModel {
                     self.detFailures += 1
                     if self.detFailures >= 10 {
                         self.stopDetections()
-                        self.showToast("Collegamento con il programma di sorveglianza perso: rilevamenti spenti")
+                        self.showToast(L("Collegamento con il programma di sorveglianza perso: rilevamenti spenti"))
                     }
                     return
                 }
@@ -116,8 +152,8 @@ extension LiveModel {
                     // l'analisi della sorveglianza si e' fermata (es. "solo su evento") o l'anteprima e' finita
                     let own = self.detOwnPreview
                     self.stopDetections()
-                    self.showToast(own ? "Riconoscimento per l'anteprima fermato" :
-                        "L'analisi della sorveglianza su «\(name)» si è fermata: premi di nuovo il pulsante per avviarla solo per l'anteprima")
+                    self.showToast(own ? L("Riconoscimento per l'anteprima fermato") :
+                        L("L'analisi della sorveglianza su «%@» si è fermata: premi di nuovo il pulsante per avviarla solo per l'anteprima", name))
                     return
                 }
                 self.detStatus = s
@@ -158,21 +194,21 @@ struct DetectionOverlay: View {
     static func label(_ b: DetBox) -> String {
         let pct = "\(Int((b.p * 100).rounded()))%"
         switch b.tipo {
-        case "persona_piccola": return "persona \(pct) · troppo piccola, non conta"
-        case "persona_sfocata": return "persona \(pct) · sfocata (insetto?), non conta"
-        case "persona_zona": return "persona \(pct) · zona ignorata, non conta"
-        case "persona_scena": return "persona \(pct) · oggetto fermo della scena, non conta"
-        default: return "\(b.nome) \(pct)"
+        case "persona_piccola": return L("persona %@ · troppo piccola, non conta", pct)
+        case "persona_sfocata": return L("persona %@ · sfocata (insetto?), non conta", pct)
+        case "persona_zona": return L("persona %@ · zona ignorata, non conta", pct)
+        case "persona_scena": return L("persona %@ · oggetto fermo della scena, non conta", pct)
+        default: return "\(detObjectNames[b.nome] ?? b.nome) \(pct)"
         }
     }
 
     var legend: String {
-        guard let s = status else { return "Rilevamenti: collegamento…" }
+        guard let s = status else { return L("Rilevamenti: collegamento…") }
         if s.analisi == "anteprima", let m = s.modello, m != "pronto" {
-            return "Rilevamenti solo per l'anteprima: \(m)…"
+            return L("Rilevamenti solo per l'anteprima: %@…", detPreviewState(m))
         }
-        var t = s.analisi == "attiva" ? "Rilevamenti dell'analisi della sorveglianza" : "Rilevamenti solo per l'anteprima"
-        if s.rilevamenti?.evento == true { t += " · evento in corso" }
+        var t = s.analisi == "attiva" ? L("Rilevamenti dell'analisi della sorveglianza") : L("Rilevamenti solo per l'anteprima")
+        if s.rilevamenti?.evento == true { t += L(" · evento in corso") }
         return t
     }
 

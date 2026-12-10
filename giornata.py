@@ -22,6 +22,7 @@ if str(BASE) not in sys.path:   # l'app lancia gli script con python -I
     sys.path.insert(0, str(BASE))
 import percorsi  # noqa: E402
 sys.path.insert(0, str(BASE))
+from lingua import t  # noqa: E402
 
 LONG_STAY_S = 60                              # sosta lunga di una persona non di casa
 RETURN_GAP_MIN = 10                           # due passaggi della stessa figura a piu' di 10 minuti
@@ -65,8 +66,8 @@ def _rows(c, a: dt.datetime, b: dt.datetime) -> list:
     days = {a.date().isoformat(), b.date().isoformat()}
     out = []
     for r in c.execute(f"SELECT * FROM rilevazioni WHERE substr(inizio,1,10) IN ({','.join('?' * len(days))})", list(days)):
-        t = _ts(r["inizio"])
-        if t and a <= t < b:
+        tm = _ts(r["inizio"])
+        if tm and a <= tm < b:
             out.append(r)
     return out
 
@@ -78,13 +79,17 @@ def _who(E, c, r) -> dict:
             "nome": E.display_name(root) if E.is_identity(root) and root["gruppo"] else None}
 
 
+def _group_label(g: str | None) -> str:
+    """Gruppo al singolare, da mostrare (nella lingua del programma)."""
+    return {"familiari": t("Familiare"), "vicini": t("Vicino"), "sconosciuti": t("Sconosciuto"),
+            "animali": t("Animale"), "oggetti": t("Oggetto"), "disturbi": t("Disturbo")}.get(g or "", t("Da classificare"))
+
+
 def _item(E, c, r, who: dict, extra: dict | None = None) -> dict:
     v = E._det_view(c, r)
     d = json.loads(r["dati"] or "{}")
     t0, t1 = _ts(r["inizio"]), _ts(r["fine"])
-    label = who["nome"] or {"familiari": "Familiare", "vicini": "Vicino", "sconosciuti": "Sconosciuto",
-                            "animali": "Animale", "oggetti": "Oggetto", "disturbi": "Disturbo"}.get(who["gruppo"] or "",
-                                                                                                    "Da classificare")
+    label = who["nome"] or _group_label(who["gruppo"])
     # figura separata da un evento con piu' persone: la foto e' dell'evento, il riquadro e' al secondo t dello spezzone
     sep = v["figura_separata"] if "figura_separata" in v else bool(
         r["fonte"] == "sorveglianza" and (r["chiave"] or "").count(":") == 2 and d.get("t") is not None
@@ -188,8 +193,8 @@ def coverage(cfg: dict, a: dt.datetime, b: dt.datetime, rows: list[dict] | None 
                 secs[r["camera"]] += float(r.get("secondi_analizzati") or 0)
                 quarters[r["camera"]].add(r["quarto"])
         elif r.get("tipo") == "buco":
-            t = _ts(r.get("ora"))
-            if t and a <= t < b:
+            tm = _ts(r.get("ora"))
+            if tm and a <= tm < b:
                 g = {"ora": r.get("ora")[:16], "motivo": r.get("motivo")}
                 if not gaps[r.get("camera")] or gaps[r.get("camera")][-1] != g:      # la stessa interruzione una volta
                     gaps[r.get("camera")].append(g)
@@ -244,18 +249,18 @@ def _habits(cfg: dict, E, c, rid: str, before: str, dawns: dict, dups: dict | No
     dups = {} if dups is None else dups
     for x in E.leaves(c, rid):
         r = c.execute("SELECT fonte, inizio, camera, buio, dati FROM rilevazioni WHERE id=?", (x,)).fetchone()
-        t = _ts(r["inizio"]) if r else None
-        if t is None or r["inizio"][:19] >= before:
+        tm = _ts(r["inizio"]) if r else None
+        if tm is None or r["inizio"][:19] >= before:
             continue
         d = json.loads(r["dati"] or "{}")
         # rid ha un gruppo (deviations): si salta solo il doppione di un evento che e' gia' in questa identita'
         if d.get("sostituita_da") or _duplicate(E, c, r, d, rid, "classificata", dups):
             continue
-        if t.date() not in dawns:
-            dawns[t.date()] = period(cfg, t.date())[0]
+        if tm.date() not in dawns:
+            dawns[tm.date()] = period(cfg, tm.date())[0]
         n += 1
-        hours[t.hour] += 1
-        days.add(t.date() if t >= dawns[t.date()] else t.date() - dt.timedelta(days=1))
+        hours[tm.hour] += 1
+        days.add(tm.date() if tm >= dawns[tm.date()] else tm.date() - dt.timedelta(days=1))
         cams[r["camera"]] += 1
         dark += bool(r["buio"])
     return {"passaggi": n, "giorni": len(days), "ore": hours, "telecamere": cams, "col_buio": dark}
@@ -278,22 +283,25 @@ def deviations(cfg: dict, E, c, items: list[tuple], a: dt.datetime) -> list[dict
         if p["giorni"] < MIN_DAYS or tot < MIN_PASSAGES:
             continue
         marks = _normal_marks(E, c, rid)
-        t = _ts(r["inizio"])
-        h = t.hour
+        tm = _ts(r["inizio"])
+        h = tm.hour
         hours = p["ore"]
         usual = sorted(k for k, v in hours.items() if v / tot >= 0.1)
         top = sorted(hours.items(), key=lambda kv: -kv[1])[:3]
         motives = []
         if hours.get(h, 0) == 0 and usual and f"ora:{h}" not in marks:
-            motives.append({"chiave": f"ora:{h}", "testo": f"ora insolita ({h}:00)",
-                            "di_solito": "di solito alle " + ", ".join(f"{k}:00 ({v} volte)" for k, v in top if v)})
+            motives.append({"chiave": f"ora:{h}", "testo": t("ora insolita ({h}:00)", h=h),
+                            "di_solito": t("di solito alle {ore}", ore=", ".join(t("{k}:00 ({v} volte)", k=k, v=v)
+                                                                                 for k, v in top if v))})
         cams = p["telecamere"]
         if cams.get(r["camera"], 0) == 0 and f"telecamera:{r['camera']}" not in marks:
-            motives.append({"chiave": f"telecamera:{r['camera']}", "testo": f"mai vista prima su {r['camera']}",
-                            "di_solito": "di solito su " + ", ".join(f"{k} ({v})" for k, v in cams.items() if v)})
+            motives.append({"chiave": f"telecamera:{r['camera']}", "testo": t("mai vista prima su {camera}", camera=r["camera"]),
+                            "di_solito": t("di solito su {telecamere}",
+                                           telecamere=", ".join(f"{k} ({v})" for k, v in cams.items() if v))})
         dark = p["col_buio"]
         if r["buio"] and dark / tot < 0.1 and "buio" not in marks:
-            motives.append({"chiave": "buio", "testo": "col buio", "di_solito": f"di solito di giorno ({dark} su {tot} col buio)"})
+            motives.append({"chiave": "buio", "testo": t("col buio"),
+                            "di_solito": t("di solito di giorno ({dark} su {tot} col buio)", dark=dark, tot=tot)})
         if motives:
             # risposta «da tenere d'occhio» gia' data per questo passaggio: resta segnalato, con la risposta
             att = _marks(c, r["id"], "scostamenti_attenzione")
@@ -302,7 +310,7 @@ def deviations(cfg: dict, E, c, items: list[tuple], a: dt.datetime) -> list[dict
                     m["risposta"] = "attenzione"
             sure = "bassa" if p["giorni"] < 5 or tot < 15 else ("media" if p["giorni"] < 10 else "alta")
             extra = {"motivi": motives, "affidabilita": sure,
-                     "base": f"{tot} passaggi in {p['giorni']} giorni prima di questa giornata"}
+                     "base": t("{tot} passaggi in {giorni} giorni prima di questa giornata", tot=tot, giorni=p["giorni"])}
             if any(m.get("risposta") for m in motives):
                 extra["risposta"] = "attenzione"
             out.append(_item(E, c, r, who, extra))
@@ -355,11 +363,14 @@ def _entries(E, c, cfg: dict, rows) -> list[dict]:
             ar = E.area_track(polys, E._feet(r, dd))
         if ar.get("ingresso") or ar.get("comparsa_dentro"):
             out.append({"rilevazione": r["id"], "camera": r["camera"], "inizio": r["inizio"], "gruppo": root["gruppo"],
-                        "nome": root["nome"], "come": "da fuori a dentro" if ar.get("ingresso") else "comparsa gia' dentro"})
+                        "nome": root["nome"], "come": t("da fuori a dentro") if ar.get("ingresso") else t("comparsa gia' dentro")})
     return sorted(out, key=lambda x: x["inizio"] or "")
 
 
-ALARM_TEXT = {"abbagliamento": "abbagliata da una luce", "oscuramento": "oscurata o coperta", "sfocatura": "sfocata"}
+def _alarm_text(kind: str) -> str:
+    """Come e' stata accecata la telecamera (mostrato dopo «Telecamera …»)."""
+    return {"abbagliamento": t("abbagliata da una luce"), "oscuramento": t("oscurata o coperta"),
+            "sfocatura": t("sfocata")}.get(kind, kind or t("accecata"))
 
 
 def alarms(cfg: dict, E, c, a: dt.datetime, b: dt.datetime) -> list[dict]:
@@ -376,22 +387,22 @@ def alarms(cfg: dict, E, c, a: dt.datetime, b: dt.datetime) -> list[dict]:
         if not r.get("attivo"):
             continue
         if r.get("tipo") == "accecamento" and r.get("fase") == "inizio":
-            t = _ts(r.get("inizio"))
-            if not t or not (a <= t < b):
+            tm = _ts(r.get("inizio"))
+            if not tm or not (a <= tm < b):
                 continue
             f = ends.get(r.get("id")) or {}
             foto = str(rec / r["foto"]) if r.get("foto") else None
             out.append({"tipo": "accecamento", "id": f"acc:{r.get('id')}", "camera": r.get("camera"),
                         "inizio": r.get("inizio"), "fine": f.get("fine"), "durata_s": f.get("durata_s"),
-                        "descrizione": ALARM_TEXT.get(r.get("tipo_accecamento") or "", r.get("tipo_accecamento") or "accecata"),
+                        "descrizione": _alarm_text(r.get("tipo_accecamento") or ""),
                         "foto": foto, "riquadro": None, "video": None, "secondo": None, "numero": None,
-                        "figura_separata": False, "chi": "Telecamera accecata", "gruppo": None,
+                        "figura_separata": False, "chi": t("Telecamera accecata"), "gruppo": None,
                         "radice": f"acc:{r.get('camera')}", "buio": False,
                         "evento": Path(r["foto"]).stem if r.get("foto") else None,     # = nome in Eventi e registrazioni
                         "canali": [k for k, v in (r.get("canali") or {}).items() if v]})
         elif r.get("tipo") == "estraneo":
-            t = _ts(r.get("quando") or r.get("inizio"))
-            if not t or not (a <= t < b):
+            tm = _ts(r.get("quando") or r.get("inizio"))
+            if not tm or not (a <= tm < b):
                 continue
             row = c.execute("SELECT * FROM rilevazioni WHERE evento=? AND fonte='sorveglianza' ORDER BY chiave LIMIT 1",
                             (r.get("evento"),)).fetchone() if r.get("evento") else None
@@ -404,8 +415,8 @@ def alarms(cfg: dict, E, c, a: dt.datetime, b: dt.datetime) -> list[dict]:
                 base = _item(E, c, row, who)
             rc = r.get("riconoscimento") or {}
             out.append({**base, "tipo": "estraneo", "evento": r.get("evento"), "camera": r.get("camera"),
-                        "inizio": t.isoformat(timespec="seconds"),
-                        "chi": "Estraneo nella proprieta'", "descrizione": rc.get("esito") or "non riconosciuto",
+                        "inizio": tm.isoformat(timespec="seconds"),
+                        "chi": t("Estraneo nella proprieta'"), "descrizione": rc.get("esito") or t("non riconosciuto"),
                         "area": r.get("area"), "canali": [k for k, v in (r.get("canali") or {}).items() if v]})
     return sorted(out, key=lambda x: x["inizio"])
 
@@ -454,10 +465,11 @@ def report(cfg: dict, day: dt.date | None = None) -> dict:
         t0 = _ts(r["inizio"])
         it = _item(E, c, r, who)
         if I.notte_fonda(cfg, t0):
-            sig.append({**it, "segnale": "notte fonda", "peso": 2 if who["gruppo"] == "sconosciuti" else 1})
+            sig.append({**it, "segnale": t("notte fonda"), "peso": 2 if who["gruppo"] == "sconosciuti" else 1})
         if who["gruppo"] != "vicini" and (it["durata_s"] or 0) >= LONG_STAY_S:
             fig = (r["chiave"] or "").count(":") > 1
-            s = {**it, "segnale": f"evento di {it['durata_s']} s con piu' persone" if fig else f"si trattiene {it['durata_s']} s",
+            s = {**it, "segnale": t("evento di {s} s con piu' persone", s=it["durata_s"]) if fig
+                 else t("si trattiene {s} s", s=it["durata_s"]),
                  "peso": 1}
             k = r["evento"] or r["id"]
             if k not in stays or (who["gruppo"] == "sconosciuti" and stays[k]["gruppo"] != "sconosciuti"):
@@ -469,10 +481,10 @@ def report(cfg: dict, day: dt.date | None = None) -> dict:
         xs.sort(key=lambda x: x[0])
         apart = [xs[0]] + [x for p, x in zip(xs, xs[1:]) if (x[0] - p[0]).total_seconds() >= RETURN_GAP_MIN * 60]
         if len(apart) >= 2:
-            sig.append({**apart[-1][1], "segnale": f"torna {len(apart)} volte nella giornata", "peso": 2})
+            sig.append({**apart[-1][1], "segnale": t("torna {n} volte nella giornata", n=len(apart)), "peso": 2})
         cams = {x[1]["camera"] for x in xs}
         if len(cams) > 1:
-            sig.append({**xs[-1][1], "segnale": "visto su piu' telecamere (gira attorno?)", "peso": 1})
+            sig.append({**xs[-1][1], "segnale": t("visto su piu' telecamere (gira attorno?)"), "peso": 1})
     # veicoli non noti che arrivano e ripartono presto (lo stesso veicolo: stessa identita' o stesso posto), o di notte
     vs = sorted(((r, who) for r, who, cat in items if cat == "veicolo"), key=lambda x: x[0]["inizio"])
     for i, (r, who) in enumerate(vs):
@@ -482,7 +494,7 @@ def report(cfg: dict, day: dt.date | None = None) -> dict:
         t0 = _ts(r["inizio"])
         it = _item(E, c, r, who, {"esito": d.get("esito"), "targa": d.get("targa")})
         if I.notte_fonda(cfg, t0):
-            sig.append({**it, "segnale": "veicolo non noto di notte", "peso": 2 if who["gruppo"] == "sconosciuti" else 1})
+            sig.append({**it, "segnale": t("veicolo non noto di notte"), "peso": 2 if who["gruppo"] == "sconosciuti" else 1})
         if d.get("esito") == "arrivo":
             stop = _box(r)
             nxt = next(((r2, w2) for r2, w2 in vs[i + 1:] if r2["camera"] == r["camera"]
@@ -490,16 +502,19 @@ def report(cfg: dict, day: dt.date | None = None) -> dict:
                         and (w2["radice"] == who["radice"]
                              or (stop and _iou(stop, _box(r2) or [0, 0, 0, 0]) >= STOP_IOU))), None)
             if nxt and (_ts(nxt[0]["inizio"]) - t0).total_seconds() <= SHORT_STOP_MIN * 60:
-                sig.append({**it, "segnale": f"veicolo non noto: arriva e riparte in {round((_ts(nxt[0]['inizio']) - t0).total_seconds() / 60)} min",
+                sig.append({**it, "segnale": t("veicolo non noto: arriva e riparte in {m} min",
+                                               m=round((_ts(nxt[0]["inizio"]) - t0).total_seconds() / 60)),
                             "peso": 2 if who["gruppo"] == "sconosciuti" else 1})
     # --- eventi che notificano (26/11, l'autore): accecamenti della telecamera ed estranei nella proprieta', se ABILITATI
     rep["allarmi"] = alarms(cfg, E, c, a, b)
     for x in rep["allarmi"]:
         if x["tipo"] == "accecamento":
-            sig.append({**x, "segnale": f"telecamera {x['descrizione']} per {x['durata_s'] or '?'} s (possibile sabotaggio)",
+            sig.append({**x, "segnale": t("telecamera {descrizione} per {s} s (possibile sabotaggio)",
+                                          descrizione=x["descrizione"], s=x["durata_s"] or "?"),
                         "peso": 2, "forte": True})
         else:
-            sig.append({**x, "segnale": "estraneo nella proprieta'" + (" (di notte)" if I.notte_fonda(cfg, _ts(x["inizio"])) else ""),
+            sig.append({**x, "segnale": t("estraneo nella proprieta' (di notte)") if I.notte_fonda(cfg, _ts(x["inizio"]))
+                        else t("estraneo nella proprieta'"),
                         "peso": 2, "forte": True})
     sig.sort(key=lambda x: x["inizio"])
     weight = Counter()
@@ -512,14 +527,14 @@ def report(cfg: dict, day: dt.date | None = None) -> dict:
                                                     if any(s["radice"] == k and s["gruppo"] == "sconosciuti" for s in sig)) else 1)
     unc = sum(1 for s in sig if not s["gruppo"])
     seen = max((c_["quota"] for c_ in rep["copertura"]), default=0.0)
-    text = ["Niente da segnalare", "Da guardare", "Attenzione"][lvl]
+    text = [t("Niente da segnalare"), t("Da guardare"), t("Attenzione")][lvl]
     if seen < 0.05 and not sig:
-        lvl, text = -1, "Telecamere spente: niente da valutare"
+        lvl, text = -1, t("Telecamere spente: niente da valutare")
     elif seen < 0.9:
-        text += f" (le telecamere hanno guardato solo il {round(seen * 100)}%)"
+        text = t("{livello} (le telecamere hanno guardato solo il {pct}%)", livello=text, pct=round(seen * 100))
     rep["indagine"] = {"livello": lvl, "testo": text, "segnali": sig,
                        "non_classificati": unc, "notte_fonda": night,
-                       "nota": "Solo presenze accertate come persona e passaggi classificati; le presenze dubbie sono in «Da classificare»."}
+                       "nota": t("Solo presenze accertate come persona e passaggi classificati; le presenze dubbie sono in «Da classificare».")}
     # --- veicoli
     rep["veicoli"] = [_item(E, c, r, who, {"esito": json.loads(r["dati"] or "{}").get("esito"),
                                             "targa": json.loads(r["dati"] or "{}").get("targa"),
@@ -529,8 +544,8 @@ def report(cfg: dict, day: dt.date | None = None) -> dict:
     act = Counter()
     silenced, discarded = [], Counter()
     for r in R.read(cfg, a.date(), b.date(), kinds=("esito", "scartato")):
-        t = _ts(r.get("inizio"))
-        if not t or not (a <= t < b):
+        tm = _ts(r.get("inizio"))
+        if not tm or not (a <= tm < b):
             continue
         if r.get("tipo") == "scartato":
             discarded[r.get("motivo") or "?"] += 1
@@ -573,7 +588,7 @@ def report(cfg: dict, day: dt.date | None = None) -> dict:
             r = c.execute("SELECT * FROM rilevazioni WHERE id=?", (x,)).fetchone()
             if r:
                 imgs.append(_item(E, c, r, _who(E, c, r)))
-        merged.append({"id": root["id"], "chi": E.display_name(root) if E.is_identity(root) and root["gruppo"] else "Da classificare",
+        merged.append({"id": root["id"], "chi": E.display_name(root) if E.is_identity(root) and root["gruppo"] else t("Da classificare"),
                        "gruppo": root["gruppo"], "immagini": imgs, "totale": len(lv), "della_giornata": len(today_lv)})
     rep["riunite"] = merged
     # --- confronto con i 7 giorni prima: solo quelli con le telecamere accese almeno meta' giornata (stessa fascia se

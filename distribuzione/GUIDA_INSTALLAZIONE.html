@@ -1,6 +1,6 @@
 <!doctype html>
-<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Installare SentiaVMS</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Installing SentiaVMS · Installare SentiaVMS</title>
 <style>
 :root{--bg:#f5f5f7;--card:#fff;--ink:#1d1d1f;--mute:#6e6e73;--line:#d2d2d7;--accent:#0a84ff;--ok:#1f9d55;--warn:#b25000;--dlg:#ececec}
 @media (prefers-color-scheme:dark){:root{--bg:#161618;--card:#232326;--ink:#f5f5f7;--mute:#a1a1a6;--line:#3a3a3d;--accent:#3b9bff;--ok:#39c16c;--warn:#ffb340;--dlg:#2c2c2f}}
@@ -26,7 +26,21 @@ h1{font-size:30px;margin:8px 0 4px}p.lead{color:var(--mute);margin:0 0 22px}
 a.big{display:inline-block;background:var(--accent);color:#fff;text-decoration:none;border-radius:9px;padding:9px 16px;font-weight:600;margin:6px 0}
 code{background:rgba(127,127,127,.18);padding:2px 6px;border-radius:5px;font-size:14px;word-break:break-all}
 details{margin-top:18px;color:var(--mute)}summary{cursor:pointer;color:var(--ink);font-weight:600}
-</style></head><body><main>
+html.it main[lang=en],html.en main[lang=it]{display:none}
+.lingue{display:none;max-width:760px;margin:0 auto;padding:12px 16px 0;justify-content:flex-end;gap:4px}
+html.it .lingue,html.en .lingue{display:flex}
+.lingue button{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:7px;padding:3px 10px;cursor:pointer}
+html.it .lingue button[data-l=it],html.en .lingue button[data-l=en]{background:var(--accent);border-color:var(--accent);color:#fff}
+</style><script>
+// lingua del browser: italiano se inizia con "it", altrimenti inglese; il selettore la cambia e solo allora la ricorda (se si può)
+(function(){var r=document.documentElement,t={it:"Installare SentiaVMS",en:"Installing SentiaVMS"},l;
+try{l=localStorage.getItem("sentiavms-guida-lingua")}catch(e){}
+if(l!=="it"&&l!=="en")l=/^it/i.test(navigator.language||"")?"it":"en";
+function usa(x){r.className=x;r.lang=x;document.title=t[x]}
+usa(l);document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest(".lingue button");if(b){var x=b.getAttribute("data-l");usa(x);try{localStorage.setItem("sentiavms-guida-lingua",x)}catch(e){}}})})();
+</script></head><body>
+<nav class="lingue"><button type="button" data-l="it" lang="it">Italiano</button><button type="button" data-l="en" lang="en">English</button></nav>
+<main lang="it">
 <h1>Installare SentiaVMS</h1>
 <p class="lead">Cinque passi, circa cinque minuti. I passi 3 e 4 si fanno una volta sola: servono perché SentiaVMS è gratuita e non ha la firma a pagamento di Apple, quindi macOS chiede a te se fidarti.</p>
 
@@ -65,4 +79,44 @@ details{margin-top:18px;color:var(--mute)}summary{cursor:pointer;color:var(--ink
 <details><summary>Aggiornare a una versione nuova</summary>
 <p>Chiudi SentiaVMS («Esci da SentiaVMS…» dall'icona nella barra dei menu), trascina la versione nuova in Applicazioni e scegli «Sostituisci». Impostazioni, registrazioni, analisi e modelli restano dove sono. macOS può chiedere di nuovo i passi 3 e 4.</p></details>
 <details><summary>Cosa serve</summary><p>Un Mac con processore Apple, 96 GB di memoria o più, macOS 14 o successivo, circa 70 GB liberi per i modelli.</p></details>
+</main>
+<main lang="en">
+<h1>Installing SentiaVMS</h1>
+<p class="lead">Five steps, about five minutes. Steps 3 and 4 are needed only once: SentiaVMS is free and does not have Apple's paid signature, so macOS asks you whether to trust it.</p>
+
+<section class="step"><div class="n">1</div><h2>Drag SentiaVMS into the Applications folder</h2><div class="body">
+<p>In the window that opened with the package, drag the SentiaVMS icon onto the “Applications” folder.</p>
+<div class="mock"><div class="drag"><div><div class="ico">S</div>SentiaVMS</div><div class="arrow">➜</div><div><div class="fold"></div>Applications</div></div></div>
+<p><span class="warn">Wait until the copy has finished</span> (about half a minute: there are a lot of files), then close that window.</p>
+</div></section>
+
+<section class="step"><div class="n">2</div><h2>Open SentiaVMS from the Applications folder</h2><div class="body">
+<p>Open the Finder, go to <b>Applications</b> and double-click SentiaVMS. <span class="note">Don't open it from the package window.</span></p>
+</div></section>
+
+<section class="step"><div class="n">3</div><h2>macOS blocks it: click “Done”</h2><div class="body">
+<p>A message like this one appears. This is normal and does not mean anything is wrong.</p>
+<div class="mock"><div class="dlg"><b>“SentiaVMS” Not Opened</b><small>Apple could not verify “SentiaVMS” is free of malware…</small>
+<span class="btn no">Move to Trash</span><span class="btn go">Done</span><span class="tag">▲ click “Done”</span></div></div>
+<p class="note">If you open the app again now, the same message comes back: do step 4 first.</p>
+</div></section>
+
+<section class="step"><div class="n">4</div><h2>Give your permission in System Settings</h2><div class="body">
+<p>Open <b>System Settings › Privacy &amp; Security</b> with this button (or from the Apple menu at the top left):</p>
+<p><a class="big" href="x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Security">Open Privacy &amp; Security</a></p>
+<p>Scroll <b>all the way down</b> to the “Security” section. You'll find a line like this one: click <b>“Open Anyway”</b> and confirm with your Mac password or Touch ID.</p>
+<div class="mock"><div class="row"><span>“SentiaVMS” was blocked to protect your Mac.</span><span class="btn go" style="margin:0;white-space:nowrap">Open Anyway</span></div></div>
+<p class="note">The line appears only after you have tried to open the app (steps 2 and 3) and stays for about an hour.</p>
+</div></section>
+
+<section class="step"><div class="n">5</div><h2>Open SentiaVMS again and click “Open”</h2><div class="body">
+<p>Go back to Applications and double-click SentiaVMS again. This time macOS offers the <b>“Open”</b> button: click it.</p>
+<p>From here on SentiaVMS guides you: it checks your Mac, explains the only permission macOS will ask for (seeing the cameras on your home network: click <b>“Allow”</b>) and downloads the recognition models.</p>
+</div></section>
+
+<details><summary>Prefer the Terminal?</summary>
+<p>After step 1, this command does steps 3 and 4 for you:</p><p><code>xattr -dr com.apple.quarantine /Applications/SentiaVMS.app</code></p></details>
+<details><summary>Updating to a new version</summary>
+<p>Quit SentiaVMS (“Quit SentiaVMS…” from the icon in the menu bar), drag the new version into Applications and choose “Replace”. Settings, recordings, analyses and models stay where they are. macOS may ask for steps 3 and 4 again.</p></details>
+<details><summary>What you need</summary><p>A Mac with Apple silicon, 96 GB of memory or more, macOS 14 or later, about 70 GB free for the models.</p></details>
 </main></body></html>

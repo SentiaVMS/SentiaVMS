@@ -60,7 +60,7 @@ final class InstallModel: ObservableObject {
         runAppScript("scarica_modelli.py", ["--stato"], timeout: 60) { [weak self] obj in
             guard let self else { return }
             self.loading = false
-            guard let d = obj as? [String: Any] else { self.failure = scriptErrorText("scarica_modelli.py") ?? "Non riesco a leggere l'elenco dei modelli."; return }
+            guard let d = obj as? [String: Any] else { self.failure = scriptErrorText("scarica_modelli.py") ?? L("Non riesco a leggere l'elenco dei modelli."); return }
             self.memoryGB = d["memoria_gb"] as? Int ?? 0
             self.memoryMinGB = d["memoria_minima_gb"] as? Int ?? 0
             self.memoryOK = d["memoria_ok"] as? Bool ?? true
@@ -152,7 +152,7 @@ final class InstallModel: ObservableObject {
                 self.reload { if self.failure == nil && self.manual == nil && self.chosenReady { self.step = .done } }
             }
         }
-        do { try p.run(); process = p } catch { running = false; failure = "Non riesco ad avviare il download." }
+        do { try p.run(); process = p } catch { running = false; failure = L("Non riesco ad avviare il download.") }
     }
 
     var chosenReady: Bool { groups.filter { chosen.contains($0.id) }.allSatisfy(\.installed) }
@@ -171,11 +171,11 @@ final class InstallModel: ObservableObject {
             if (code == "pagina" || code == "accesso"), let page = e["pagina"] as? String, let path = e["percorso"] as? String {
                 if manual == nil { manual = (page, path, e["file"] as? String ?? "") }
             } else if code == "spazio" {
-                failure = "Sul disco non c'è abbastanza spazio libero per i modelli scelti."
+                failure = L("Sul disco non c'è abbastanza spazio libero per i modelli scelti.")
             } else if code == "rete" {
-                failure = "Il collegamento a Internet si è interrotto. Quello che è già stato scaricato resta: premi «Riprendi»."
+                failure = L("Il collegamento a Internet si è interrotto. Quello che è già stato scaricato resta: premi «Riprendi».")
             } else {
-                failure = e["testo"] as? String ?? "Download non riuscito."
+                failure = e["testo"] as? String ?? L("Download non riuscito.")
             }
         default: break
         }
@@ -194,7 +194,7 @@ final class InstallModel: ObservableObject {
                 self.manual = nil
                 self.start()          // riprende con quello che manca
             } else {
-                self.importError = (obj as? [String: Any])?["testo"] as? String ?? "Non riesco a usare questo file."
+                self.importError = (obj as? [String: Any])?["testo"] as? String ?? L("Non riesco a usare questo file.")
             }
         }
     }
@@ -239,9 +239,9 @@ func prepareDownloadedApp() -> Bool {
     if bundle.contains("/AppTranslocation/") {
         // aperta dalla cartella dei download o dall'immagine disco: macOS la esegue da una copia temporanea in sola lettura
         let a = NSAlert()
-        a.messageText = "Sposta SentiaVMS nella cartella Applicazioni"
-        a.informativeText = "SentiaVMS è stata aperta dal punto in cui l'hai scaricata. Trascinala nella cartella Applicazioni e aprila da lì: così può funzionare e ricevere gli aggiornamenti."
-        a.addButton(withTitle: "Ho capito")
+        a.messageText = L("Sposta SentiaVMS nella cartella Applicazioni")
+        a.informativeText = L("SentiaVMS è stata aperta dal punto in cui l'hai scaricata. Trascinala nella cartella Applicazioni e aprila da lì: così può funzionare e ricevere gli aggiornamenti.")
+        a.addButton(withTitle: L("Ho capito"))
         NSApp.activate(ignoringOtherApps: true)
         a.runModal()
         return false
@@ -291,7 +291,7 @@ final class InstallController: NSObject, NSWindowDelegate {
         if window == nil {
             let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 720, height: 620), styleMask: [.titled, .closable, .miniaturizable],
                              backing: .buffered, defer: false)
-            w.title = "Installazione di SentiaVMS"
+            w.title = L("Installazione di SentiaVMS")
             w.isReleasedWhenClosed = false
             w.delegate = self
             w.contentViewController = NSHostingController(rootView: InstallView(model: model))
@@ -310,10 +310,10 @@ final class InstallController: NSObject, NSWindowDelegate {
     func windowShouldClose(_ sender: NSWindow) -> Bool {
         guard model.running else { return true }
         let a = NSAlert()
-        a.messageText = "Il download è in corso"
-        a.informativeText = "Se chiudi adesso si ferma. Quello che è già stato scaricato resta: alla prossima apertura riprende da lì."
-        a.addButton(withTitle: "Continua il download")
-        a.addButton(withTitle: "Ferma e chiudi")
+        a.messageText = L("Il download è in corso")
+        a.informativeText = L("Se chiudi adesso si ferma. Quello che è già stato scaricato resta: alla prossima apertura riprende da lì.")
+        a.addButton(withTitle: L("Continua il download"))
+        a.addButton(withTitle: L("Ferma e chiudi"))
         if a.runModal() == .alertSecondButtonReturn { model.pause(); return true }
         return false
     }
@@ -375,17 +375,17 @@ struct InstallView: View {
 
     // 1
     private var welcome: some View {
-        page("Benvenuto in SentiaVMS",
-             "SentiaVMS sorveglia le tue telecamere e riconosce persone e veicoli usando solo questo Mac: niente viene mandato a servizi esterni. Per farlo servono alcuni modelli di riconoscimento, che ora scarichiamo insieme dai loro distributori ufficiali.") {
-            check(true, "SentiaVMS è abilitata su questo Mac", "Hai già dato il via libera a macOS: non te lo chiederà più.")
-            check(model.appleSilicon, "Mac con processore Apple", model.appleSilicon ? "Questo Mac va bene." : "SentiaVMS funziona solo sui Mac con processore Apple (M1 o successivi).")
-            check(model.memoryOK, "Memoria: \(model.memoryGB) GB",
-                  model.memoryOK ? "Questo Mac ha abbastanza memoria."
-                                 : "SentiaVMS ha bisogno di un Mac con almeno 96 GB di memoria: il modello che controlla ogni rilevamento ne occupa circa 60. Su questo Mac non può funzionare.")
-            check(model.enoughDisk, "Spazio libero: \(installSize(model.freeBytes))",
-                  model.toDownload == 0 ? "I modelli sono già su questo Mac: non serve scaricare niente."
-                  : model.enoughDisk ? "Per i modelli che mancano servono \(installSize(model.toDownload))."
-                                   : "Per tutti i modelli servono \(installSize(model.toDownload)) più un po' di margine. Puoi liberare spazio, oppure al prossimo passo scegliere meno funzioni.")
+        page(L("Benvenuto in SentiaVMS"),
+             L("SentiaVMS sorveglia le tue telecamere e riconosce persone e veicoli usando solo questo Mac: niente viene mandato a servizi esterni. Per farlo servono alcuni modelli di riconoscimento, che ora scarichiamo insieme dai loro distributori ufficiali.")) {
+            check(true, L("SentiaVMS è abilitata su questo Mac"), L("Hai già dato il via libera a macOS: non te lo chiederà più."))
+            check(model.appleSilicon, L("Mac con processore Apple"), model.appleSilicon ? L("Questo Mac va bene.") : L("SentiaVMS funziona solo sui Mac con processore Apple (M1 o successivi)."))
+            check(model.memoryOK, L("Memoria: %lld GB", model.memoryGB),
+                  model.memoryOK ? L("Questo Mac ha abbastanza memoria.")
+                                 : L("SentiaVMS ha bisogno di un Mac con almeno 96 GB di memoria: il modello che controlla ogni rilevamento ne occupa circa 60. Su questo Mac non può funzionare."))
+            check(model.enoughDisk, L("Spazio libero: %@", installSize(model.freeBytes)),
+                  model.toDownload == 0 ? L("I modelli sono già su questo Mac: non serve scaricare niente.")
+                  : model.enoughDisk ? L("Per i modelli che mancano servono %@.", installSize(model.toDownload))
+                                   : L("Per tutti i modelli servono %@ più un po' di margine. Puoi liberare spazio, oppure al prossimo passo scegliere meno funzioni.", installSize(model.toDownload)))
         } buttons: {
             Spacer()
             if !model.canRun { Text("Su questo Mac l'installazione non può continuare.").foregroundStyle(.secondary) }
@@ -398,17 +398,17 @@ struct InstallView: View {
     private var recordingsNote: String {
         let dir = recordingsRoot().standardizedFileURL.path
         let home = FileManager.default.homeDirectoryForCurrentUser.path
-        let shown = dir.hasPrefix(home) ? "la tua cartella " + String(dir.dropFirst(home.count + 1)) : dir
+        let shown = dir.hasPrefix(home) ? L("la tua cartella %@", String(dir.dropFirst(home.count + 1))) : dir
         let asks = ["Desktop", "Documents", "Downloads"].contains { dir.hasPrefix(home + "/" + $0) } || dir.hasPrefix("/Volumes/")
         if asks {
-            return "Registrazioni e analisi vanno in \(shown). Per quella cartella macOS mostra una richiesta in più («SentiaVMS vorrebbe accedere ai file…»), anche due volte: premi «Consenti»."
+            return L("Registrazioni e analisi vanno in %@. Per quella cartella macOS mostra una richiesta in più («SentiaVMS vorrebbe accedere ai file…»), anche due volte: premi «Consenti».", shown)
         }
-        return "Registrazioni e analisi vanno in \(shown): per scriverci macOS non chiede niente. Se più avanti scegli un'altra cartella (per esempio sulla Scrivania o su un disco esterno), macOS ti chiederà il permesso per quella: premi «Consenti»."
+        return L("Registrazioni e analisi vanno in %@: per scriverci macOS non chiede niente. Se più avanti scegli un'altra cartella (per esempio sulla Scrivania o su un disco esterno), macOS ti chiederà il permesso per quella: premi «Consenti».", shown)
     }
 
     // 2: permessi di macOS, uno alla volta, con cosa premere
     private var permissions: some View {
-        page("Permessi di macOS", "macOS chiede il tuo permesso prima di lasciar fare certe cose a un'app. A SentiaVMS ne serve uno solo, e lo chiediamo adesso insieme: così sai cosa compare e cosa premere.") {
+        page(L("Permessi di macOS"), L("macOS chiede il tuo permesso prima di lasciar fare certe cose a un'app. A SentiaVMS ne serve uno solo, e lo chiediamo adesso insieme: così sai cosa compare e cosa premere.")) {
             VStack(alignment: .leading, spacing: 10) {
                 Label("Vedere le telecamere sulla rete di casa", systemImage: "network").font(.headline)
                 Text("Le telecamere sono collegate alla rete di casa (Wi-Fi o cavo). SentiaVMS deve poterle raggiungere: senza questo permesso non vede nessuna telecamera.")
@@ -457,14 +457,14 @@ struct InstallView: View {
         } buttons: {
             Button("Indietro") { model.step = .welcome }
             Spacer()
-            if model.net != .ok { Text(model.net == .unknown ? "Puoi anche farlo più tardi." : "Puoi continuare e sistemarlo dopo.").foregroundStyle(.secondary) }
+            if model.net != .ok { Text(model.net == .unknown ? L("Puoi anche farlo più tardi.") : L("Puoi continuare e sistemarlo dopo.")).foregroundStyle(.secondary) }
             Button("Continua") { model.step = .features }.keyboardShortcut(.defaultAction).disabled(model.net == .asking)
         }
     }
 
     // 2
     private var features: some View {
-        page("Cosa vuoi installare", "Le prime due parti servono sempre. Le altre aggiungono funzioni: puoi toglierle ora e aggiungerle più avanti.") {
+        page(L("Cosa vuoi installare"), L("Le prime due parti servono sempre. Le altre aggiungono funzioni: puoi toglierle ora e aggiungerle più avanti.")) {
             ForEach(model.groups) { g in
                 Button { model.toggle(g) } label: {
                     HStack(alignment: .top, spacing: 12) {
@@ -476,7 +476,7 @@ struct InstallView: View {
                                 if g.required { Text("serve sempre").font(.caption).padding(.horizontal, 6).padding(.vertical, 1).background(Capsule().fill(Color.secondary.opacity(0.18))) }
                                 Spacer()
                                 if g.replaces { Text("aggiornamento").font(.caption).padding(.horizontal, 6).padding(.vertical, 1).background(Capsule().fill(Color.accentColor.opacity(0.25))) }
-                                Text(g.installed ? "già installato" : installSize(g.toDownload)).foregroundStyle(.secondary).monospacedDigit()
+                                Text(g.installed ? L("già installato") : installSize(g.toDownload)).foregroundStyle(.secondary).monospacedDigit()
                             }
                             Text(g.text).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                         }
@@ -504,7 +504,7 @@ struct InstallView: View {
 
     // 3
     private var licenses: some View {
-        page("Da dove arrivano i modelli", "I modelli non sono di SentiaVMS: ognuno ha i suoi autori e le sue condizioni d'uso. Li scarichi tu, da questo Mac, direttamente dai loro distributori.") {
+        page(L("Da dove arrivano i modelli"), L("I modelli non sono di SentiaVMS: ognuno ha i suoi autori e le sue condizioni d'uso. Li scarichi tu, da questo Mac, direttamente dai loro distributori.")) {
             ForEach(model.groups.filter { model.chosen.contains($0.id) && !$0.installed }) { g in
                 VStack(alignment: .leading, spacing: 6) {
                     Text(g.title).fontWeight(.medium)
@@ -549,7 +549,7 @@ struct InstallView: View {
     private var download: some View {
         let fraction = model.total > 0 ? Double(model.done) / Double(model.total) : 0
         let left = model.speed > 0 ? Double(model.total - model.done) / Double(model.speed) : 0
-        return page("Scarico i modelli", "Puoi continuare a usare il Mac. Se chiudi o si interrompe il collegamento, la prossima volta riprende da dove era arrivato.") {
+        return page(L("Scarico i modelli"), L("Puoi continuare a usare il Mac. Se chiudi o si interrompe il collegamento, la prossima volta riprende da dove era arrivato.")) {
             ProgressView(value: min(max(fraction, 0), 1)).padding(.top, 8)
             HStack {
                 Text("\(installSize(model.done)) di \(installSize(model.total))").monospacedDigit()
@@ -573,21 +573,21 @@ struct InstallView: View {
     }
 
     private func remaining(_ s: Double) -> String {
-        if s < 90 { return "Meno di due minuti" }
-        if s < 3600 { return "Circa \(Int((s / 60).rounded())) minuti" }
+        if s < 90 { return L("Meno di due minuti") }
+        if s < 3600 { return L("Circa %lld minuti", Int((s / 60).rounded())) }
         let h = s / 3600
-        return h < 1.5 ? "Circa un'ora" : "Circa \(Int(h.rounded())) ore"
+        return h < 1.5 ? L("Circa un'ora") : L("Circa %lld ore", Int(h.rounded()))
     }
 
     // 5
     private var finish: some View {
-        page("Tutto pronto", "I modelli sono installati. Ora SentiaVMS si apre sulla pagina «Per iniziare», dove aggiungi la prima telecamera e scegli come ricevere gli avvisi.") {
+        page(L("Tutto pronto"), L("I modelli sono installati. Ora SentiaVMS si apre sulla pagina «Per iniziare», dove aggiungi la prima telecamera e scegli come ricevere gli avvisi.")) {
             ForEach(model.groups.filter(\.installed)) { g in
                 Label(g.title, systemImage: "checkmark.circle.fill").foregroundStyle(.primary)
             }
             let skipped = model.groups.filter { !$0.installed }
             if !skipped.isEmpty {
-                Text("Non installati: " + skipped.map(\.title).joined(separator: ", ") + ". Puoi aggiungerli più avanti dall'icona di SentiaVMS › Avanzate › «Modelli di riconoscimento…».")
+                Text(L("Non installati: %@. Puoi aggiungerli più avanti dall'icona di SentiaVMS › Avanzate › «Modelli di riconoscimento…».", skipped.map(\.title).joined(separator: ", ")))
                     .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true).padding(.top, 6)
             }
         } buttons: {

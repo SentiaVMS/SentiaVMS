@@ -5,8 +5,8 @@ import SwiftUI
 /// Ordine = ordine mostrato; gli elenchi qui e il colore (Disk_View.swift) vanno tenuti con lo stesso numero di voci.
 enum DiscoKind: Int, CaseIterable, Identifiable { case continui, eventi, veicoli, clip, screenshot
     var id: Int { rawValue }
-    var title: String { ["Filmati continui", "Eventi", "Eventi dei veicoli", "Clip salvate", "Screenshot"][rawValue] }
-    var short: String { ["Filmati continui", "Eventi", "Veicoli", "Clip", "Screenshot"][rawValue] }
+    var title: String { [L("Filmati continui"), L("Eventi"), L("Eventi dei veicoli"), L("Clip salvate"), L("Screenshot")][rawValue] }
+    var short: String { [L("Filmati continui"), L("Eventi"), L("Veicoli"), L("Clip"), L("Screenshot")][rawValue] }
     var icon: String { ["record.circle", "figure.walk", "car", "film", "camera"][rawValue] }
     /// Solo questi tipi (cartelle del giorno) vengono cancellati dalla pulizia automatica.
     var rotates: Bool { self == .continui || self == .eventi || self == .veicoli }
@@ -122,7 +122,7 @@ struct DiscoForecast {
 // ---------------------------------------------------------------- formati
 
 func discoNum(_ v: Double, _ dec: Int = 0) -> String {
-    let f = NumberFormatter(); f.locale = Locale(identifier: "it_IT"); f.numberStyle = .decimal
+    let f = NumberFormatter(); f.locale = Locale(identifier: currentInterfaceLanguage); f.numberStyle = .decimal
     f.minimumFractionDigits = dec; f.maximumFractionDigits = dec
     return f.string(from: v as NSNumber) ?? "\(v)"
 }
@@ -130,15 +130,15 @@ func discoNum(_ v: Double, _ dec: Int = 0) -> String {
 func discoSize(_ b: Int64) -> String { discoSize(Double(b)) }
 func discoSize(_ b: Double) -> String {
     if b < 1 { return "0 MB" }
-    if b < 1e6 { return "meno di 1 MB" }
+    if b < 1e6 { return L("meno di 1 MB") }
     if b < 1e9 { return discoNum(b / 1e6) + " MB" }
     return discoNum(b / 1e9, b < 100e9 ? 1 : 0) + " GB"
 }
-func discoFiles(_ n: Int) -> String { n == 1 ? "1 file" : discoNum(Double(n)) + " file" }
-func discoDays(_ n: Int) -> String { n == 1 ? "1 giorno" : "\(n) giorni" }
+func discoFiles(_ n: Int) -> String { n == 1 ? L("1 file") : L("%@ file", discoNum(Double(n))) }
+func discoDays(_ n: Int) -> String { n == 1 ? L("1 giorno") : L("%lld giorni", n) }
 func discoDay(_ d: Date, long: Bool = false) -> String {
     let c = Calendar.current
-    if c.isDateInToday(d) { return "oggi" }; if c.isDateInYesterday(d) { return "ieri" }
-    let f = DateFormatter(); f.locale = Locale(identifier: "it_IT"); f.dateFormat = long ? "EEEE d MMMM" : "EEE d MMM"
+    if c.isDateInToday(d) { return L("oggi") }; if c.isDateInYesterday(d) { return L("ieri") }
+    let f = DateFormatter(); f.locale = Locale(identifier: currentInterfaceLanguage); f.dateFormat = long ? "EEEE d MMMM" : "EEE d MMM"
     return f.string(from: d)
 }

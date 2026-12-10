@@ -27,11 +27,11 @@ func loadShellyCatalog() -> [ShellyOutput] {
 }
 
 let presenceBehaviours: [(key: String, label: String, help: String)] = [
-    ("zona giorno", "Zona giorno", "Soggiorno, cucina: accesa a lungo (25–80 min) con pause, per tutta la serata."),
-    ("passaggio", "Passaggio", "Bagno, corridoio, scale: pochi minuti, più volte a sera."),
-    ("camera da letto", "Camera da letto", "Qualche visita breve; a fine serata si accende quando la zona giorno si spegne."),
-    ("occasionale", "Occasionale", "Una volta a sera, non tutte le sere, per 10–40 min (studio, lavanderia…)."),
-    ("tutta la sera", "Tutta la sera", "Accesa dall'inizio alla fine della serata (luce d'ingresso, esterno)."),
+    ("zona giorno", L("Zona giorno"), L("Soggiorno, cucina: accesa a lungo (25–80 min) con pause, per tutta la serata.")),
+    ("passaggio", L("Passaggio"), L("Bagno, corridoio, scale: pochi minuti, più volte a sera.")),
+    ("camera da letto", L("Camera da letto"), L("Qualche visita breve; a fine serata si accende quando la zona giorno si spegne.")),
+    ("occasionale", L("Occasionale"), L("Una volta a sera, non tutte le sere, per 10–40 min (studio, lavanderia…).")),
+    ("tutta la sera", L("Tutta la sera"), L("Accesa dall'inizio alla fine della serata (luce d'ingresso, esterno).")),
 ]
 
 /// Comportamento proposto dal nome della stanza o del dispositivo (si puo' sempre cambiare).
@@ -75,8 +75,7 @@ struct PresenceEditor: View {
             Text("Dispositivi della simulazione (\(list.children.count))")
         } footer: {
             // il tooltip del menu non si vede scegliendo: le cinque frasi brevi restano sempre a vista
-            Text("Zona giorno: a lungo, con pause · Passaggio: pochi minuti, più volte · Camera da letto: a fine serata · "
-                 + "Occasionale: una volta, non tutte le sere · Tutta la sera: dall'inizio alla fine.")
+            Text(L("Zona giorno: a lungo, con pause · Passaggio: pochi minuti, più volte · Camera da letto: a fine serata · Occasionale: una volta, non tutte le sere · Tutta la sera: dall'inizio alla fine."))
                 .font(.caption).foregroundStyle(.secondary)
         }
         Section {
@@ -96,20 +95,20 @@ struct PresenceEditor: View {
                     .fixedSize().disabled(catalog.isEmpty)
                 Menu {
                     ForEach(rooms, id: \.self) { r in
-                        Button(r.isEmpty ? "Senza stanza" : r) { catalog.filter { $0.room == r && !chosen.contains($0.id) }.forEach(add) }
+                        Button(r.isEmpty ? L("Senza stanza") : r) { catalog.filter { $0.room == r && !chosen.contains($0.id) }.forEach(add) }
                     }
                 } label: { Label("Aggiungi una stanza", systemImage: "square.grid.2x2") }
                     .fixedSize().disabled(catalog.isEmpty)
                 Spacer()
             }
             HStack {
-                Button { run(["shelly.py"], title: "Elenco Shelly") { catalog = loadShellyCatalog() } } label: {
+                Button { run(["shelly.py"], title: L("Elenco Shelly")) { catalog = loadShellyCatalog() } } label: {
                     Label("Aggiorna elenco dal cloud Shelly", systemImage: "arrow.clockwise")
                 }
                 Button {
                     // l'anteprima legge il file salvato: con modifiche in sospeso non corrisponderebbe a cio' che si vede
-                    if model.dirty { message = ("Anteprima del programma", "Salva per vedere l'anteprima.") }
-                    else { run(["presenza.py", "2"], title: "Anteprima del programma") }
+                    if model.dirty { message = (L("Anteprima del programma"), L("Salva per vedere l'anteprima.")) }
+                    else { run(["presenza.py", "2"], title: L("Anteprima del programma")) }
                 } label: {
                     Label("Anteprima del programma", systemImage: "calendar")
                 }
@@ -121,8 +120,9 @@ struct PresenceEditor: View {
             if model.dirty && !busy { Text("Salva per vedere l'anteprima.").font(.caption).foregroundStyle(.secondary) }
             if off { BlockedBadge(rules: blocked) }
         } footer: {
-            Text((catalog.isEmpty ? "" : "\(catalog.count) uscite Shelly nell'elenco. ")
-                 + "Negli orari della simulazione queste uscite seguono il programma: se una risulta accesa o spenta quando non dovrebbe, viene rimessa a posto, e alla fine tutto viene spento. Fuori da quegli orari non vengono toccate.")
+            Text(catalog.isEmpty
+                 ? L("Negli orari della simulazione queste uscite seguono il programma: se una risulta accesa o spenta quando non dovrebbe, viene rimessa a posto, e alla fine tutto viene spento. Fuori da quegli orari non vengono toccate.")
+                 : L("%lld uscite Shelly nell'elenco. Negli orari della simulazione queste uscite seguono il programma: se una risulta accesa o spenta quando non dovrebbe, viene rimessa a posto, e alla fine tutto viene spento. Fuori da quegli orari non vengono toccate.", catalog.count))
                 .font(.caption).foregroundStyle(.secondary)
         }
         .buttonStyle(.borderless)
@@ -182,8 +182,8 @@ struct PresenceRow: View {
                 .help("Spento: resta nell'elenco ma la simulazione non lo usa")
             VStack(alignment: .leading, spacing: 1) {
                 Text(dev.child("nome")?.text ?? "?")
-                Text((dev.child("stanza")?.text.isEmpty == false ? dev.child("stanza")!.text : "senza stanza")
-                     + (catalog.isEmpty || known ? "" : " · non più nell'elenco Shelly"))
+                let room = dev.child("stanza")?.text.isEmpty == false ? dev.child("stanza")!.text : L("senza stanza")
+                Text(catalog.isEmpty || known ? room : L("%@ · non più nell'elenco Shelly", room))
                     .font(.caption).foregroundStyle(catalog.isEmpty || known ? Color.secondary : Color.orange)
             }
             Spacer()
@@ -244,7 +244,7 @@ final class PlaceSearch: NSObject, ObservableObject, MKLocalSearchCompleterDeleg
         let w = DispatchWorkItem { [weak self] in
             guard let self, self.searching else { return }
             self.searching = false; self.answered = true; self.results = []
-            self.error = "Nessuna risposta dalla ricerca: controlla la connessione a Internet."
+            self.error = L("Nessuna risposta dalla ricerca: controlla la connessione a Internet.")
         }
         timeout = w
         DispatchQueue.main.asyncAfter(deadline: .now() + 8, execute: w)
@@ -256,7 +256,7 @@ final class PlaceSearch: NSObject, ObservableObject, MKLocalSearchCompleterDeleg
     func completer(_ c: MKLocalSearchCompleter, didFailWithError e: Error) {
         timeout?.cancel(); timeout = nil
         results = []; searching = false; answered = true
-        error = "Ricerca non riuscita: \(e.localizedDescription). Controlla la connessione a Internet."
+        error = L("Ricerca non riuscita: %@. Controlla la connessione a Internet.", e.localizedDescription)
     }
 
     func resolve(_ r: MKLocalSearchCompletion, done: @escaping (String, CLLocationCoordinate2D) -> Void) {
@@ -266,7 +266,7 @@ final class PlaceSearch: NSObject, ObservableObject, MKLocalSearchCompleterDeleg
                     let name = [r.title, r.subtitle].filter { !$0.isEmpty }.joined(separator: ", ")
                     done(name, item.placemark.coordinate)
                 } else {
-                    self.error = "Posizione non trovata" + (err.map { ": \($0.localizedDescription)" } ?? "")
+                    self.error = err.map { L("Posizione non trovata: %@", $0.localizedDescription) } ?? L("Posizione non trovata")
                 }
             }
         }
@@ -287,15 +287,15 @@ struct LocationPicker: View {
         Section {
             LabeledContent {
                 VStack(alignment: .trailing, spacing: 2) {
-                    Text(place.isEmpty ? (lat == 0 && lon == 0 ? "non impostata" : "coordinate impostate") : place)
-                    Text(lat == 0 && lon == 0 ? "senza località il tramonto vale alle 18 e l'alba alle 7"
-                         : String(format: "%.2f, %.2f", lat, lon) + sunLine)
+                    Text(place.isEmpty ? (lat == 0 && lon == 0 ? L("non impostata") : L("coordinate impostate")) : place)
+                    Text(lat == 0 && lon == 0 ? L("senza località il tramonto vale alle 18 e l'alba alle 7")
+                         : String(format: "%.2f, %.2f", lat, lon) + (sunLine.isEmpty ? "" : " · " + sunLine))
                         .font(.caption).foregroundStyle(.secondary)
                 }
             } label: {
                 HStack(spacing: 6) {
                     Text("Località di casa")
-                    InfoButton(text: "Serve per l'ora del tramonto e dell'alba: inizio della serata della simulazione di presenza, \"buio\" per le luci quando c'è un estraneo, programmazioni \"di notte\" e \"di giorno\". Cerca il comune: bastano le coordinate del paese, non serve l'indirizzo.")
+                    InfoButton(text: L("Serve per l'ora del tramonto e dell'alba: inizio della serata della simulazione di presenza, \"buio\" per le luci quando c'è un estraneo, programmazioni \"di notte\" e \"di giorno\". Cerca il comune: bastano le coordinate del paese, non serve l'indirizzo."))
                 }
             }
             if editing {
@@ -332,7 +332,7 @@ struct LocationPicker: View {
                 }
             }
             HStack {
-                Button(editing ? "Chiudi la ricerca" : "Cambia località…") { editing.toggle(); text = "" }
+                Button(editing ? L("Chiudi la ricerca") : L("Cambia località…")) { editing.toggle(); text = "" }
                     .buttonStyle(.borderless)
                 Spacer()
             }
@@ -342,7 +342,7 @@ struct LocationPicker: View {
     var sunLine: String {
         guard let s = sunTimes(Date(), lat: lat, lon: lon) else { return "" }
         let f = DateFormatter(); f.dateFormat = "HH:mm"
-        return " · oggi alba \(f.string(from: s.rise)), tramonto \(f.string(from: s.set))"
+        return L("oggi alba %@, tramonto %@", f.string(from: s.rise), f.string(from: s.set))
     }
 }
 
@@ -354,7 +354,8 @@ struct PresenceSchedule: View {
     @ObservedObject var section: JNode
     @EnvironmentObject var model: SettingsModel   // localita' di casa (generale) per l'ora del tramonto
     static let days = ["lun", "mar", "mer", "gio", "ven", "sab", "dom"]
-    static let dayNames = ["Lun", "Mar", "Mer", "Gio", "Ven", "Sab", "Dom"]
+    static let dayNames = [L("Lun", contesto: "giorno"), L("Mar", contesto: "giorno"), L("Mer", contesto: "giorno"), L("Gio", contesto: "giorno"),
+                           L("Ven", contesto: "giorno"), L("Sab", contesto: "giorno"), L("Dom", contesto: "giorno")]
     static let iso: DateFormatter = { let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd"; f.locale = Locale(identifier: "en_US_POSIX"); return f }()
 
     var prog: JNode {
@@ -455,19 +456,19 @@ struct PresenceSchedule: View {
     var simulationOn: Bool { section.child("attiva")?.flag ?? false }
     var nextText: String {
         // spenta: nessuna promessa di «oggi» (presenza.py lavora solo con «attiva»)
-        if !simulationOn { return "Simulazione spenta: nessuna sera simulata finché non la accendi." }
-        guard var d = nextDate else { return "Nessuna sera programmata: la simulazione non partirà." }
+        if !simulationOn { return L("Simulazione spenta: nessuna sera simulata finché non la accendi.") }
+        guard var d = nextDate else { return L("Nessuna sera programmata: la simulazione non partirà.") }
         let cal = Calendar.current
         // serata di oggi gia' finita: la prossima e' quella programmata da domani
         if cal.isDateInToday(d), let w = eveningWindow(d), w.end < Date() {
-            guard let n = nextScheduled(from: 1) else { return "Serata di oggi finita; nessun'altra sera programmata." }
+            guard let n = nextScheduled(from: 1) else { return L("Serata di oggi finita; nessun'altra sera programmata.") }
             d = n
         }
         let day: String
-        if cal.isDateInToday(d) { day = "oggi" }
-        else if cal.isDateInTomorrow(d) { day = "domani" }
-        else { let f = DateFormatter(); f.locale = Locale(identifier: "it_IT"); f.dateFormat = "EEEE d MMMM"; day = f.string(from: d) }
-        return "Prossima sera simulata: \(day)" + (eveningHours(d).map { ", \($0)" } ?? "") + "."
+        if cal.isDateInToday(d) { day = L("oggi") }
+        else if cal.isDateInTomorrow(d) { day = L("domani") }
+        else { let f = DateFormatter(); f.locale = itLocale; f.dateFormat = "EEEE d MMMM"; day = f.string(from: d) }
+        return eveningHours(d).map { L("Prossima sera simulata: %@, %@.", day, $0) } ?? L("Prossima sera simulata: %@.", day)
     }
 
     /// «dalle 17:05 alle 23:30 circa»: stessa regola di presenza.evening_window senza la variazione casuale (da qui
@@ -476,7 +477,7 @@ struct PresenceSchedule: View {
     func eveningHours(_ day: Date) -> String? {
         guard let w = eveningWindow(day) else { return nil }
         let fmt = DateFormatter(); fmt.dateFormat = "HH:mm"; fmt.locale = Locale(identifier: "en_US_POSIX")
-        return "dalle \(fmt.string(from: w.start)) alle \(fmt.string(from: w.end)) circa"
+        return L("dalle %@ alle %@ circa", fmt.string(from: w.start), fmt.string(from: w.end))
     }
 
     /// Finestra della serata (inizio, fine) come presenza.evening_window senza variazione casuale: fine dopo
@@ -528,7 +529,7 @@ struct PeriodRow: View {
             Spacer()
             Button { onDelete() } label: { Image(systemName: "minus.circle") }.buttonStyle(.borderless).help("Togli il periodo").accessibilityLabel("Togli il periodo")
         }
-        .environment(\.locale, Locale(identifier: "it_IT"))
+        .environment(\.locale, itLocale)
     }
 }
 
@@ -544,7 +545,7 @@ struct HomeLocationNote: View {
                 let lat = Double(model.root.child("latitudine")?.text ?? "") ?? 0
                 let lon = Double(model.root.child("longitudine")?.text ?? "") ?? 0
                 if !place.isEmpty {
-                    Text("Località di casa: " + place).foregroundStyle(.secondary)
+                    Text(L("Località di casa: %@", place)).foregroundStyle(.secondary)
                 } else if lat != 0 || lon != 0 {
                     Text("Località di casa: coordinate impostate").foregroundStyle(.secondary)
                 } else {

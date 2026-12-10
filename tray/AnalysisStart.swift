@@ -45,14 +45,17 @@ func loadCameraEvents(_ name: String) -> CameraEventInfo? {
 /// Ultima riga utile dell'uscita di uno script (niente traceback), con le cause comuni in parole semplici.
 private func lastUsefulLine(_ text: String) -> String {
     if text.contains("ModuleNotFoundError") || text.contains("No module named") || text.contains(installProblemMarker) {
-        return "il programma non è installato correttamente: esegui di nuovo l'installazione"
+        return L("il programma non è installato correttamente: esegui di nuovo l'installazione")
     }
     return text.components(separatedBy: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
         .last { !$0.isEmpty && !$0.hasPrefix("File \"") && !$0.hasPrefix("Traceback") } ?? ""
 }
-/// coda dei messaggi d'errore: cosa controllare (niente rete se il problema e' l'installazione)
-private func reachHint(_ e: String, _ then: String = " e riprova") -> String {
-    e.contains("installazione") ? "." : ". Controlla che la telecamera e il cloud Tuya siano raggiungibili" + then + "."
+/// coda dei messaggi d'errore: cosa controllare (niente rete se il problema e' l'installazione).
+/// button: pulsante da premere dopo (nil = «e riprova»)
+private func reachHint(_ e: String, button: String? = nil) -> String {
+    if e.contains("installazione") || e.contains(L("il programma non è installato correttamente: esegui di nuovo l'installazione")) { return "." }
+    return ". " + (button.map { L("Controlla che la telecamera e il cloud Tuya siano raggiungibili, poi premi «%@».", $0) }
+                   ?? L("Controlla che la telecamera e il cloud Tuya siano raggiungibili e riprova."))
 }
 /// segno lasciato da runCameraEvents quando il Python del programma non parte
 private let installProblemMarker = "[avvio dello script non riuscito]"
@@ -68,7 +71,7 @@ struct DetectionStatus {
         let line = text.split(separator: "\n").last(where: { $0.hasPrefix("{") }).map(String.init) ?? ""
         guard let d = line.data(using: .utf8), let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any] else {
             let last = lastUsefulLine(text)
-            error = last.isEmpty ? "nessuna risposta" : last.trimmingCharacters(in: CharacterSet(charactersIn: ". "))
+            error = last.isEmpty ? L("nessuna risposta") : last.trimmingCharacters(in: CharacterSet(charactersIn: ". "))
             return
         }
         // senza punto finale: i messaggi dell'app ci aggiungono cosa fare
@@ -83,7 +86,7 @@ struct DetectionStatus {
     }
 
     var summary: String {
-        items.filter { $0.present }.map { "\($0.name): \($0.on == true ? "sì" : "no")" }.joined(separator: " · ")
+        items.filter { $0.present }.map { "\($0.name): \($0.on == true ? L("sì") : L("no"))" }.joined(separator: " · ")
     }
 }
 
@@ -187,10 +190,10 @@ struct AnalysisStartSection: View {
                         .help(modelHelp(info))
                 } else {
                     // una sola riga finché manca un passo: le altre indicazioni compaiono dopo
-                    Text(addressMissing ? "Compila l'indirizzo della telecamera per riconoscerne il modello."
-                         : !saved ? (onEvent && hasDetection ? "Salva la telecamera: poi ne riconosco il modello e controllo il rilevamento da solo."
-                                                             : "Salva la telecamera: poi ne riconosco il modello da solo.")
-                                        : "Modello della telecamera non ancora riconosciuto: premi «Aggiorna».")
+                    Text(addressMissing ? L("Compila l'indirizzo della telecamera per riconoscerne il modello.")
+                         : !saved ? (onEvent && hasDetection ? L("Salva la telecamera: poi ne riconosco il modello e controllo il rilevamento da solo.")
+                                                             : L("Salva la telecamera: poi ne riconosco il modello da solo."))
+                                        : L("Modello della telecamera non ancora riconosciuto: premi «Aggiorna»."))
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
@@ -215,7 +218,7 @@ struct AnalysisStartSection: View {
                         .disabled(noEvents && !onEvent)     // gia' scelta e salvata: resta, per poterla togliere
                 }
                 .labelsHidden().frame(maxWidth: 260)
-            } label: { row("Quando analizzare", "solo_su_evento") }
+            } label: { row(L("Quando analizzare"), "solo_su_evento") }
             if onEvent && hasDetection && !detectionSaved {
                 // telecamera non salvata: basta la riga «Salva la telecamera…» in testa
                 if saved {
@@ -229,17 +232,17 @@ struct AnalysisStartSection: View {
                         Text("Controllo la telecamera…").font(.caption).foregroundStyle(.secondary)
                     } else if let d = detection {
                         if let e = d.error {
-                            Label("Controllo non riuscito: " + e + reachHint(e),
+                            Label(L("Controllo non riuscito: %@", e) + reachHint(e),
                                   systemImage: "exclamationmark.triangle").font(.caption).foregroundStyle(warningColor)
                         } else {
-                            Label("Sulla telecamera: " + d.summary + (d.toEnable.isEmpty || effective ? "" : ". Da attivare da qui quando la telecamera è accesa e in analisi."),
+                            Label(L("Sulla telecamera: %@", d.summary) + (d.toEnable.isEmpty || effective ? "" : ". " + L("Da attivare da qui quando la telecamera è accesa e in analisi.")),
                                   systemImage: d.toEnable.isEmpty ? "checkmark.circle" : "exclamationmark.triangle")
                                 .font(.caption).foregroundStyle(d.toEnable.isEmpty ? Color.secondary : warningColor)
                         }
                     }
                     Spacer()
                     // a telecamera spenta o senza riconoscimento si verifica soltanto: niente accensione dal cloud
-                    Button(detection?.toEnable.isEmpty == false && effective ? "Attiva sulla telecamera…" : "Verifica sulla telecamera") {
+                    Button(detection?.toEnable.isEmpty == false && effective ? L("Attiva sulla telecamera…") : L("Verifica sulla telecamera")) {
                         if let d = detection, !d.toEnable.isEmpty, effective { askEnable = d } else { checkDetection(prompt: effective) }
                     }
                     .disabled(checking)
@@ -258,7 +261,7 @@ struct AnalysisStartSection: View {
                     let unknown = chosen.filter { id in !info.events.contains { $0.id == id } }
                     ForEach(unknown, id: \.self) { id in
                         Toggle(isOn: Binding(get: { true }, set: { on in toggle(id, on) })) {
-                            Text(id + " (non più offerto dalla telecamera)").foregroundStyle(.orange)
+                            Text(L("%@ (non più offerto dalla telecamera)", id)).foregroundStyle(.orange)
                         }
                     }
                 } else if eventsUnread {
@@ -281,12 +284,12 @@ struct AnalysisStartSection: View {
                     Label(n, systemImage: "info.circle").font(.caption).foregroundStyle(.secondary)
                 }
                 if let h = info?.humanoidFilter, chosen.contains("tuya:115") {
-                    Text("Filtro umanoide dell'app Smart Life: \(h ? "acceso (solo persone)" : "spento (qualsiasi movimento)").")
+                    Text("Filtro umanoide dell'app Smart Life: \(h ? L("acceso (solo persone)") : L("spento (qualsiasi movimento)")).")
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 // intervalli come il servizio (events.py: almeno 2 s di memoria e 1 s dopo l'evento)
-                numberRow("secondi_buffer", UnitSpec(label: "L'analisi parte da prima del segnale di", unit: "secondi", range: 2...60))
-                numberRow("secondi_dopo_evento", UnitSpec(label: "e continua dopo la fine del segnale per", unit: "secondi", range: 1...600))
+                numberRow("secondi_buffer", UnitSpec(label: L("L'analisi parte da prima del segnale di"), unit: L("secondi"), range: 2...60))
+                numberRow("secondi_dopo_evento", UnitSpec(label: L("e continua dopo la fine del segnale per"), unit: L("secondi"), range: 1...600))
                 if info?.channel == "Tuya locale", block.child("secondi_dopo_evento")?.text == "120" {
                     Text("120 secondi: questa telecamera manda un solo segnale e poi resta muta qualche minuto.")
                         .font(.caption).foregroundStyle(.secondary)
@@ -297,8 +300,8 @@ struct AnalysisStartSection: View {
                       systemImage: "clock").font(.caption).foregroundStyle(.secondary)
             }
             Text(onEvent
-                 ? "Il Mac guarda solo quando la telecamera segnala un movimento, partendo dai secondi già in memoria (nessun file scritto). Se la telecamera non si accorge della persona (lontana, al buio, rilevamento poco affidabile o spento, anche dall'app Smart Life) l'analisi non parte e la persona non viene vista. Se il collegamento con gli eventi si interrompe per più di un minuto e mezzo, si analizza di continuo finché non torna."
-                 : "Ogni immagine viene controllata: nessun ritardo, ma il Mac lavora di continuo.")
+                 ? L("Il Mac guarda solo quando la telecamera segnala un movimento, partendo dai secondi già in memoria (nessun file scritto). Se la telecamera non si accorge della persona (lontana, al buio, rilevamento poco affidabile o spento, anche dall'app Smart Life) l'analisi non parte e la persona non viene vista. Se il collegamento con gli eventi si interrompe per più di un minuto e mezzo, si analizza di continuo finché non torna.")
+                 : L("Ogni immagine viene controllata: nessun ritardo, ma il Mac lavora di continuo."))
                 .font(.caption).foregroundStyle(.secondary)
         } header: {
             Text("Avvio dell'analisi")
@@ -338,8 +341,9 @@ struct AnalysisStartSection: View {
             }
             Button("Lascia acceso", role: .cancel) { }
         } message: {
-            Text("Con l'analisi continua non servono il rilevamento del movimento e della figura umanoide della telecamera. Spenti, la telecamera non manda più neanche le notifiche dell'app Smart Life."
-                 + (savedOnEvent == false ? "" : " Si spegne quando salvi le impostazioni."))
+            Text(savedOnEvent == false
+                 ? L("Con l'analisi continua non servono il rilevamento del movimento e della figura umanoide della telecamera. Spenti, la telecamera non manda più neanche le notifiche dell'app Smart Life.")
+                 : L("Con l'analisi continua non servono il rilevamento del movimento e della figura umanoide della telecamera. Spenti, la telecamera non manda più neanche le notifiche dell'app Smart Life. Si spegne quando salvi le impostazioni."))
         }
         .confirmationDialog("Attivare il rilevamento su \(name)?",
                             isPresented: Binding(get: { askEnable != nil }, set: { if !$0 { askEnable = nil } })) {
@@ -365,9 +369,9 @@ struct AnalysisStartSection: View {
             guard prompt else { return }
             if quiet && (d.error != nil || d.toEnable.isEmpty) { return }
             if let e = d.error {
-                output = "Non ho potuto verificare il rilevamento sulla telecamera: \(e)" + reachHint(e, ", poi premi «Verifica sulla telecamera»")
+                output = L("Non ho potuto verificare il rilevamento sulla telecamera: %@", e) + reachHint(e, button: L("Verifica sulla telecamera"))
             } else if d.toEnable.isEmpty {
-                output = "Su \(name) il rilevamento del movimento con notifica e il rilevamento della figura umanoide sono già attivi: non serve attivare nulla."
+                output = L("Su %@ il rilevamento del movimento con notifica e il rilevamento della figura umanoide sono già attivi: non serve attivare nulla.", name)
             } else {
                 askEnable = d
             }
@@ -393,11 +397,11 @@ struct AnalysisStartSection: View {
             let r = DetectionStatus(json: text)
             detection = r
             if let e = r.error {
-                output = "Spegnimento non riuscito: \(e)" + reachHint(e)
+                output = L("Spegnimento non riuscito: %@", e) + reachHint(e)
             } else if r.items.contains(where: { $0.needed && $0.present && $0.on == true }) {
-                output = "La telecamera non ha confermato lo spegnimento: controlla che sia in linea e riprova."
+                output = L("La telecamera non ha confermato lo spegnimento: controlla che sia in linea e riprova.")
             } else {
-                output = "Su \(name) rilevamento del movimento e figura umanoide spenti."
+                output = L("Su %@ rilevamento del movimento e figura umanoide spenti.", name)
             }
         }
     }
@@ -409,11 +413,11 @@ struct AnalysisStartSection: View {
             let r = DetectionStatus(json: text)
             detection = r
             if let e = r.error {
-                output = "Attivazione non riuscita: \(e)" + reachHint(e)
+                output = L("Attivazione non riuscita: %@", e) + reachHint(e)
             } else if r.toEnable.isEmpty {
-                output = "Attivati su \(name): \(d.toEnableNames.joined(separator: ", "))."
+                output = L("Attivati su %@: %@.", name, d.toEnableNames.joined(separator: ", "))
             } else {
-                output = "La telecamera non ha confermato: ancora spenti \(r.toEnableNames.joined(separator: ", ")). Controlla che sia in linea e riprova."
+                output = L("La telecamera non ha confermato: ancora spenti %@. Controlla che sia in linea e riprova.", r.toEnableNames.joined(separator: ", "))
             }
         }
     }
@@ -454,23 +458,24 @@ struct AnalysisStartSection: View {
                     // ultima riga utile al posto del testo grezzo dello script (traceback)
                     let last = lastUsefulLine(text)
                     // camera_events.py --elenco (uscita 1) dice cosa fare; «Aggiorna» si aggiunge qui, una volta sola
-                    output = "Lettura non riuscita" + (last.isEmpty ? "." : ": " + last)
-                        + (last.contains("«Aggiorna»") ? "" : " Riprova con «Aggiorna».")
+                    let base = last.isEmpty ? L("Lettura non riuscita.") : L("Lettura non riuscita: %@", last)
+                    output = base + (last.contains("«Aggiorna»") || last.contains(L("«Aggiorna»")) ? "" : " " + L("Riprova con «Aggiorna»."))
                 }
             }
         }
     }
 
     func modelLine(_ info: CameraEventInfo) -> String {
-        let moves = !info.channel.isEmpty ? " · segnala da sola i movimenti"
-            : info.events.isEmpty && info.readFailed ? " · eventi non letti: premi «Aggiorna»"
-            : " · non segnala i movimenti: si analizza sempre"
-        return "Modello: " + recognizeModel(cam).name + moves
+        let moves = !info.channel.isEmpty ? L("segnala da sola i movimenti")
+            : info.events.isEmpty && info.readFailed ? L("eventi non letti: premi «Aggiorna»")
+            : L("non segnala i movimenti: si analizza sempre")
+        return L("Modello: %@", recognizeModel(cam).name) + " · " + moves
     }
 
     func modelHelp(_ info: CameraEventInfo) -> String {
-        let cloud = info.model.isEmpty ? "" : "Prodotto nel cloud: " + info.model + ". "
-        return cloud + (info.channel.isEmpty ? "" : "Canale degli eventi: " + info.channel + ".")
+        let cloud = info.model.isEmpty ? "" : L("Prodotto nel cloud: %@.", info.model) + " "
+        let channel = info.channel == "Tuya locale" ? L("Tuya locale") : info.channel
+        return cloud + (info.channel.isEmpty ? "" : L("Canale degli eventi: %@.", channel))
     }
 
     func row(_ title: String, _ key: String) -> some View {
@@ -509,7 +514,7 @@ struct TrackingSection: View {
     var unsavedValue: Bool {
         savedCameraNode(model, named: name).map { ($0.child("inseguimento")?.flag ?? false) != node.flag } ?? true
     }
-    static let unsavedNote = "Salva la telecamera: poi l'inseguimento si applica alla telecamera al prossimo avvio del programma."
+    static let unsavedNote = L("Salva la telecamera: poi l'inseguimento si applica alla telecamera al prossimo avvio del programma.")
 
     var body: some View {
         Section {
@@ -547,7 +552,7 @@ struct TrackingSection: View {
             if let c = model.trackingState[name], Date().timeIntervalSince(c.1) < 300 {
                 cameraState = c.0; readAt = c.1
                 noTracking = c.0 == nil
-                if noTracking { note = "La telecamera non ha l'inseguimento: l'interruttore non ha effetto." }
+                if noTracking { note = L("La telecamera non ha l'inseguimento: l'interruttore non ha effetto.") }
             } else {
                 read()
             }
@@ -563,15 +568,16 @@ struct TrackingSection: View {
 
     var statusText: String {
         if let n = note, !(saved && n == TrackingSection.unsavedNote) { return n }   // salvata: l'avviso non vale piu'
-        if !saved && cameraState == nil { return "Salva la telecamera per leggere lo stato sulla telecamera." }
-        guard let s = cameraState else { return busy ? "Leggo dalla telecamera…" : "Stato sulla telecamera non letto." }
-        let when = readAt.map { " (letto alle " + $0.formatted(date: .omitted, time: .shortened) + ")" } ?? ""
+        if !saved && cameraState == nil { return L("Salva la telecamera per leggere lo stato sulla telecamera.") }
+        guard let s = cameraState else { return busy ? L("Leggo dalla telecamera…") : L("Stato sulla telecamera non letto.") }
+        let when = readAt.map { " " + L("(letto alle %@)", $0.formatted(date: .omitted, time: .shortened)) } ?? ""
         if mismatch {
-            return "Sulla telecamera è \(s ? "acceso" : "spento")\(when): viene \(node.flag ? "acceso" : "spento") al prossimo avvio del programma, o rimetti l'interruttore."
+            return L("Sulla telecamera è %@%@: viene %@ al prossimo avvio del programma, o rimetti l'interruttore.",
+                     s ? L("acceso") : L("spento"), when, node.flag ? L("acceso") : L("spento"))
         }
         // cambia subito sulla telecamera; «salva» solo se il valore non e' quello salvato
-        return "Sulla telecamera: \(s ? "acceso" : "spento")\(when)."
-            + (unsavedValue ? " Salva per tenerlo anche dopo un riavvio del programma." : "")
+        return L("Sulla telecamera: %@%@.", s ? L("acceso") : L("spento"), when)
+            + (unsavedValue ? " " + L("Salva per tenerlo anche dopo un riavvio del programma.") : "")
     }
 
     func remember(_ s: Bool?) {
@@ -585,11 +591,11 @@ struct TrackingSection: View {
         runCameraEvents(["--rilevamento", name]) { text, _ in
             busy = false
             let d = DetectionStatus(json: text)
-            if let e = d.error { note = "Stato non letto: \(e)" + reachHint(e, ", poi premi «Rileggi»"); return }
+            if let e = d.error { note = L("Stato non letto: %@", e) + reachHint(e, button: L("Rileggi")); return }
             note = nil
             remember(d.items.first { $0.name == "Inseguimento" && $0.present }?.on)
             noTracking = cameraState == nil
-            if noTracking { note = "La telecamera non ha l'inseguimento: l'interruttore non ha effetto." }
+            if noTracking { note = L("La telecamera non ha l'inseguimento: l'interruttore non ha effetto.") }
         }
     }
 
@@ -599,7 +605,7 @@ struct TrackingSection: View {
         runCameraEvents(["--inseguimento", on ? "si" : "no", name]) { text, _ in
             busy = false
             let d = DetectionStatus(json: text)
-            if let e = d.error { note = "Non applicato alla telecamera: \(e)" + reachHint(e); cameraState = nil; model.trackingState[name] = nil; return }
+            if let e = d.error { note = L("Non applicato alla telecamera: %@", e) + reachHint(e); cameraState = nil; model.trackingState[name] = nil; return }
             remember(d.items.first { $0.name == "Inseguimento" && $0.present }?.on)
         }
     }

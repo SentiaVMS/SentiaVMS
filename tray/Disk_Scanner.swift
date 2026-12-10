@@ -84,7 +84,7 @@ enum DiscoScanner {
             if found && !s.cameras.contains(where: { $0.name == name }) { s.cameras.append(DiscoCamera(name: name, active: false, keepDays: 1, known: false)) }
         }
         s.entries = Array(acc.values)
-        if let program, !cancelled() { progress("Programma e modelli"); s.programBytes = tree(program, cancelled: cancelled).0 }
+        if let program, !cancelled() { progress(L("Programma e modelli")); s.programBytes = tree(program, cancelled: cancelled).0 }
         // .venv e models di CODE sono collegamenti alla cartella del servizio (26/11) e l'enumeratore non li segue:
         // senza questa somma i GB di python, venv e modelli finirebbero in «Altro sul Mac». Mai contata due volte.
         if let service, !cancelled(), fm.fileExists(atPath: service.path) { s.programBytes += tree(service, cancelled: cancelled).0 }
@@ -97,7 +97,7 @@ enum DiscoScanner {
                                          total: Int64(v?.volumeTotalCapacity ?? 0), free: Int64(v?.volumeAvailableCapacity ?? 0))
         }
         if !cancelled(), fm.fileExists(atPath: foro.path) {
-            progress("Analisi forense"); s.forensicBytes = tree(foro, cancelled: cancelled).0
+            progress(L("Analisi forense")); s.forensicBytes = tree(foro, cancelled: cancelled).0
             // le prove dell'indagine ruotano con le registrazioni (2/12): nessuna crescita senza tetto da prevedere
         }
         s.date = Date()

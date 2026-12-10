@@ -26,6 +26,7 @@ if str(BASE) not in sys.path:   # l'app lancia gli script con python -I
     sys.path.insert(0, str(BASE))
 import percorsi  # noqa: E402
 sys.path.insert(0, str(BASE))  # lanciato anche con python -I
+from lingua import t  # noqa: E402
 CONFIG = percorsi.config()
 TOKEN = percorsi.dato("smartlife_token.json")
 QR = percorsi.dato("smartlife_qr.png")
@@ -38,8 +39,7 @@ log = logging.getLogger("sentiavms")
 def user_code(cfg: dict) -> str:
     c = str((cfg.get("smart_life") or {}).get("codice_utente", "")).strip()
     if not c or "INSERISCI" in c:
-        raise SystemExit("Codice utente Smart Life non compilato: config.json -> smart_life.codice_utente "
-                         "(app Smart Life -> Io -> ingranaggio -> Codice utente).")
+        raise SystemExit(t("Codice utente Smart Life non compilato: config.json -> smart_life.codice_utente (app Smart Life -> Io -> ingranaggio -> Codice utente)."))
     return c
 
 
@@ -58,10 +58,10 @@ def login(cfg: dict, wait_s: float = 180) -> bool:
     try:
         r = lc.qr_code(CLIENT_ID, SCHEMA, code)
     except Exception as e:
-        print(f"ERRORE cloud Smart Life non raggiungibile ({e})", flush=True)
+        print("ERRORE " + t("cloud Smart Life non raggiungibile ({dettaglio})", dettaglio=e), flush=True)
         return False
     if not r.get("success"):
-        print("ERRORE QR code non ottenuto:", r.get("msg") or r.get("code") or r, flush=True)
+        print("ERRORE " + t("QR code non ottenuto: {motivo}", motivo=r.get("msg") or r.get("code") or r), flush=True)
         return False
     token = r["result"]["qrcode"]
     qrcode.make(f"tuyaSmart--qrLogin?token={token}").save(QR)
@@ -78,7 +78,7 @@ def login(cfg: dict, wait_s: float = 180) -> bool:
             print("OK", flush=True)
             return True
     QR.unlink(missing_ok=True)
-    print("ERRORE accesso non completato entro 3 minuti: riprova", flush=True)
+    print("ERRORE " + t("accesso non completato entro 3 minuti: riprova"), flush=True)
     return False
 
 

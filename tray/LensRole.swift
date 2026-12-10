@@ -6,7 +6,7 @@ import SwiftUI
 // del principale registra uno spezzone con gli stessi secondi prima e dopo (EVENTS/DETTAGLIO). Senza ruolo i due
 // obiettivi sono indipendenti, come due telecamere separate. Nel file: voce «ruolo» dell'obiettivo.
 
-let lensRoles: [(key: String, title: String)] = [("", "Indipendente"), ("principale", "Principale"), ("dettaglio", "Dettaglio")]
+let lensRoles: [(key: String, title: String)] = [("", L("Indipendente")), ("principale", L("Principale")), ("dettaglio", L("Dettaglio"))]
 
 func lensRole(_ cam: JNode) -> String {
     let r = cam.child("ruolo")?.text ?? ""
@@ -43,7 +43,7 @@ func setLensRole(_ cam: JNode, _ role: String) {
 /// Nome breve di un obiettivo per i testi: «Inferiore · teleobiettivo motorizzato».
 func lensShortName(_ c: JNode) -> String {
     guard let l = cameraLens(c) else { return cameraName(c) }
-    return l.name.replacingOccurrences(of: "Obiettivo ", with: "").capitalized
+    return (l.word.isEmpty ? l.name.replacingOccurrences(of: "Obiettivo ", with: "") : l.word).capitalized
 }
 
 struct LensRoleSection: View {
@@ -60,7 +60,7 @@ struct LensRoleSection: View {
                 } label: {
                     HStack(spacing: 6) {
                         Text("Compito dell'obiettivo")
-                        InfoButton(text: "Principale: l'obiettivo che analizza le immagini (persone, veicoli, accecamento). L'altro diventa da solo «dettaglio»: non analizza, ma a ogni evento del principale registra anche lui uno spezzone, con gli stessi secondi prima e dopo. Utile con un obiettivo grandangolare che vede tutta la scena e un teleobiettivo puntato su un passaggio obbligato (cancello, porta): il volto e la targa vengono più grandi e servono all'analisi forense. Indipendente: i due obiettivi funzionano come due telecamere separate.", title: "Compito dell'obiettivo")
+                        InfoButton(text: L("Principale: l'obiettivo che analizza le immagini (persone, veicoli, accecamento). L'altro diventa da solo «dettaglio»: non analizza, ma a ogni evento del principale registra anche lui uno spezzone, con gli stessi secondi prima e dopo. Utile con un obiettivo grandangolare che vede tutta la scena e un teleobiettivo puntato su un passaggio obbligato (cancello, porta): il volto e la targa vengono più grandi e servono all'analisi forense. Indipendente: i due obiettivi funzionano come due telecamere separate."), title: L("Compito dell'obiettivo"))
                     }
                 }
                 .pickerStyle(.segmented)
@@ -73,14 +73,14 @@ struct LensRoleSection: View {
         let other = sib.map(lensShortName).joined(separator: ", ")
         switch lensRole(cam) {
         case "principale":
-            return "Questo obiettivo fa l'analisi. A ogni evento registra anche uno spezzone di dettaglio dall'obiettivo \(other), con gli stessi secondi prima e dopo (cartella DETTAGLIO accanto agli eventi). Con «Estraneo nella proprietà» su Telegram arriva anche il dettaglio."
+            return L("Questo obiettivo fa l'analisi. A ogni evento registra anche uno spezzone di dettaglio dall'obiettivo %@, con gli stessi secondi prima e dopo (cartella DETTAGLIO accanto agli eventi). Con «Estraneo nella proprietà» su Telegram arriva anche il dettaglio.", other)
         case "dettaglio":
             if detailPrincipal(cam, in: cams) != nil {
-                return "Lascialo puntato su un passaggio obbligato (cancello, porta): volto e targa vengono più grandi."
+                return L("Lascialo puntato su un passaggio obbligato (cancello, porta): volto e targa vengono più grandi.")
             }
-            return "Nessun obiettivo principale in questa telecamera: scegli «Principale» sull'altro obiettivo, altrimenti questo funziona come indipendente."
+            return L("Nessun obiettivo principale in questa telecamera: scegli «Principale» sull'altro obiettivo, altrimenti questo funziona come indipendente.")
         default:
-            return "I due obiettivi funzionano come due telecamere separate, ognuno con le sue impostazioni."
+            return L("I due obiettivi funzionano come due telecamere separate, ognuno con le sue impostazioni.")
         }
     }
 

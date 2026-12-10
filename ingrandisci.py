@@ -24,6 +24,7 @@ from pathlib import Path
 BASE = Path(__file__).resolve().parent
 sys.path.insert(0, str(BASE))
 import percorsi  # noqa: E402
+from lingua import t  # noqa: E402
 
 PESI = "ingrandimento/RealESRGAN_x4plus.pth"
 LATO_MAX_INGRESSO_IA = 400      # lato massimo dell'area data al modello (x4 -> 1600 px)
@@ -235,7 +236,7 @@ def run(cfg, q: dict) -> dict:
     from PIL import Image
     mode = q.get("modo") or "fedele"
     factor = max(1.5, min(float(q.get("fattore") or 3), 4.0))
-    photo, video, t, zone = _source(cfg, q)
+    photo, video, sec, zone = _source(cfg, q)
     zone = zone or [0, 0, 1, 1]
     x0, y0, x1, y1 = [float(v) for v in zone]
     x0, y0, x1, y1 = max(0.0, min(x0, x1)), max(0.0, min(y0, y1)), min(1.0, max(x0, x1)), min(1.0, max(y0, y1))
@@ -244,12 +245,12 @@ def run(cfg, q: dict) -> dict:
     info = {"modo": mode, "zona": [round(x0, 4), round(y0, 4), round(x1, 4), round(y1, 4)]}
     if video:
         n = max(3, min(int(q.get("fotogrammi") or 9), 15))
-        frames = _frames(video, t, n, (x0, y0, x1, y1))
+        frames = _frames(video, sec, n, (x0, y0, x1, y1))
         if not frames:
             raise ValueError("fotogrammi non estratti dal filmato")
         base_arr, used = _stack(frames)
         base = Image.fromarray(base_arr)
-        info.update(fonte=f"{Path(video).name} a {t:.1f} s", fotogrammi_combinati=used, fotogrammi_letti=len(frames))
+        info.update(fonte=f"{Path(video).name} a {sec:.1f} s", fotogrammi_combinati=used, fotogrammi_letti=len(frames))
         if used < 3:
             info["nota_fotogrammi"] = "la scena cambiava troppo fra i fotogrammi: usato solo quello dell'istante"
     else:
@@ -259,7 +260,7 @@ def run(cfg, q: dict) -> dict:
     info["area_originale_px"] = list(base.size)
     if mode == "ia":
         out = ai_upscale(base)
-        out = _stamp(out, "Ricostruita dall'IA: dettagli possibili inventati")
+        out = _stamp(out, t("Ricostruita dall'IA: dettagli possibili inventati"))    # scritta sull'immagine
         info["nota"] = ("Ingrandimento con IA: toglie sgranatura e compressione ma RICOSTRUISCE dettagli che possono "
                         "non esserci. Utile per capire forma e tipo (persona, animale, oggetto); NON usarlo per "
                         "riconoscere un volto, leggere una targa o identificare qualcuno.")

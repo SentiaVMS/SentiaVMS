@@ -1,0 +1,645 @@
+{
+ "titolo": "SentiaVMS — User manual",
+ "lingua": "en",
+ "edizione": "December 10, 2026",
+ "sezioni": [
+  {
+   "id": "welcome-to-sentiavms",
+   "capitolo": "Welcome to SentiaVMS",
+   "titolo": "Welcome to SentiaVMS",
+   "testo": "SentiaVMS turns your Mac into a video surveillance system for your home. It reads the cameras over your home network, recognises people, vehicles and animals with artificial intelligence models that run on the Mac, and alerts you only when it really matters. No video ever leaves your home and there are no subscriptions.\n[Immagine: How SentiaVMS works: from the cameras to the alerts, all on the Mac]",
+   "immagini": [
+    {
+     "file": "en/illustrazioni/come_funziona.png",
+     "didascalia": "How SentiaVMS works: from the cameras to the alerts, all on the Mac"
+    }
+   ]
+  },
+  {
+   "id": "welcome-to-sentiavms/what-it-does-in-short",
+   "capitolo": "Welcome to SentiaVMS",
+   "titolo": "What it does, in short",
+   "testo": "- Watches the cameras over your home network. It works with RTSP and ONVIF cameras from many brands, including\n  Tuya / Smart Life and EZVIZ, without going through the manufacturer's cloud.\n- Alerts you for two events only. “Stranger on the property”: a confirmed person who steps into an area you drew\n  and who is not recognised as a family member. “Camera blinded or covered”: someone dazzles, covers or dirties a\n  camera.\n- Reaches you wherever you like. Telegram (photo and video), announcements on Alexa Echo devices, the alarm panel\n  and automations (Tuya and Shelly lights and plugs).\n- Learns who belongs at home. Family members, neighbours, vehicles and animals you classify no longer trigger\n  pointless alerts.\n- Keeps a tidy archive. Every event has a photo and a video; people and vehicles are grouped by identity; habits\n  show up in the behaviour analysis.\n- Answers your questions. An assistant in the app looks through the events and answers with tables, charts,\n  images and videos.\n- Makes the house look lived in. Presence simulation switches Shelly lights on and off in the evening.",
+   "immagini": []
+  },
+  {
+   "id": "welcome-to-sentiavms/how-to-read-this-manual",
+   "capitolo": "Welcome to SentiaVMS",
+   "titolo": "How to read this manual",
+   "testo": "The manual follows the order in which you usually discover the app: installation, first camera, alerts, then everyday use (Live view, events, forensic analysis, assistant) and the system settings. At the end you will find the most common problems, how to send us a report, and a glossary.\nNote: The pictures in this manual show an invented home: the cameras “Entrance”, “Courtyard”, “Driveway” and “Lounge”, the people “Anna”, “Dario” and “Marta” and the devices are all fictional.\nThe words used in the app always have the same meaning:\n- program: SentiaVMS running on the Mac (on or off);\n- surveillance: the cameras that are switched on and being analysed (active or stopped);\n- camera on / off: a camera that SentiaVMS is watching or not;\n- “inside” / “outside” area: the parts of the property you draw on a camera's image.",
+   "immagini": []
+  },
+  {
+   "id": "installation",
+   "capitolo": "Installation",
+   "titolo": "Installation",
+   "testo": "",
+   "immagini": []
+  },
+  {
+   "id": "installation/what-you-need",
+   "capitolo": "Installation",
+   "titolo": "What you need",
+   "testo": "Mac | with an Apple processor (M1 or later)\nMemory | 96 GB or more: the model that checks every detection and answers in the chat takes up about 60\nmacOS | 14 or later\nDisk space | about 70 GB for the models, plus the recordings\nCameras | at least one camera that can be reached on your home network (Wi-Fi or cable)\nPython, the libraries and ffmpeg are already inside the app: there is nothing else to install.",
+   "immagini": []
+  },
+  {
+   "id": "installation/1-copy-the-app-to-applications",
+   "capitolo": "Installation",
+   "titolo": "1. Copy the app to Applications",
+   "testo": "Open SentiaVMS.dmg. The disk window shows the steps at a glance: drag the SentiaVMS icon onto the Applications folder and wait for the copy to finish (about half a minute). Next to it there is also “Start here”, an illustrated guide to the same steps that opens in your browser.\n[Immagine: The disk window: drag SentiaVMS into the Applications folder]",
+   "immagini": [
+    {
+     "file": "en/immagini/finestra_disco.png",
+     "didascalia": "The disk window: drag SentiaVMS into the Applications folder"
+    }
+   ]
+  },
+  {
+   "id": "installation/2-the-first-launch-open-anyway",
+   "capitolo": "Installation",
+   "titolo": "2. The first launch: “Open Anyway”",
+   "testo": "SentiaVMS is free and does not carry Apple's paid signature, so the first time, macOS blocks it. You only need to unblock it once:\n1. Open SentiaVMS from the Applications folder. A message appears saying that it could not be verified: press\n   Done.\n2. Open System Settings › Privacy & Security, scroll down to “Security” and press Open Anyway next to\n   “‘SentiaVMS’ was blocked to protect your Mac”.\n3. Open SentiaVMS again and press Open.\nWarning: Until you press “Open Anyway”, opening the app again only shows the same message: there is no need to keep trying.\nTip: If you use Terminal, you can skip these steps with a single command, after copying the app: xattr -dr com.apple.quarantine /Applications/SentiaVMS.app",
+   "immagini": []
+  },
+  {
+   "id": "installation/3-the-setup-assistant",
+   "capitolo": "Installation",
+   "titolo": "3. The setup assistant",
+   "testo": "On the first launch the setup assistant opens. It guides you through a few steps, and comes back by itself if something is missing.\n[Immagine: The first step: SentiaVMS checks that the Mac is suitable]\nWelcome. The assistant checks the processor, the memory and the free space and tells you whether the Mac is suitable.\nmacOS permissions. SentiaVMS needs just one permission: to see the cameras on your home network. Press Ask for permission now: macOS shows a window saying “‘SentiaVMS’ would like to find and connect to devices on your local network”. Press Allow (it may appear twice, once for the app and once for the surveillance running in the background). The assistant checks straight away that the permission works.\n[Immagine: The “Local Network” permission explained before macOS asks for it]\nNote: By default the recordings go into the Movies folder (~/Movies/SentiaVMS): macOS asks nothing to write there. If later on you choose another folder, for example on the Desktop or on an external disk, macOS will ask for permission for that one: press “Allow”.\nWhat do you want to install. The first two parts are always needed; the others add features and can be added or removed later.\n[Immagine: Choose the features: next to each one, the space it takes up]\nFeature | What it is for\nRecognition of people and vehicles | finds people, vehicles and animals in the images (always)\nSecond check and assistant | checks every detection before alerting you and answers in the chat (always)\nRecognising who has been by before | recognises family members and neighbours from build and clothing\nVehicles and number plates | recognises vehicles that come back and reads number plates that are close enough\nFace recognition | recognises people by their face when the camera is close enough\nImage enlargement | lets the assistant enlarge a detail of a photo or a video\nWhere the models come from. The recognition models do not belong to SentiaVMS: each has its own authors and its own terms of use, shown with a link to the model's page. To continue, you accept them.\n[Immagine: Authors and licences of the models]\nDownloading the models. The Mac downloads them directly from their distributors (about 62 GB in total). You can keep using the Mac; if you close the app or the connection drops, next time it picks up where it left off.\nAll set. The app opens on the “Getting started” page.\n[Immagine: End of the installation]\nTip: To add or remove a feature later: SentiaVMS icon in the menu bar › Advanced › Recognition models…",
+   "immagini": [
+    {
+     "file": "en/immagini/installazione_1.png",
+     "didascalia": "The first step: SentiaVMS checks that the Mac is suitable"
+    },
+    {
+     "file": "en/immagini/installazione_2.png",
+     "didascalia": "The “Local Network” permission explained before macOS asks for it"
+    },
+    {
+     "file": "en/immagini/installazione_3.png",
+     "didascalia": "Choose the features: next to each one, the space it takes up"
+    },
+    {
+     "file": "en/immagini/installazione_4.png",
+     "didascalia": "Authors and licences of the models"
+    },
+    {
+     "file": "en/immagini/installazione_6.png",
+     "didascalia": "End of the installation"
+    }
+   ]
+  },
+  {
+   "id": "installation/updating-and-uninstalling",
+   "capitolo": "Installation",
+   "titolo": "Updating and uninstalling",
+   "testo": "To update, just replace the app in Applications with the new one: settings, recordings, analyses and models stay where they are. If an update needs an extra permission or some extra setting up, the setup assistant opens again by itself.\nTo uninstall, quit SentiaVMS (icon › Quit SentiaVMS…) and move the app to the Bin. The data stays in ~/Library/Application Support/SentiaVMS and the recordings in their folder: delete them by hand if you no longer need them.",
+   "immagini": []
+  },
+  {
+   "id": "first-steps",
+   "capitolo": "First steps",
+   "titolo": "First steps",
+   "testo": "",
+   "immagini": []
+  },
+  {
+   "id": "first-steps/the-main-window",
+   "capitolo": "First steps",
+   "titolo": "The main window",
+   "testo": "SentiaVMS has a single window with the menu on the left:\n- Live view: the cameras live;\n- Events and recordings: every event with photo and video, the continuous recordings, clips and screenshots;\n- Forensic analysis: classifying who or what went by, people, vehicles, learned things and behaviour;\n- Assistant: the chat that answers questions about the surveillance data;\n- Settings: cameras, alerts, channels and system.\nWhen the app is open, the SentiaVMS icon appears in the menu bar at the top. The open app, the icon and the surveillance go together: as long as the icon is there, the cameras that are on are analysed even with the window closed.",
+   "immagini": []
+  },
+  {
+   "id": "first-steps/the-icon-in-the-menu-bar",
+   "capitolo": "First steps",
+   "titolo": "The icon in the menu bar",
+   "testo": "From the icon you can reach everything without opening the window:\n- the status in a few words and the Alerts line (how many cameras will really alert you);\n- Cameras: turn the cameras on and off one by one, all of them, only the outdoor or only the indoor ones, or\n  Choose cameras… to change several in one go;\n- Live view…, Events and recordings…, Forensic analysis…, Settings…, Disk space…;\n- Advanced: open the recordings folder in the Finder, the program log, the settings file (for experts),\n  Recognition models…, User manual and Report a problem…;\n- Quit SentiaVMS…: closes the app and stops the surveillance, after finishing the work in progress (for example an\n  event that is being recorded).\nThe icon changes its look: all well, there is a problem to look at, surveillance stopped. Next to it an orange number may appear: these are the events still to classify in the forensic analysis.\nTip: In Settings › General choose whether SentiaVMS should keep running in the background when you close the window (usually yes: the surveillance carries on) and whether it should open when you log in to the Mac.",
+   "immagini": []
+  },
+  {
+   "id": "first-steps/the-getting-started-page",
+   "capitolo": "First steps",
+   "titolo": "The “Getting started” page",
+   "testo": "As long as something is missing for you to receive your first alerts, Settings opens on “Getting started”. There are three steps, and each one can be done again whenever you like:\n1. Add a camera (chapter “Cameras”);\n2. Draw the “inside” areas of the property on the camera's image: without an “inside” area the “Stranger on the\n   property” alert never goes off;\n3. Connect Telegram and send a test message (chapter “Alerts and channels”).\n[Immagine: The “Getting started” page with the three steps completed]",
+   "immagini": [
+    {
+     "file": "en/immagini/iniziare.png",
+     "didascalia": "The “Getting started” page with the three steps completed"
+    }
+   ]
+  },
+  {
+   "id": "first-steps/saving-changes",
+   "capitolo": "First steps",
+   "titolo": "Saving changes",
+   "testo": "In Settings, changes are written with Save (bottom right, or ⌘S). Bottom left there is always the status: “All saved” or “Unsaved changes”. There is no need to restart anything: the surveillance puts the changes to use by itself, within a few seconds, and only the ones that changed. If you switch camera or page with unsaved changes, the app asks whether to save them.\nAt the top left of Settings there is Search for a setting: type a word (“pause”, “fog”, “Telegram”) and you jump to the right item. Items with an i next to them have an explanation: hover over it with the mouse.\nThis manual is always at hand: Help › User manual menu (⌘?). And you can ask the assistant directly (“how do I connect Telegram?”): it knows the manual and shows you the right screenshots.",
+   "immagini": []
+  },
+  {
+   "id": "cameras",
+   "capitolo": "Cameras",
+   "titolo": "Cameras",
+   "testo": "SentiaVMS reads the cameras' video over your home network using the RTSP and ONVIF protocols, which almost all IP cameras offer. It does not go through the manufacturer's cloud: the camera just has to be reachable from the Mac.",
+   "immagini": []
+  },
+  {
+   "id": "cameras/adding-a-camera",
+   "capitolo": "Cameras",
+   "titolo": "Adding a camera",
+   "testo": "In Settings, below the list of cameras, press Add camera…. A four-step procedure opens: Brand, Camera, Connection, Summary.\n\n1. Brand:\nLook up the brand by typing its name, or pick it from Most popular or All brands. If you don't know the brand, or want to see what is on the network, press Search for cameras on the network: in about 25 seconds SentiaVMS lists the cameras that answer, with Use this one to fill in the model and address for you. The ones already added are marked “Already added”.\n[Immagine: Choose the camera's brand]\nFor Tuya / Smart Life and EZVIZ the second step is an automatic search. With Tuya, if you have connected your Tuya Cloud account (Settings › Tuya Cloud), the list shows the cameras on the account with their names, and the controls to move them come ready to use.\n\n2. Camera:\nChoose the model. If the brand has no fixed path for the video, choose I have the RTSP address: you will find it in the camera's manual or app.\n\n3. Connection:\nAt the top, Before you continue explains what to switch on in the camera so that the Mac can read it (for example RTSP or ONVIF in the manufacturer's app). Then enter name, IP address, user and password and press Test connection: SentiaVMS takes a frame and shows it to you. You need the test to go on.\n[Immagine: Connection: the manufacturer's instructions, then address and credentials]\nTip: You will find the camera's IP address in the manufacturer's app or in the router's list of devices. It is best to reserve it in the router (DHCP): that way it doesn't change and SentiaVMS always finds the camera.\n\n4. Summary:\nSay whether the camera is motorised (it pans and tilts: the controls to move it appear in the Live view) and where it is: indoors or outdoors. The position is used to turn indoor or outdoor cameras on and off together, from the menu and from Telegram. With Turn on now the camera starts analysing people and vehicles as soon as you save.\n[Immagine: The summary before adding]\nPress Add, then Save at the bottom: only then does the camera start.",
+   "immagini": [
+    {
+     "file": "en/immagini/aggiungi_marca.png",
+     "didascalia": "Choose the camera's brand"
+    },
+    {
+     "file": "en/immagini/aggiungi_collegamento.png",
+     "didascalia": "Connection: the manufacturer's instructions, then address and credentials"
+    },
+    {
+     "file": "en/immagini/aggiungi_riepilogo.png",
+     "didascalia": "The summary before adding"
+    }
+   ]
+  },
+  {
+   "id": "cameras/the-brands-in-the-catalogue",
+   "capitolo": "Cameras",
+   "titolo": "The brands in the catalogue",
+   "testo": "SentiaVMS already knows the addresses, users and setup steps of these brands:\nACTi · Amcrest · Annke · Aqara · Avigilon · Axis · Bosch · Ctronics · D-Link · Dahua · Escam · Eufy · EZVIZ · Foscam · GeoVision · Grandstream · Hanwha Vision (Wisenet) · Hikvision · HiLook · Hiseeu · Honeywell · i-PRO (ex Panasonic) · Imou · Jooan · Lorex · Milesight · Mobotix · Provision-ISR · Reolink · Sonoff · Sony · Sricam · Swann · Synology · TP-Link Tapo · TP-Link VIGI · TRENDnet · Tuya / Smart Life · Ubiquiti UniFi · Uniview (UNV) · Vivotek · Vstarcam · Wansview · Wyze · XMEye / iCSee (Xiongmai)\nSome brands are not compatible because their cameras only work with the manufacturer's cloud and do not offer the video on the local network:\nArlo · Blink · Google Nest · Netatmo · Ring · SimpliSafe · Xiaomi / Mi Home · YI / Kami\nA camera of another brand works anyway if it offers RTSP: choose Other brand and enter the RTSP address.",
+   "immagini": []
+  },
+  {
+   "id": "cameras/the-camera-s-card",
+   "capitolo": "Cameras",
+   "titolo": "The camera's card",
+   "testo": "Each camera has its own card in Settings. The sections are in order of importance.\n[Immagine: A camera's card]\nCamera. Name, position (indoor or outdoor), brand and model, IP address, user and password. Camera on has it watched and analysed. Test connection checks that the video arrives. Advanced connection settings shows the full address, for anyone who needs to correct it by hand.\nAlerts from this camera. A line says, in words, whether the camera really alerts you and for what: “Ready: it alerts you for Stranger on Telegram…”, or what is missing, with the button to fix it.\nNotifications. The two events that can alert you, each with its own switch, the channels (Telegram, Alexa), what to set off (Alarm (panel), Automations) and the pause between two alerts. The chapter “Alerts and channels” explains them in detail. Send a test alert sends a fake alert on the chosen channels.\nProperty areas. The “inside” and “outside” areas drawn on the image (see below).\nRecording. With Continuous recording off (the default) only the events are saved, with a few seconds before and after. When it is on, the camera records all day, one file per day. Keep recordings for how many days (1 = today and yesterday).\nView protection. The sensitivity of the blinding check and the highlight compensation (HLC): at night it tones down headlights and torches so you can see better who is there. The recordings do not change.\nOther adjustments. Fine-tuning items, such as the fog filter (automatic by default). Usually you don't need them.\nDelete camera removes it from Settings; the recordings already made stay in their folder.",
+   "immagini": [
+    {
+     "file": "en/immagini/telecamera.png",
+     "didascalia": "A camera's card"
+    }
+   ]
+  },
+  {
+   "id": "cameras/the-inside-and-outside-areas",
+   "capitolo": "Cameras",
+   "titolo": "The “inside” and “outside” areas",
+   "testo": "The “Stranger on the property” alert goes off when a person sets foot in an “inside” area. The areas are drawn on the ground, because what counts is where the person puts their feet.\n1. In the Property areas section press Draw an area.\n2. Click on the image to place the points of the outline, following the real shape of the ground (a lawn, the drive,\n   the courtyard). The points can be dragged.\n3. Close the outline by clicking on the first point, then choose Inside the property or Outside the property.\n4. Press Save.\nEverything that is not “inside” counts as outside the property: this is used by the behaviour analysis (who comes in and who goes out).\nWarning: The areas apply to that view. If the camera is turned, SentiaVMS notices and reports it: the areas no longer match until the camera is back in position. Only draw areas on fixed cameras.\nIf the image changes a lot at night (infrared), press Add an image (e.g. at night): SentiaVMS will recognise the view in the dark too. Check the current view checks straight away that the camera is in its place.",
+   "immagini": []
+  },
+  {
+   "id": "cameras/cameras-with-two-lenses",
+   "capitolo": "Cameras",
+   "titolo": "Cameras with two lenses",
+   "testo": "Some cameras, such as the EZVIZ H9c, have two lenses: a fixed wide-angle one and a motorised one with zoom. In SentiaVMS they appear as a single camera with two lenses. In the Lenses section of the card choose the roles:\n- main: the fixed lens, which analyses the scene and on which the areas are drawn;\n- detail: the motorised lens. For every event SentiaVMS also saves its video, and sends its close-up photo after\n  the main one. If at that moment it was not framing the person, the event says so (“not framed”) and remains valid.",
+   "immagini": []
+  },
+  {
+   "id": "cameras/turning-cameras-on-and-off",
+   "capitolo": "Cameras",
+   "titolo": "Turning cameras on and off",
+   "testo": "A camera that is off does not record, does not analyse and does not alert, but its choices stay saved. You turn it on and off:\n- from the card (Camera on);\n- from the icon in the menu bar › Cameras (single ones, all, indoor, outdoor, or Choose cameras…);\n- from Telegram, with the bot's menu (chapter “The Telegram bot”);\n- from a schedule, which only turns them on at certain times.\nBefore turning a camera off SentiaVMS asks for confirmation, and if an event is being recorded or an automation is in progress, it tells you.",
+   "immagini": []
+  },
+  {
+   "id": "alerts-and-channels",
+   "capitolo": "Alerts and channels",
+   "titolo": "Alerts and channels",
+   "testo": "",
+   "immagini": []
+  },
+  {
+   "id": "alerts-and-channels/the-two-events-that-alert-you",
+   "capitolo": "Alerts and channels",
+   "titolo": "The two events that alert you",
+   "testo": "SentiaVMS analyses everything it sees, but alerts you for two events only. Everything else (people outside the property, vehicles, animals) stays recorded for the forensic analysis, without disturbing you.\nStranger on the property. It goes off when:\n1. recognition finds a person;\n2. the second check, a larger model, looks at the images again and confirms that it really is a person (and not a\n   dog, a shadow or a sheet blowing in the wind);\n3. the person sets foot in an “inside” area drawn for that camera;\n4. they are not recognised with certainty as a family member. If recognition is unsure, at night, with several people\n   or with a neighbour, the alert goes out anyway: better one alert too many than one too few.\nCamera blinded or covered. It goes off when a camera is dazzled by a direct light, covered, sprayed, or suddenly loses sharpness, for at least a few seconds. When the image is back to normal, a message says so. It works on cameras that are on with continuous analysis.\n[Immagine: The path of a “Stranger on the property” alert]",
+   "immagini": [
+    {
+     "file": "en/illustrazioni/percorso_avviso.png",
+     "didascalia": "The path of a “Stranger on the property” alert"
+    }
+   ]
+  },
+  {
+   "id": "alerts-and-channels/where-you-choose",
+   "capitolo": "Alerts and channels",
+   "titolo": "Where you choose",
+   "testo": "Each camera decides for itself, in its card, Notifications section: for each of the two events a switch, Send on (Telegram, Alexa), Starts (Alarm (panel), Automations) and the pause between two alerts (so you don't get ten messages for the same visit).\nThe What alerts you page (Settings, at the top of “Notifications and reactions”) sums it all up: for each camera it says whether it is ready, for which events and on which channels, or what is missing.\n[Immagine: “What alerts you”: the alert status of all the cameras]\nNote: “Ready” means that the alert really arrives: the camera is on, the event is active, there is an “inside” area, the channel is set up and someone receives it. If something is missing, the line says so, with the button to fix it.",
+   "immagini": [
+    {
+     "file": "en/immagini/avvisi.png",
+     "didascalia": "“What alerts you”: the alert status of all the cameras"
+    }
+   ]
+  },
+  {
+   "id": "alerts-and-channels/telegram",
+   "capitolo": "Alerts and channels",
+   "titolo": "Telegram",
+   "testo": "Telegram is the main channel: you get the photo of the person with the box around them, then the video of the event, and the buttons to reply (for example to stop the alarm or the automations).\nConnecting the bot.\n1. In Telegram open @BotFather, type /newbot and follow the instructions: at the end you receive the **bot\n   token**.\n2. In SentiaVMS open Settings › Telegram notifications and paste the token into Bot token.\n3. In Who receives notifications add the Telegram username of each person (for example @name).\n4. Each person opens the bot in Telegram and presses Start: “connected” appears next to their name.\n5. Press Send test message.\n[Immagine: The bot and who receives the notifications]\nPeople's permissions. When you add a person you give them a role: Family receives everything and can control the house; Neighbour only receives the photos from the chosen cameras, with no alarm, automations or commands. With Permissions… you choose item by item: alarm, automations, commands, cameras they see.\nTip: With neighbours who help keep the street safe, choose only the outdoor cameras for them: they will see who goes past the house, never the inside.",
+   "immagini": [
+    {
+     "file": "en/immagini/telegram.png",
+     "didascalia": "The bot and who receives the notifications"
+    }
+   ]
+  },
+  {
+   "id": "alerts-and-channels/alexa",
+   "capitolo": "Alerts and channels",
+   "titolo": "Alexa",
+   "testo": "SentiaVMS can have the alerts announced by the Echo devices in your home, with the photo on the Echo Show. You need a free Voice Monkey account, the service that makes the Echo devices speak. Settings › Alexa notifications › Set up Alexa… opens a guided procedure, one step at a time, with buttons to open the right pages. For the photo on the Echo Show, the procedure helps you create a free space on Cloudflare R2, where the photo is kept only for a short time.\n[Immagine: Alexa account, Echo devices and the announcement phrases]\nIn What Alexa says write the start of the phrase for each event and choose whether to say which camera and the time: below you see the preview (“Alexa will say: …”). Alexa only announces: replies are given from Telegram.",
+   "immagini": [
+    {
+     "file": "en/immagini/alexa.png",
+     "didascalia": "Alexa account, Echo devices and the announcement phrases"
+    }
+   ]
+  },
+  {
+   "id": "alerts-and-channels/alarm-panel",
+   "capitolo": "Alerts and channels",
+   "titolo": "Alarm (panel)",
+   "testo": "If you have a Tuya alarm panel, SentiaVMS can make it sound. Settings › Alarm (panel) › Choose the alarm panel from your Tuya account… (Tuya Cloud must be connected).\n[Immagine: The alarm panel and its rules]\n- Test mode: when on, it never sounds and only writes down what it would have done. Start like this.\n- Sound only if confirmed from Telegram: with the photo comes the question “Sound alarm” / “Ignore”; the siren\n  only goes off if someone presses “Sound alarm”.\n- Only if the alarm panel is armed and Time to cancel before the siren: without confirmation from Telegram, a\n  countdown starts that can be cancelled, and only with the alarm panel armed.\n- Don't sound again before: minimum time between two alarms.\nWarning: The real alarm only sounds if a person decides so on Telegram, unless you turn off “Sound only if confirmed from Telegram”. The assistant and connected apps can never control the alarm panel.",
+   "immagini": [
+    {
+     "file": "en/immagini/allarme.png",
+     "didascalia": "The alarm panel and its rules"
+    }
+   ]
+  },
+  {
+   "id": "alerts-and-channels/automations",
+   "capitolo": "Alerts and channels",
+   "titolo": "Automations",
+   "testo": "Automations switch on Tuya or Shelly switches when a camera sets them off: a floodlight, the porch lights, an outdoor siren. Settings › Automations › Add action: choose the device, what to do (on / off), after how long and for how long; then it goes back to how it was.\n[Immagine: The automations]\n- With Cancel from Telegram, the alert message has the “Cancel and restore” button, which immediately puts the\n  devices back to how they were.\n- After a cancellation, stay idle for: for a few minutes the automations don't start again (the alert still\n  arrives, with the “Activate now” button).\n- When an action has a duration, the device also gets a safety timer: if the Mac stops, it goes back by itself to how\n  it was. An action that stays on until “Cancel and restore” has no such timer.\nTo see the devices you need the Tuya Cloud and Shelly Cloud connections (Settings › Connections); then Update the device list. Commands travel over the local network whenever possible.",
+   "immagini": [
+    {
+     "file": "en/immagini/automazioni.png",
+     "didascalia": "The automations"
+    }
+   ]
+  },
+  {
+   "id": "alerts-and-channels/schedules",
+   "capitolo": "Alerts and channels",
+   "titolo": "Schedules",
+   "testo": "A schedule turns some cameras on only on certain days and at certain times, even if they are off in their card: for example the outdoor ones every night, from sunset to sunrise. What they send and what they set off is always decided by their card. When the schedule ends, or you stop it, the cameras go back to how they were.\n[Immagine: A night-time schedule]\nNew schedule… asks for the name, when (every day, some days of the week, dates or periods; all day, at night, by day or at certain times) and which cameras. Sunrise and sunset are worked out every day for the home location (Settings › General). Stop now stops the occurrence in progress; you can also do it from Telegram. Each start and end is announced with a message on Telegram.",
+   "immagini": [
+    {
+     "file": "en/immagini/programmazioni.png",
+     "didascalia": "A night-time schedule"
+    }
+   ]
+  },
+  {
+   "id": "live-view",
+   "capitolo": "Live view",
+   "titolo": "Live view",
+   "testo": "The Live view shows the cameras live. On the left choose which ones to see; the tiles arrange themselves in a grid. The choice and the layout are saved automatically.\n[Immagine: The Live view with three cameras]",
+   "immagini": [
+    {
+     "file": "en/immagini/live.png",
+     "didascalia": "The Live view with three cameras"
+    }
+   ]
+  },
+  {
+   "id": "live-view/in-the-grid",
+   "capitolo": "Live view",
+   "titolo": "In the grid",
+   "testo": "- Drag a tile onto another to swap their places.\n- Double-click or the button at the top right of the tile: full tile. Esc goes back to the grid.\n- High quality (at the top right of the window): a sharper image for all of them, more work for the Mac. Without\n  it, the grid uses the light stream and the image becomes sharp when you enlarge a camera.\n- Open in a new window (the first button at the top right) detaches the Live view into a separate window, to keep\n  for example on a second screen.\nAt the bottom of each tile, the name and the status icons: camera on, continuous recording, Telegram, Alexa, alarm, automations. Green = in use, grey = off. A click on an icon explains what that camera does and which events it alerts you for, with Open this camera's settings.",
+   "immagini": []
+  },
+  {
+   "id": "live-view/the-tile-s-buttons",
+   "capitolo": "Live view",
+   "titolo": "The tile's buttons",
+   "testo": "At the top right of each tile:\nButton | What it does\nSun | highlight compensation: reduces the glare of headlights and street lamps (automatic › always on › off). Only applies to the Live view\nCamera | full-resolution screenshot in the camera's SCREENSHOT folder\nCircle | full-resolution 10-second clip in the camera's CLIP folder\nArrows | full tile / shrink\nClips and screenshots can be found in Events and recordings and are not deleted automatically: you delete them.",
+   "immagini": []
+  },
+  {
+   "id": "live-view/full-tile",
+   "capitolo": "Live view",
+   "titolo": "Full tile",
+   "testo": "[Immagine: A camera in full tile]\n- Viewfinder: shows what the system recognises, with boxes over the video. Red: a person who counts; dashed\n  yellow: a person who doesn't count (too small or blurred); light blue: other objects. If the camera has areas drawn,\n  those appear too. If the camera is not being analysed, SentiaVMS asks for confirmation and analyses it only for the\n  Live view, with no events or alerts.\n- Movement controls: on motorised cameras a cross of arrows appears. Hold down an arrow to move the camera; when\n  you let go, it stops.\nWarning: If you turn a camera that has areas drawn, the areas no longer match until it is back in its previous position. SentiaVMS reports it.",
+   "immagini": [
+    {
+     "file": "en/immagini/live_pieno.png",
+     "didascalia": "A camera in full tile"
+    }
+   ]
+  },
+  {
+   "id": "live-view/if-the-video-doesn-t-arrive",
+   "capitolo": "Live view",
+   "titolo": "If the video doesn't arrive",
+   "testo": "The tile states the cause in plain words (camera off, wrong address or password, camera not reachable) and tries again by itself every few seconds. Check that the camera is on and on the network, then use Test connection in its card.",
+   "immagini": []
+  },
+  {
+   "id": "events-and-recordings",
+   "capitolo": "Events and recordings",
+   "titolo": "Events and recordings",
+   "testo": "This page gathers everything that has been saved: the events with photo and video, the continuous recordings, and the clips and screenshots taken from the Live view. It updates by itself as soon as a new file arrives (marked “New”).\n[Immagine: Events and recordings: collections, the day's cards and details]",
+   "immagini": [
+    {
+     "file": "en/immagini/eventi.png",
+     "didascalia": "Events and recordings: collections, the day's cards and details"
+    }
+   ]
+  },
+  {
+   "id": "events-and-recordings/the-collections",
+   "capitolo": "Events and recordings",
+   "titolo": "The collections",
+   "testo": "On the left:\n- Alerts sent: the events that really sent an alert (“Stranger on the property”, “Camera blinded or covered”);\n- All events: every recognised visit by a person;\n- Confirmed people: confirmed by the second check;\n- Not confirmed: the second check did not confirm a person (often animals, shadows, insects);\n- Vehicles: vehicles arriving, leaving and passing by;\n- Continuous recordings: the days recorded in full, for cameras with continuous recording;\n- Clips and Screenshots: the ones taken from the Live view.\nAt the top, filters for camera and period (today, tonight, last 7 days…), and Refresh.",
+   "immagini": []
+  },
+  {
+   "id": "events-and-recordings/an-event",
+   "capitolo": "Events and recordings",
+   "titolo": "An event",
+   "testo": "The cards are grouped by day (“Today”, “Yesterday”, …) with thumbnail, outcome and duration. Select one: the video and the details appear on the right.\n- Video / Photo: the video of the event (a few seconds before and after) or the photo with the box around the\n  recognised figure. With a detail lens there is also Detail.\n- ← → move through the video; ⌘← ⌘→ go to the newer or older event.\n- The buttons below the details: Classify… (opens the event in Forensic analysis, where you say who or what it\n  was), open in QuickTime, Show in Finder, Share and Bin.\n- Watch the recording from just before the event, if the camera records continuously.\nNote: Some cards have an orange label such as “Classifications pending”, “To decide in the analysis” or “Day to analyse”: that file is held. The automatic clean-up does not delete it until you do whatever is holding it; click on the label to find out what. If you move it to the Bin yourself, the app warns you first.",
+   "immagini": []
+  },
+  {
+   "id": "events-and-recordings/continuous-recordings",
+   "capitolo": "Events and recordings",
+   "titolo": "Continuous recordings",
+   "testo": "For each day a timeline from 0 to 24 shows the recorded stretch and the events. A click opens that stretch (10 minutes) in the player. Today's recording is still being written: you can watch it but not move it to the Bin.",
+   "immagini": []
+  },
+  {
+   "id": "events-and-recordings/where-the-files-are",
+   "capitolo": "Events and recordings",
+   "titolo": "Where the files are",
+   "testo": "Everything is in the recordings folder (by default ~/Movies/SentiaVMS, it can be changed in Settings › General), one folder per camera and per day. The videos also open with QuickTime or VLC.\nThe automatic clean-up deletes days older than what you chose in “Keep recordings for” for each camera, and the oldest days if the free space drops below the reserve (chapter “System”). Clips and screenshots are never deleted automatically.",
+   "immagini": []
+  },
+  {
+   "id": "forensic-analysis",
+   "capitolo": "Forensic analysis",
+   "titolo": "Forensic analysis",
+   "testo": "The forensic analysis is the organised archive of everything the cameras have seen: who went by, which vehicles, which animals and objects, and what the days were like. The more you classify, the more SentiaVMS learns to recognise by itself who belongs at home, and the fewer pointless alerts you get.\nThe tabs at the top: To classify, People, Vehicles, Learned, To archive, Overview.",
+   "immagini": []
+  },
+  {
+   "id": "forensic-analysis/to-classify",
+   "capitolo": "Forensic analysis",
+   "titolo": "To classify",
+   "testo": "This is where the detections the system cannot yet attribute arrive: events with people, figures seen by the cameras, vehicles. On the left the list, with filters by type (recorded events, presences), camera and kind; on the right the scene with the figure highlighted in the yellow box.\n[Immagine: To classify: the figure to classify is in the yellow box]\nFor each figure choose the group:\nGroup | When\nFamily | the people who live in the house\nNeighbours | neighbours, relatives, familiar people who often come by\nStrangers | people you don't know\nAnimals | the family dog, a cat, a wild animal\nObjects | something still mistaken for a figure (a sheet, a pot, a bush)\nNoise | rain, fog, insects, reflections\nYou can also give a name (optional): type it, or use Names already used or Choose from the people…. With a name, all the images of that person are gathered together in the People tab.\n- ⌘1 … ⌘6 choose the group; ⌘↩ saves.\n- Watch the video opens the event's video; Open in Events and recordings shows it on its page.\n- Multiple selection: ⌘-click or ⇧-click on several cards, then classify them all together. The **Also select the\n  other N cards like this one** button picks in one go the cards that the system considers the same.\n- With several people in the same scene, each one is shown on its own, cropped from the video, and is classified\n  separately.\n- After saving there is Undo.\nTip: Classifying objects and noise is not a waste of time: a classified object is learned, and next time it no longer becomes a false event.\n\nWhat the system does by itself:\nWhen it is very sure, SentiaVMS assigns a visit by itself to a person already classified (for example the same person, seen on the same day, wearing the same clothes). These assignments are checked afterwards: in the People and Vehicles tabs the To check filter shows them, with “It's …” to confirm or “It's someone else…” to correct.",
+   "immagini": [
+    {
+     "file": "en/immagini/da_classificare.png",
+     "didascalia": "To classify: the figure to classify is in the yellow box"
+    }
+   ]
+  },
+  {
+   "id": "forensic-analysis/people",
+   "capitolo": "Forensic analysis",
+   "titolo": "People",
+   "testo": "The list of all the classified people, with the group, the number of visits and the latest one. Select one to see the card: preview, group, Habits (from the behaviour analysis) and all the images.\n[Immagine: A person's card]\n- Rename with the pencil next to the name; the group is changed from the menu.\n- Preview: the star on an image chooses it as the person's photo.\n- Detaching: select the images that are not of this person and detach them; they become separate again.\n- Merging: ⌘-click on two or more people on the left, then Associate the selected…. When the system thinks two\n  cards are the same person but is not sure, it suggests it in Possibly the same people: “Merge” or “They're\n  different”.\n- All the images of … are actually… moves the whole person to another identity or to another group.\nPeople without a name appear as “Unnamed neighbour 3”, “Unnamed stranger 1” and so on.\nNote: Family members recognised with certainty do not set off “Stranger on the property”. That is why it pays to classify carefully in the first few weeks: this is how the system learns who belongs at home.",
+   "immagini": [
+    {
+     "file": "en/immagini/persone.png",
+     "didascalia": "A person's card"
+    }
+   ]
+  },
+  {
+   "id": "forensic-analysis/vehicles",
+   "capitolo": "Forensic analysis",
+   "titolo": "Vehicles",
+   "testo": "It works like People. Vehicles are recognised by their number plate, when the camera is close enough to read it, and by shape and colour. The number plate can be typed by hand in the vehicle's card. Vehicles never trigger alerts: they are there for the analysis.",
+   "immagini": []
+  },
+  {
+   "id": "forensic-analysis/learned",
+   "capitolo": "Forensic analysis",
+   "titolo": "Learned",
+   "testo": "The animals and objects the system has learned. For still objects (a sheet, a pot) this means they will no longer become events; for animals, that the system recognises them when they come back. Filters: All, Objects, Animals, To fix. Forget makes the system start from scratch with an object or animal learned by mistake.",
+   "immagini": []
+  },
+  {
+   "id": "forensic-analysis/to-archive-the-behaviour-analysis",
+   "capitolo": "Forensic analysis",
+   "titolo": "To archive: the behaviour analysis",
+   "testo": "Each day (from sunrise to the next sunrise) is analysed by itself, as soon as the events with people and vehicles of that day are classified. The analysis tells you what people and vehicles did: who came in and went out of the property, who passed by, who stopped, which vehicles arrived and left. Each behaviour is compared with the habits: Out of the ordinary, New, Seen before, As usual.\nFor each day to archive:\n1. read the day's report (camera coverage, timeline, alarms, what the system did);\n2. for the behaviours you want to keep, choose Keep as evidence (video and photo);\n3. press Archive….\nThe evidence you keep is copied into the analysis folder and stays there until you remove it (Show in Finder to hand it over). The other recordings of that day go back to the automatic clean-up.\nWarning: Until a day has been classified and archived, its videos with people and vehicles are held: the automatic clean-up does not delete them. If the archive grows too much, classify and archive the days you are behind on.",
+   "immagini": []
+  },
+  {
+   "id": "forensic-analysis/overview",
+   "capitolo": "Forensic analysis",
+   "titolo": "Overview",
+   "testo": "The overview sums up what people and vehicles usually do across all the analysed days: the usual time slots, the days of the week, the typical length of stay. Filters for people, vehicles, strangers and Only with habits. A habit is formed when a behaviour repeats at least 3 times on 3 different days.",
+   "immagini": []
+  },
+  {
+   "id": "assistant",
+   "capitolo": "Assistant",
+   "titolo": "Assistant",
+   "testo": "The assistant is a chat inside the app: you ask questions about the surveillance data in your own language and it looks through events, photos, videos and the archive, then answers with text, tables, charts, images and videos. It all runs on the Mac: no question and no image ever leaves your home.\n[Immagine: A conversation with the assistant]",
+   "immagini": [
+    {
+     "file": "en/immagini/assistente.png",
+     "didascalia": "A conversation with the assistant"
+    }
+   ]
+  },
+  {
+   "id": "assistant/using-it",
+   "capitolo": "Assistant",
+   "titolo": "Using it",
+   "testo": "1. Open Assistant and press Start chat. The assistant gets ready (the first time this takes a few tens of\n   seconds).\n2. Type your question, or click on one of the examples.\n3. While it works you see its reasoning scroll by and the Tools used; then the answer arrives.\nExample questions:\n- “How many events with people have there been in the last 7 days, per camera? Make me a chart.”\n- “Show me what happened last night after 8 pm on the outdoor cameras.”\n- “Which vehicles come back most often, and at what times?”\n- “What have the neighbours' habits been like over the last week?”\n- “Enlarge the person in the event at 19:22.”\n- “How do I draw an ‘inside’ area?” (the assistant knows this manual too)\nThe assistant can also do things: classify cards in the archive, turn cameras on or off, change settings. Its changes to the archive can be undone. It can never control the alarm panel or the automation devices.",
+   "immagini": []
+  },
+  {
+   "id": "assistant/when-it-switches-off",
+   "capitolo": "Assistant",
+   "titolo": "When it switches off",
+   "testo": "The assistant uses the same model as the second check, which takes up a lot of memory: that is why it only gets ready when you press Start chat and switches off by itself after a few minutes without questions (End after 10 min, at the top, can be changed) or with End chat.\nIf at that moment the cameras are checking a movement, the chat gives way for a few seconds (“I will carry on in a moment…”): the surveillance always comes first.\nNote: If the Mac's memory is almost full, the assistant says so before starting: close the apps that use a lot of it and try again.",
+   "immagini": []
+  },
+  {
+   "id": "assistant/conversations",
+   "capitolo": "Assistant",
+   "titolo": "Conversations",
+   "testo": "Each chat starts from scratch. Finished conversations stay in the column on the left: open one to read it again, and by writing in it you pick it up where it left off. New conversation opens an empty one.",
+   "immagini": []
+  },
+  {
+   "id": "presence-simulation",
+   "capitolo": "Presence simulation",
+   "titolo": "Presence simulation",
+   "testo": "When you are away, SentiaVMS can switch the lights at home on and off in the evening, differently every day, so that the house looks lived in. It uses Shelly plugs and switches, through your Shelly Cloud account.\n[Immagine: The presence simulation]",
+   "immagini": [
+    {
+     "file": "en/immagini/presenza.png",
+     "didascalia": "The presence simulation"
+    }
+   ]
+  },
+  {
+   "id": "presence-simulation/setting-it-up",
+   "capitolo": "Presence simulation",
+   "titolo": "Setting it up",
+   "testo": "1. Settings › Shelly Cloud: paste the authorisation key and the server address (in the Shelly app: User settings ›\n   Cloud authorisation key).\n2. Settings › Presence simulation › Update list from the Shelly cloud.\n3. Add device or Add a room and choose the behaviour for each light:\n   - Living area: for a long time, with breaks;\n   - Passing through: a few minutes, several times;\n   - Bedroom: at the end of the evening;\n   - Occasional: once, not every evening;\n   - All evening: from start to finish.\n4. Choose the start of the evening (usually at sunset, plus a few minutes), the end, the random variation\n   and the maximum rooms lit at once.\n5. Turn on Simulation on and save.\nPlan preview shows what would happen this evening. The “Next simulated evening” line says when it starts.",
+   "immagini": []
+  },
+  {
+   "id": "presence-simulation/when",
+   "capitolo": "Presence simulation",
+   "titolo": "When",
+   "testo": "In When choose Every evening, Some days (of the week) or Periods (from… to…, for holidays). With Also in the morning (if dark) some lights also come on early in the morning. Sunset is worked out every day for the home location (Settings › General).",
+   "immagini": []
+  },
+  {
+   "id": "presence-simulation/how-it-behaves",
+   "capitolo": "Presence simulation",
+   "titolo": "How it behaves",
+   "testo": "- During the simulation hours the chosen lights follow the plan: if one is on or off when it shouldn't be, it is\n  put right. At the end of the evening everything is switched off.\n- Outside those hours it touches nothing.\n- Each time a light is switched on, the device gets a timer: if the Mac stops, the lights go off by themselves.\n- Lights when there is a stranger: with the simulation on and in the dark, a “Stranger on the property” turns on\n  all the simulation's lights for a few minutes.\n- From Telegram you turn it on and off with Presence: turn on / turn off in the bot's menu.",
+   "immagini": []
+  },
+  {
+   "id": "system-settings",
+   "capitolo": "System settings",
+   "titolo": "System settings",
+   "testo": "",
+   "immagini": []
+  },
+  {
+   "id": "system-settings/general",
+   "capitolo": "System settings",
+   "titolo": "General",
+   "testo": "[Immagine: Settings › General]\n- Recordings folder: where events, recordings, clips and screenshots end up. By default ~/Movies/SentiaVMS.\n- Analysis folder: the permanent archive of people, vehicles, behaviour and evidence kept. By default inside the\n  recordings folder. An external disk that is always connected is fine too; a network folder is not.\n  When you change a folder, SentiaVMS moves the data by itself: on the same disk straight away, onto another disk\n  by copying it while the surveillance carries on, and it deletes the originals only after checking the copy.\n- Keep recordings for (new cameras): the starting value for the cameras you add.\n- Always keep free on the disk: the space reserve (20 GB by default).\n- Keep running in the background when you close the window and Open the app when you log in to the Mac.\n- Home location: the town, for sunrise and sunset (night-time schedules, presence simulation, darkness).\n  Change location… looks up the town by name.",
+   "immagini": [
+    {
+     "file": "en/immagini/generale.png",
+     "didascalia": "Settings › General"
+    }
+   ]
+  },
+  {
+   "id": "system-settings/disk-space",
+   "capitolo": "System settings",
+   "titolo": "Disk space",
+   "testo": "How much the recordings take up, how long the space will last and what can be deleted. It also opens from the icon › Disk space….\n[Immagine: Disk space]\n- Mac's disk: recordings, program and models, forensic analysis, other, free and reserve.\n- Recordings by type and How long it will last: the forecast of free space over the next few days.\n- Day by day: how much was recorded each day.\n- Cameras: the space taken by each one, with Keep for that can be changed.\n- Automatic clean-up: below the reserve, with cameras on, the oldest days are deleted (never today). It deletes\n  for good, without going through the Bin. Clips and screenshots are never touched.\n- Free up space… / Choose what to delete…: you choose what (events, recordings, clips, screenshots), from which\n  cameras and from which period; you see the preview first and the files go to the Bin.",
+   "immagini": [
+    {
+     "file": "en/immagini/spazio.png",
+     "didascalia": "Disk space"
+    }
+   ]
+  },
+  {
+   "id": "system-settings/performance",
+   "capitolo": "System settings",
+   "titolo": "Performance",
+   "testo": "How the Mac is working while it keeps watch: processor, graphics, memory, disk, network and how much the surveillance uses, with real-time charts. Technical details shows the values for experts.",
+   "immagini": []
+  },
+  {
+   "id": "system-settings/program-log",
+   "capitolo": "System settings",
+   "titolo": "Program log",
+   "testo": "The latest lines of the SentiaVMS log, useful when something isn't working. You can also open it from the icon › Advanced › Open the program log. If you need to report a problem to us there is no need to copy it: the report attaches it by itself (chapter “Problems and reports”).",
+   "immagini": []
+  },
+  {
+   "id": "system-settings/accuracy-for-experts",
+   "capitolo": "System settings",
+   "titolo": "Accuracy (for experts)",
+   "testo": "The Accuracy (for experts) group contains the recognition adjustments: person recognition threshold, second check, still object filter, blur filter (insects in front of the lens at night), fog filter. The default values are fine almost always: the sliders show the Recommended value.",
+   "immagini": []
+  },
+  {
+   "id": "the-telegram-bot",
+   "capitolo": "The Telegram bot",
+   "titolo": "The Telegram bot",
+   "testo": "As well as receiving alerts, with the Telegram bot you control the surveillance when you are away from home.",
+   "immagini": []
+  },
+  {
+   "id": "the-telegram-bot/the-menu",
+   "capitolo": "The Telegram bot",
+   "titolo": "The menu",
+   "testo": "Send any message to the bot: it replies (only to you) with the status of the cameras, split into outdoor and indoor, and the buttons that are useful at that moment:\n- ▶️ Start / ⏹ Stop all, outdoor or indoor;\n- Choose cameras…: the cameras with a tick box each, then Apply (a single change);\n- Presence: turn on / turn off: the presence simulation;\n- ⏹ Stop “…”: stops the schedule in progress;\n- Close.\nBefore turning one or more cameras off, the bot asks for confirmation. After a change, Surveillance ready arrives with the cameras that are really connected, and the ones that don't answer. The outcome also reaches the other recipients, so everyone knows who changed what.\nNote: Alerts, channels, Alexa, alarm and automations are only set up in the app on the Mac: the bot turns things on and off, it doesn't change the rules.",
+   "immagini": []
+  },
+  {
+   "id": "the-telegram-bot/the-messages-you-receive",
+   "capitolo": "The Telegram bot",
+   "titolo": "The messages you receive",
+   "testo": "- Alerts: the photo with the box, then the video of the event. With a detail lens, also its close-up photo and its\n  video.\n- Questions: “Sound alarm” / “Ignore” for the alarm panel, “Cancel and restore” for the automations, “Activate\n  now” when the automations are paused. The first person to reply decides; for the others the buttons disappear and\n  the outcome arrives.\n- Program messages: start and end of schedules, a camera that hasn't sent video for a few minutes, a model that\n  didn't load, disk space below the reserve; and a message when the problem is solved.\nOnly the people in Who receives notifications can use the bot; each of them sees and controls only what their permissions allow. A neighbour who writes to the bot only gets an explanation.",
+   "immagini": []
+  },
+  {
+   "id": "mcp-server-connecting-an-external-assistant",
+   "capitolo": "MCP server: connecting an external assistant",
+   "titolo": "MCP server: connecting an external assistant",
+   "testo": "An AI assistant you already use, for example Claude, can connect to SentiaVMS with the MCP protocol to look up cameras, events, recordings and the archive, and, if you allow it, control the program. The server only exists while the app is open.\n[Immagine: Settings › MCP server]\nNote: The SentiaVMS chat assistant doesn't need this switch: it has its own access, on this Mac only. The switch and the permissions on this page only apply to other apps.",
+   "immagini": [
+    {
+     "file": "en/immagini/mcp.png",
+     "didascalia": "Settings › MCP server"
+    }
+   ]
+  },
+  {
+   "id": "mcp-server-connecting-an-external-assistant/turning-it-on",
+   "capitolo": "MCP server: connecting an external assistant",
+   "titolo": "Turning it on",
+   "testo": "1. Settings › MCP server › Turn on the MCP server.\n2. Choose what a connected app can do:\n   - Read only: status, cameras, events, photos, clips, archive, analyses; it changes nothing;\n   - Read and control: also turning cameras on and off, classifying, saving clips and screenshots, sending a\n     message on Telegram;\n   - Everything, settings included: also changing the settings.\n3. Can change alarm, automations and Telegram recipients: no by default, even with “Everything”.\n4. From where: Only from this Mac (recommended) or from the home network. The access code is generated by\n   SentiaVMS: Show, Copy, Regenerate….\n5. Press Save.\nWarning: In no case can an assistant control the alarm panel or the automation devices: there are no tools to do so.",
+   "immagini": []
+  },
+  {
+   "id": "mcp-server-connecting-an-external-assistant/connecting-claude",
+   "capitolo": "MCP server: connecting an external assistant",
+   "titolo": "Connecting Claude",
+   "testo": "At the bottom of the page, How to connect an assistant shows the commands ready to copy, already with the right paths for your Mac:\n- Claude Code (recommended): a command to run in Terminal. It uses the app's “bridge”, so the access code doesn't\n  have to be written down anywhere.\n- Claude Desktop: the lines to add to Claude's configuration file, then reopen Claude.\n- Other clients: the HTTP address with the access code in the header. It contains the code: don't share it.\nIn Tools available to the assistant there is the full list of what an assistant can do; the page also shows the latest requests received.",
+   "immagini": []
+  },
+  {
+   "id": "problems-and-reports",
+   "capitolo": "Problems and reports",
+   "titolo": "Problems and reports",
+   "testo": "",
+   "immagini": []
+  },
+  {
+   "id": "problems-and-reports/common-problems",
+   "capitolo": "Problems and reports",
+   "titolo": "Common problems",
+   "testo": "No alert arrives. Open Settings › What alerts you: for each camera it says what is missing. The most frequent cases:\n- there is no “inside” area (camera's card › Property areas);\n- the camera is off, or the address is still to be completed;\n- the event is not active in the “Notifications” section of the card;\n- Telegram is not set up (bot token and at least one recipient), or no recipient sees that camera;\n- the alarm is in test mode: the siren doesn't sound.\nThen try Send a test alert from the camera's card.\nThe video doesn't arrive. Check that the camera is on and connected to the network, then Test connection in its card. If the IP address has changed, reserve it in the router. If the test says that the Mac can't see any camera, check the Local Network permission: System Settings › Privacy & Security › Local Network › SentiaVMS turned on.\nAlerts for a still object, an animal or the rain. In Forensic analysis › To classify classify those cards as Objects, Animals or Noise: the system learns and stops suggesting them.\nMessage saying the camera has been turned. The areas apply to one view: put the camera back in its previous position, or redraw the areas.\nThe chat doesn't start or is slow. The assistant needs a lot of memory: close the heavy apps. If the cameras are checking a movement, the chat waits a few seconds: that's normal.\nThe disk is filling up. Open Disk space: see what takes up the most, reduce “Keep for”, or classify and archive the days you are behind on in the forensic analysis (their videos are held until you do).\nThe first time it opens, it says the app can't be opened. This is macOS blocking apps without a paid signature: see “The first launch: ‘Open Anyway’” in the Installation chapter.",
+   "immagini": []
+  },
+  {
+   "id": "problems-and-reports/report-a-problem",
+   "capitolo": "Problems and reports",
+   "titolo": "Report a problem",
+   "testo": "If something isn't working, you can send us a report straight from the app, with no account and without going through other websites: SentiaVMS icon › Advanced › Report a problem… (or the Help menu).\n[Immagine: Report a problem]\n1. Fill in What isn't working? and, if you like, What were you doing when it happened?\n2. Leave Add the data for analysis on: it attaches the latest lines of the logs, the program's errors, the version\n   of the app and of the Mac, and the settings. **Passwords, codes, names of cameras, people and devices, addresses and\n   the location of the home are removed.** No images or videos.\n3. See what will be sent shows exactly the content, before sending it.\n4. Press Send. You receive a report code: keep it, in case you write to us again.\n[Immagine: The report has arrived]\nThe report is not public: only the people who develop the app read it. If sending fails (for example without internet), what you wrote stays there and you can try again.",
+   "immagini": [
+    {
+     "file": "en/immagini/segnalazione.png",
+     "didascalia": "Report a problem"
+    },
+    {
+     "file": "en/immagini/segnalazione_inviata.png",
+     "didascalia": "The report has arrived"
+    }
+   ]
+  },
+  {
+   "id": "glossary",
+   "capitolo": "Glossary",
+   "titolo": "Glossary",
+   "testo": "Blinding. The “Camera blinded or covered” event: the camera is dazzled, covered or dirtied.\n“Inside” / “outside” area. Parts of the ground drawn on the image of a fixed camera. “Stranger on the property” only goes off inside; everything that is not inside counts as outside.\nForensic analysis. The organised archive of people, vehicles, animals, objects and behaviour.\nArchiving. Closing the analysis of a day, choosing which evidence to keep.\nClassifying. Saying who or what a figure is (family member, neighbour, stranger, animal, object, noise), with an optional name.\nNoise. Rain, fog, insects, reflections: detections to be ignored.\nStranger on the property. The event that alerts you about a confirmed person, inside an “inside” area, who is not recognised as a family member.\nEvent. A recorded visit, with photo and video from a few seconds before to a few seconds after.\nDay. For the analysis it runs from sunrise to sunrise the next day, so that a night stays all together.\nHLC (highlight compensation). Tones down headlights and torches at night so you can see better who is there.\nIdentity. A person, a vehicle or an animal with all their images, with or without a name.\nLive view. The cameras live.\nMCP. The protocol with which an external AI assistant (for example Claude) connects to SentiaVMS.\nMain / detail lens. On cameras with two lenses: the fixed one that analyses the scene and the motorised one that films close up.\nONVIF / RTSP. The two standard protocols with which IP cameras send video and receive commands on the local network.\nProgram. SentiaVMS running on the Mac (with the icon in the menu bar).\nSchedule. A rule that turns some cameras on only on certain days and at certain times.\nEvidence (kept). Video and photo of a behaviour kept in the archive when you archive a day.\nReserve. The space to keep free on the disk at all times (Settings › General).\nSecond check. The larger model that checks every detection before alerting you.\nSurveillance. The cameras that are on, being analysed; “active” or “stopped”.\nHeld. A file that the automatic clean-up does not delete until you classify or archive it.",
+   "immagini": []
+  }
+ ]
+}

@@ -4,6 +4,11 @@
     python3 manuale/crea_manuale.py            ->  manuale/SentiaVMS_Manuale.pdf
                                                    manuale/indice.json   (il manuale a sezioni per l'assistente dell'app)
                                                    manuale/illustrazioni/*.png  (i disegni .svg resi in immagini)
+    python3 manuale/crea_manuale.py --lingua en ->  manuale/en/SentiaVMS_Manual.pdf, manuale/en/indice.json
+    python3 manuale/crea_manuale.py --tutte     ->  tutte le lingue
+
+Altre lingue: stessa forma in manuale/<lingua>/ (testi/, immagini/, illustrazioni/), stessi nomi dei file; cio' che
+non e' ancora tradotto si prende dall'italiano (e lo script lo dice).
 
 Serve Google Chrome (stampa il PDF) e, per i numeri di pagina dell'indice, pdftotext (Homebrew: poppler); senza
 pdftotext l'indice resta senza numeri ma con i collegamenti. Solo libreria standard di Python.
@@ -32,15 +37,46 @@ from pathlib import Path
 
 QUI = Path(__file__).resolve().parent
 CODE = QUI.parent
+ICONA = CODE / "icona" / "SentiaVMS.png"
+CHROME = Path("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
+
+# Lingue del manuale: l'italiano sta in manuale/ (testi/, immagini/, illustrazioni/), le altre in manuale/<lingua>/
+# con la stessa forma. Un capitolo, una schermata o un disegno non ancora tradotti si prendono dall'italiano (avviso).
+PAROLE = {
+    "it": {"pdf": "SentiaVMS_Manuale.pdf", "manuale": "Manuale utente", "indice": "Indice", "capitolo": "Capitolo",
+           "motto": "La videosorveglianza di casa che gira tutta sul tuo Mac", "edizione": "Edizione del {data}",
+           "riquadri": {"nota": "Nota", "attenzione": "Attenzione", "suggerimento": "Suggerimento"},
+           "mesi": ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre",
+                    "ottobre", "novembre", "dicembre"], "data": "{g} {mese} {a}"},
+    "en": {"pdf": "SentiaVMS_Manual.pdf", "manuale": "User manual", "indice": "Contents", "capitolo": "Chapter",
+           "motto": "Home video surveillance that runs entirely on your Mac", "edizione": "Edition of {data}",
+           "riquadri": {"nota": "Note", "attenzione": "Warning", "suggerimento": "Tip"},
+           "mesi": ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
+                    "November", "December"], "data": "{mese} {g}, {a}"},
+}
+LINGUA = "it"
+BASE = QUI                      # cartella della lingua in uso
 TESTI = QUI / "testi"
 CARTELLE_IMMAGINI = [QUI / "immagini", QUI / "illustrazioni"]
 PDF = QUI / "SentiaVMS_Manuale.pdf"
 INDICE = QUI / "indice.json"
-ICONA = CODE / "icona" / "SentiaVMS.png"
-CHROME = Path("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
-MESI = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre",
-        "novembre", "dicembre"]
-TITOLI_RIQUADRI = {"nota": "Nota", "attenzione": "Attenzione", "suggerimento": "Suggerimento"}
+TITOLI_RIQUADRI = PAROLE["it"]["riquadri"]
+
+
+def imposta_lingua(lg: str) -> None:
+    global LINGUA, BASE, TESTI, CARTELLE_IMMAGINI, PDF, INDICE, TITOLI_RIQUADRI
+    LINGUA = lg
+    BASE = QUI if lg == "it" else QUI / lg
+    TESTI = BASE / "testi"
+    CARTELLE_IMMAGINI = list(dict.fromkeys([BASE / "immagini", BASE / "illustrazioni", QUI / "immagini",
+                                            QUI / "illustrazioni"]))
+    PDF = BASE / PAROLE[lg]["pdf"]
+    INDICE = BASE / "indice.json"
+    TITOLI_RIQUADRI = PAROLE[lg]["riquadri"]
+
+
+def w(chiave: str) -> str:
+    return PAROLE[LINGUA][chiave]
 
 
 # ------------------------------------------------------------------------------------------------ contenuti generati
@@ -79,6 +115,8 @@ def inline(t: str) -> str:
 def trova_immagine(nome: str) -> Path:
     for c in CARTELLE_IMMAGINI:
         if (c / nome).exists():
+            if LINGUA != "it" and not str(c).startswith(str(BASE)):
+                print(f"  immagine non tradotta, uso l'italiano: {nome}")
             return c / nome
     sys.exit(f"immagine mancante: {nome}")
 
@@ -147,7 +185,7 @@ def converti(md: str, num: int) -> Capitolo:
             liv, titolo = len(m.group(1)), m.group(2).strip()
             if liv == 1:
                 cap = Capitolo(num, titolo)
-                cap.html.append(f'<section class="capitolo" id="{cap.id}"><div class="num-cap">Capitolo {num}</div>'
+                cap.html.append(f'<section class="capitolo" id="{cap.id}"><div class="num-cap">{w("capitolo")} {num}</div>'
                                 f'<h1>{inline(titolo)}<span class="segno">§§{cap.id}§§</span></h1>')
                 nuova_sezione(titolo, 0)
             elif liv == 2:
@@ -241,13 +279,15 @@ def pagina(capitoli: list[Capitolo], numeri: dict[str, int], data: str) -> str:
             voci.append(f'<li class="voce-sez"><a href="#{s["hid"]}"><span class="t">{html.escape(s["titolo"])}</span>'
                         f'<span class="n">{numeri.get(s["hid"], "")}</span></a></li>')
     copertina = (f'<section class="copertina"><img class="icona" src="{ICONA.as_uri()}" alt="">'
-                 f'<h1 class="titolo">SentiaVMS</h1><p class="sottotitolo">Manuale utente</p>'
-                 f'<p class="motto">La videosorveglianza di casa che gira tutta sul tuo Mac</p>'
-                 f'<p class="edizione">Edizione del {data}</p></section>')
-    indice = f'<section class="indice"><h1 class="no-num">Indice</h1><ol>{"".join(voci)}</ol></section>'
+                 f'<h1 class="titolo">SentiaVMS</h1><p class="sottotitolo">{w("manuale")}</p>'
+                 f'<p class="motto">{w("motto")}</p>'
+                 f'<p class="edizione">{w("edizione").format(data=data)}</p></section>')
+    indice = f'<section class="indice"><h1 class="no-num">{w("indice")}</h1><ol>{"".join(voci)}</ol></section>'
     corpo = "".join("".join(c.html) for c in capitoli)
-    return (f'<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><title>SentiaVMS — Manuale utente</title>'
-            f'<style>{STILE.read_text()}</style></head><body>{copertina}{indice}{corpo}</body></html>')
+    piede = (f'@page {{ @bottom-left {{ content: "SentiaVMS · {w("manuale")}"; }} }} '
+             '@page :first { @bottom-left { content: none; } }')
+    return (f'<!DOCTYPE html><html lang="{LINGUA}"><head><meta charset="utf-8"><title>SentiaVMS — {w("manuale")}'
+            f'</title><style>{STILE.read_text()}{piede}</style></head><body>{copertina}{indice}{corpo}</body></html>')
 
 
 def stampa(html_testo: str, uscita: Path, lavoro: Path, segni: bool) -> None:
@@ -274,7 +314,7 @@ def numeri_di_pagina(pdf: Path) -> dict[str, int]:
 
 def rendi_svg(lavoro: Path) -> None:
     """Disegni .svg -> .png (2x) per l'indice dell'assistente: il modello legge immagini, non disegni vettoriali."""
-    for svg in sorted((QUI / "illustrazioni").glob("*.svg")):
+    for svg in sorted([*(QUI / "illustrazioni").glob("*.svg"), *(QUI.glob("*/illustrazioni/*.svg"))]):
         vb = re.search(r'viewBox="0 0 (\d+) (\d+)"', svg.read_text())
         w, h = int(vb.group(1)), int(vb.group(2))
         pagina_svg = lavoro / (svg.stem + ".html")
@@ -292,30 +332,56 @@ def scrivi_indice(capitoli: list[Capitolo], data: str) -> None:
     for c in capitoli:
         for s in c.sezioni:
             testo = "\n".join(s["righe"]).strip()
-            immagini = [{"file": ("illustrazioni/" + Path(x["file"]).stem + ".png") if x["file"].endswith(".svg")
-                         else "immagini/" + x["file"], "didascalia": x["didascalia"]} for x in s["immagini"]]
+            # percorsi relativi alla cartella del manuale (quella dell'italiano), anche per le altre lingue
+            immagini = [{"file": str(trova_immagine(x["file"]).with_suffix(".png").relative_to(QUI))
+                         if x["file"].endswith(".svg") else str(trova_immagine(x["file"]).relative_to(QUI)),
+                         "didascalia": x["didascalia"]} for x in s["immagini"]]
             sezioni.append({"id": s["id"], "capitolo": c.titolo, "titolo": s["titolo"], "testo": testo,
                             "immagini": immagini})
-    INDICE.write_text(json.dumps({"titolo": "SentiaVMS — Manuale utente", "edizione": data, "sezioni": sezioni},
+    INDICE.write_text(json.dumps({"titolo": f"SentiaVMS — {w('manuale')}", "lingua": LINGUA, "edizione": data, "sezioni": sezioni},
                                  ensure_ascii=False, indent=1) + "\n")
 
 
+def capitoli_della_lingua() -> list[Path]:
+    """Capitoli in ordine: quelli tradotti, altrimenti l'italiano con lo stesso nome (avviso)."""
+    out = []
+    for f in sorted((QUI / "testi").glob("*.md")):
+        tradotto = TESTI / f.name
+        if tradotto.exists():
+            out.append(tradotto)
+        else:
+            print(f"  capitolo non tradotto, uso l'italiano: {f.name}")
+            out.append(f)
+    return out
+
+
 def main() -> None:
+    lingue = ["it"]
+    if "--lingua" in sys.argv:
+        lingue = [sys.argv[sys.argv.index("--lingua") + 1]]
+    elif "--tutte" in sys.argv:
+        lingue = list(PAROLE)
+    if any(lg not in PAROLE for lg in lingue):
+        sys.exit("lingue disponibili: " + ", ".join(PAROLE))
     if not CHROME.exists():
         sys.exit("serve Google Chrome in Applicazioni per stampare il PDF")
-    oggi = datetime.date.today()
-    data = f"{oggi.day} {MESI[oggi.month - 1]} {oggi.year}"
-    capitoli = [converti(f.read_text(), n) for n, f in enumerate(sorted(TESTI.glob("*.md")), start=1)]
-    with tempfile.TemporaryDirectory(prefix="sentiavms-manuale-") as t:
-        lavoro = Path(t)
-        prova = lavoro / "prova.pdf"
-        stampa(pagina(capitoli, {}, data), prova, lavoro, segni=True)         # 1° giro: dove cade ogni titolo
-        numeri = numeri_di_pagina(prova)
-        stampa(pagina(capitoli, numeri, data), PDF, lavoro, segni=False)      # 2° giro: indice con i numeri
-        rendi_svg(lavoro)
-    scrivi_indice(capitoli, data)
-    n_sez = sum(len(c.sezioni) for c in capitoli)
-    print(f"{PDF.name}: {len(capitoli)} capitoli, {n_sez} sezioni, {PDF.stat().st_size // 1024} KB; {INDICE.name}")
+    for lg in lingue:
+        imposta_lingua(lg)
+        BASE.mkdir(exist_ok=True)
+        oggi = datetime.date.today()
+        data = w("data").format(g=oggi.day, mese=w("mesi")[oggi.month - 1], a=oggi.year)
+        capitoli = [converti(f.read_text(), n) for n, f in enumerate(capitoli_della_lingua(), start=1)]
+        with tempfile.TemporaryDirectory(prefix="sentiavms-manuale-") as t:
+            lavoro = Path(t)
+            prova = lavoro / "prova.pdf"
+            stampa(pagina(capitoli, {}, data), prova, lavoro, segni=True)         # 1° giro: dove cade ogni titolo
+            numeri = numeri_di_pagina(prova)
+            stampa(pagina(capitoli, numeri, data), PDF, lavoro, segni=False)      # 2° giro: indice con i numeri
+            rendi_svg(lavoro)
+        scrivi_indice(capitoli, data)
+        n_sez = sum(len(c.sezioni) for c in capitoli)
+        print(f"{PDF.relative_to(QUI)}: {len(capitoli)} capitoli, {n_sez} sezioni, {PDF.stat().st_size // 1024} KB; "
+              f"{INDICE.relative_to(QUI)}")
 
 
 if __name__ == "__main__":

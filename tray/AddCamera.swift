@@ -54,8 +54,8 @@ var lastScriptErrors: [String: String] = [:]
 /// le altre restano «Operazione non riuscita: …».
 func scriptErrorText(_ script: String) -> String? {
     guard let e = lastScriptErrors[script], !e.isEmpty else { return nil }
-    if let f = friendlyScriptError(e) { return f + " (dettagli: \(e))" }
-    return "Operazione non riuscita: " + e
+    if let f = friendlyScriptError(e) { return L("%@ (dettagli: %@)", f, e) }
+    return L("Operazione non riuscita: %@", e)
 }
 
 /// Solo la riga tecnica dell'ultimo errore (per mostrarla piccola sotto una frase semplice), o nil se e' riuscita.
@@ -69,13 +69,13 @@ func friendlyScriptError(_ e: String) -> String? {
     let l = e.lowercased()
     if l.contains("modulenotfounderror") || l.contains("no module named") || l.contains("importerror")
         || (l.contains("python") && (l.contains("doesn’t exist") || l.contains("doesn't exist") || l.contains("no such file"))) {
-        return "Il programma non è installato correttamente: esegui di nuovo l'installazione."
+        return L("Il programma non è installato correttamente: esegui di nuovo l'installazione.")
     }
-    if l.contains("database is locked") { return "L'archivio è occupato da un'altra operazione: riprova fra qualche secondo." }
-    if l.hasPrefix("tempo scaduto") { return "L'operazione ci ha messo troppo ed è stata fermata: riprova." }
+    if l.contains("database is locked") { return L("L'archivio è occupato da un'altra operazione: riprova fra qualche secondo.") }
+    if l.hasPrefix("tempo scaduto") { return L("L'operazione ci ha messo troppo ed è stata fermata: riprova.") }
     if l.contains("urlerror") || l.contains("connectionerror") || l.contains("connection refused") || l.contains("timed out")
         || l.contains("name or service not known") || l.contains("nodename nor servname") || l.contains("network is unreachable") {
-        return "Nessuna connessione: controlla Internet o la rete di casa, poi riprova."
+        return L("Nessuna connessione: controlla Internet o la rete di casa, poi riprova.")
     }
     return nil
 }
@@ -147,7 +147,7 @@ private func stderrSummary(_ err: String, status: Int32, timedOut: Bool) -> Stri
     line = line.replacingOccurrences(of: "://[^/@\\s]+@", with: "://•••@", options: .regularExpression)
     if line.count > 300 { line = String(line.prefix(300)) + "…" }
     if !line.isEmpty { return line }
-    return status == 0 ? "nessuna risposta" : "uscito con il codice \(status)"
+    return status == 0 ? L("nessuna risposta") : L("uscito con il codice %d", status)
 }
 
 /// Aggiorna lastScriptErrors (sul thread principale) dopo un'esecuzione.
@@ -299,7 +299,7 @@ struct AddCameraSheet: View {
         VStack(alignment: .leading, spacing: 6) {
             Text("Aggiungi telecamera").font(.title2.weight(.semibold))
             HStack(spacing: 6) {
-                ForEach(Array(["Marca", "Telecamera", "Collegamento", "Riepilogo"].enumerated()), id: \.offset) { i, t in
+                ForEach(Array([L("Marca"), L("Telecamera"), L("Collegamento"), L("Riepilogo")].enumerated()), id: \.offset) { i, t in
                     Text("\(i + 1) \(t)").font(.callout.weight(flow.step == i + 1 ? .bold : .regular))
                         .foregroundStyle(flow.step == i + 1 ? .primary : .secondary)
                     if i < 3 { Text("·").foregroundStyle(.secondary) }
@@ -320,11 +320,11 @@ struct AddCameraSheet: View {
                     Button("Aggiungi lo stesso, la sistemo dopo") { flow.activeNow = false; flow.step = 4 }.disabled(!fieldsOK)
                 }
                 Button("Avanti") { flow.step = 4 }.keyboardShortcut(.defaultAction).disabled(!fieldsOK || flow.testImage == nil)
-                    .help(fieldsOK ? "Prova il collegamento per andare avanti" : "Completa i campi del collegamento")
+                    .help(fieldsOK ? L("Prova il collegamento per andare avanti") : L("Completa i campi del collegamento"))
             case 4:
                 Button("Aggiungi") { add() }.keyboardShortcut(.defaultAction).buttonStyle(.borderedProminent)
                     .disabled(flow.place.isEmpty)     // la posizione serve per accendere/spegnere a gruppi
-                    .help(flow.place.isEmpty ? "Scegli se è in casa o all'esterno per poterla aggiungere." : "Aggiunge la telecamera alle impostazioni")
+                    .help(flow.place.isEmpty ? L("Scegli se è in casa o all'esterno per poterla aggiungere.") : L("Aggiunge la telecamera alle impostazioni"))
             default:
                 EmptyView()
             }
@@ -357,7 +357,7 @@ struct AddCameraSheet: View {
                 brandGrid(popular)
             }
             if !rest.isEmpty {
-                Text(q.isEmpty ? "Tutte le marche" : "Marche trovate").font(.headline).padding(.top, 2)
+                Text(q.isEmpty ? L("Tutte le marche") : L("Marche trovate")).font(.headline).padding(.top, 2)
                 brandGrid(rest)
             }
             if !no.isEmpty {
@@ -372,7 +372,7 @@ struct AddCameraSheet: View {
                 Button("Altra marca") { if let b = cameraBrands.first(where: { $0.id == "altra" }) { chooseBrand(b) } }
             }
             if let b = blockedBrand {
-                Label("\(b.name): " + (b.reason.isEmpty ? "il video si vede solo dal cloud del produttore, non in rete locale." : b.reason),
+                Label("\(b.name): " + (b.reason.isEmpty ? L("il video si vede solo dal cloud del produttore, non in rete locale.") : b.reason),
                       systemImage: "exclamationmark.triangle.fill")
                     .font(.callout).foregroundStyle(warningColor).fixedSize(horizontal: false, vertical: true)
             }
@@ -381,7 +381,7 @@ struct AddCameraSheet: View {
                     HStack {
                         Text("Non sai quale scegliere?").font(.headline)
                         Spacer()
-                        Button(flow.searching ? "Ricerca in corso… (circa 25 secondi)" : "Cerca le telecamere in rete") { search("tutte") }.disabled(flow.searching)
+                        Button(flow.searching ? L("Ricerca in corso… (circa 25 secondi)") : L("Cerca le telecamere in rete")) { search("tutte") }.disabled(flow.searching)
                     }
                     let fresh = flow.found.filter { existingIPs[$0.ip] == nil }
                     ForEach(fresh) { f in
@@ -394,8 +394,8 @@ struct AddCameraSheet: View {
                     }
                     if flow.searched && !flow.searching && fresh.isEmpty {
                         Text(flow.found.isEmpty
-                             ? "Nessuna telecamera ha risposto. Molte telecamere rispondono solo dopo aver acceso RTSP o ONVIF nella loro app: scegli la marca qui sopra per vedere come si fa."
-                             : "Ho trovato solo telecamere già aggiunte.")
+                             ? L("Nessuna telecamera ha risposto. Molte telecamere rispondono solo dopo aver acceso RTSP o ONVIF nella loro app: scegli la marca qui sopra per vedere come si fa.")
+                             : L("Ho trovato solo telecamere già aggiunte."))
                             .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                     }
                 }
@@ -417,7 +417,7 @@ struct AddCameraSheet: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .help(b.compatible ? b.subtitle : (b.reason.isEmpty ? "Non compatibile: solo cloud" : b.reason))
+                .help(b.compatible ? b.subtitle : (b.reason.isEmpty ? L("Non compatibile: solo cloud") : b.reason))
             }
         }
     }
@@ -491,40 +491,40 @@ struct AddCameraSheet: View {
         let mine = flow.found.filter { $0.brand == brand }
         return VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Text(brand == "tuya" && flow.sourceTuya == "cloud" ? "Telecamere del tuo account \(flow.brand?.name ?? "")"
-                     : "Telecamere \(flow.brand?.name ?? "") nella rete del Mac").font(.title3.weight(.semibold))
+                Text(brand == "tuya" && flow.sourceTuya == "cloud" ? L("Telecamere del tuo account %@", flow.brand?.name ?? "")
+                     : L("Telecamere %@ nella rete del Mac", flow.brand?.name ?? "")).font(.title3.weight(.semibold))
                 Spacer()
                 if !flow.searching { Button("Cerca di nuovo") { search(brand) } }
             }
             if brand == "tuya", !flow.searching, let src = flow.sourceTuya {
                 Label(src == "cloud"
-                      ? "Elenco dal tuo account Tuya (Tuya Cloud collegato): nome dell'app e movimento dalla Live view compresi."
+                      ? L("Elenco dal tuo account Tuya (Tuya Cloud collegato): nome dell'app e movimento dalla Live view compresi.")
                       : flow.accountTuya == "errore"
-                      ? "Tuya Cloud è configurato ma non risponde: ho cercato nella rete locale. Le telecamere si aggiungono lo stesso, ma senza il nome dell'app e senza il movimento dalla Live view."
-                      : "Tuya Cloud non è collegato: ho cercato nella rete locale. Le telecamere si aggiungono lo stesso, ma senza il nome dell'app e senza il movimento dalla Live view (Collegamenti › Tuya Cloud).",
+                      ? L("Tuya Cloud è configurato ma non risponde: ho cercato nella rete locale. Le telecamere si aggiungono lo stesso, ma senza il nome dell'app e senza il movimento dalla Live view.")
+                      : L("Tuya Cloud non è collegato: ho cercato nella rete locale. Le telecamere si aggiungono lo stesso, ma senza il nome dell'app e senza il movimento dalla Live view (Collegamenti › Tuya Cloud)."),
                       systemImage: src == "cloud" ? "cloud" : "wifi")
                     .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
             if flow.searching {
                 HStack(spacing: 8) {
                     ProgressView().controlSize(.small)
-                    Text(brand == "tuya" ? "Controllo il collegamento a Tuya Cloud e cerco le telecamere in rete… (circa 25 secondi)"
-                                         : "Cerco le telecamere EZVIZ in rete… (circa 5 secondi)").font(.callout)
+                    Text(brand == "tuya" ? L("Controllo il collegamento a Tuya Cloud e cerco le telecamere in rete… (circa 25 secondi)")
+                                         : L("Cerco le telecamere EZVIZ in rete… (circa 5 secondi)")).font(.callout)
                 }
             } else if let e = scriptErrorDetail("cerca_telecamere.py") {
                 // frase che dice cosa fare; la riga tecnica piccola sotto (per chi deve capire il guasto)
                 VStack(alignment: .leading, spacing: 4) {
-                    Label((friendlyScriptError(e).map { $0 + " " } ?? "La ricerca non è riuscita. ")
-                          + "Premi «Cerca di nuovo» oppure scegli il modello qui sotto e scrivi l'indirizzo a mano.",
+                    Label(L("%@ Premi «Cerca di nuovo» oppure scegli il modello qui sotto e scrivi l'indirizzo a mano.",
+                            friendlyScriptError(e) ?? L("La ricerca non è riuscita.")),
                           systemImage: "exclamationmark.triangle.fill")
                         .font(.callout).foregroundStyle(warningColor).fixedSize(horizontal: false, vertical: true)
-                    Text("Dettagli: " + e).font(.caption2).foregroundStyle(.secondary).textSelection(.enabled)
+                    Text(L("Dettagli: %@", e)).font(.caption2).foregroundStyle(.secondary).textSelection(.enabled)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             } else if mine.isEmpty {
                 Text(brand == "tuya"
-                     ? "Nessuna telecamera Tuya ha risposto. Controlla che la telecamera sia accesa e collegata allo stesso Wi-Fi del Mac (nell'app Smart Life deve risultare in linea), poi «Cerca di nuovo»."
-                     : "Nessuna telecamera EZVIZ ha risposto. Controlla che sia accesa e collegata alla stessa rete del Mac, poi «Cerca di nuovo».")
+                     ? L("Nessuna telecamera Tuya ha risposto. Controlla che la telecamera sia accesa e collegata allo stesso Wi-Fi del Mac (nell'app Smart Life deve risultare in linea), poi «Cerca di nuovo».")
+                     : L("Nessuna telecamera EZVIZ ha risposto. Controlla che sia accesa e collegata alla stessa rete del Mac, poi «Cerca di nuovo»."))
                     .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             } else {
                 VStack(spacing: 6) { ForEach(mine) { foundRow($0) } }
@@ -555,19 +555,19 @@ struct AddCameraSheet: View {
             ? (settings.cameras?.children.first { $0.child("tuya")?.child("device_id")?.text == f.deviceID }?.child("nome")?.text ?? "") : nil)
         let m = cameraModel(f.modelID)
         let off = f.rtsp ? nil : !f.inNetwork
-            ? (f.online ? "Non trovata nella rete del Mac: dopo «Usa questa» scrivi l'indirizzo IP (lo trovi nell'elenco dei dispositivi del router)."
-                        : "Non in linea nell'app Smart Life: accendila e collegala al Wi-Fi, poi «Cerca di nuovo».")
+            ? (f.online ? L("Non trovata nella rete del Mac: dopo «Usa questa» scrivi l'indirizzo IP (lo trovi nell'elenco dei dispositivi del router).")
+                        : L("Non in linea nell'app Smart Life: accendila e collegala al Wi-Fi, poi «Cerca di nuovo»."))
             : (f.brand == "ezviz"
-            ? "Servizio locale spento: nell'app EZVIZ › Impostazioni › Visualizzazione LAN › telecamera › ingranaggio › Impostazioni servizio locale, accendi RTSP."
+            ? L("Servizio locale spento: nell'app EZVIZ › Impostazioni › Visualizzazione LAN › telecamera › ingranaggio › Impostazioni servizio locale, accendi RTSP.")
             : f.modelID == "tuya.interna"
-            ? "ONVIF spento: nell'app Smart Life apri la telecamera › ingranaggio › ONVIF e accendilo."
-            : "Il video in rete locale non risponde: controlla la telecamera nell'app.")
+            ? L("ONVIF spento: nell'app Smart Life apri la telecamera › ingranaggio › ONVIF e accendilo.")
+            : L("Il video in rete locale non risponde: controlla la telecamera nell'app."))
         return HStack(alignment: .top, spacing: 10) {
             Image(systemName: added != nil ? "checkmark.circle" : f.rtsp ? "video" : "video.slash")
                 .foregroundStyle(added != nil ? Color.secondary : f.rtsp ? Color.green : warningColor).frame(width: 22)
             VStack(alignment: .leading, spacing: 2) {
                 Text(f.brand == "tuya" && !f.name.isEmpty ? f.name : (m?.name ?? f.name)).font(.headline)
-                Text([f.ip.isEmpty ? "IP non trovato" : f.ip, f.brand == "tuya" ? (m?.name ?? "") : f.product].filter { !$0.isEmpty }.joined(separator: " · "))
+                Text([f.ip.isEmpty ? L("IP non trovato") : f.ip, f.brand == "tuya" ? (m?.name ?? "") : f.product].filter { !$0.isEmpty }.joined(separator: " · "))
                     .font(.caption).foregroundStyle(.secondary)
                 if let a = added {
                     Text("Già aggiunta: «\(a)»").font(.caption).foregroundStyle(.secondary)
@@ -614,7 +614,7 @@ struct AddCameraSheet: View {
     }
 
     func defaultName(_ m: CameraModel) -> String {
-        let base = m.isEzviz ? "EZVIZ" : "Nuova telecamera"
+        let base = m.isEzviz ? "EZVIZ" : L("Nuova telecamera")
         var n = 1
         while existingNames.contains(n == 1 && !m.isEzviz ? base : "\(base) \(n)") || existingNames.contains("\(base) \(n)" + (m.lenses.first?.suffix ?? ""))
                 || existingBaseNames.contains(n == 1 && !m.isEzviz ? base : "\(base) \(n)") { n += 1 }
@@ -625,20 +625,20 @@ struct AddCameraSheet: View {
 
     var nameError: String? {
         let n = flow.name.trimmingCharacters(in: .whitespaces)
-        if n.isEmpty { return "Dai un nome alla telecamera." }
-        if n.contains("/") || n.contains(":") { return "Il nome non può contenere / o : (diventa il nome della cartella delle registrazioni)." }
+        if n.isEmpty { return L("Dai un nome alla telecamera.") }
+        if n.contains("/") || n.contains(":") { return L("Il nome non può contenere / o : (diventa il nome della cartella delle registrazioni).") }
         let names = (flow.model?.lenses ?? [CameraLens(suffix: "", path: "")]).map { n + $0.suffix }
-        if names.contains(where: { existingNames.contains($0) }) { return "C'è già una telecamera con questo nome." }
+        if names.contains(where: { existingNames.contains($0) }) { return L("C'è già una telecamera con questo nome.") }
         // nome di una telecamera a piu' obiettivi, o (per una a piu' obiettivi) di una camera esistente
         if existingBaseNames.contains(n) || ((flow.model?.lenses.count ?? 1) > 1 && existingNames.contains(n)) {
-            return "C'è già una telecamera con questo nome."
+            return L("C'è già una telecamera con questo nome.")
         }
         return nil
     }
     var ipError: String? {
         guard !(flow.model?.rawAddress ?? false) else { return nil }
         let ip = flow.ip.trimmingCharacters(in: .whitespaces)
-        return ip.isEmpty ? "Scrivi l'indirizzo IP della telecamera." : (validIP(ip) ? nil : "Scrivi un indirizzo come 192.168.1.50.")
+        return ip.isEmpty ? L("Scrivi l'indirizzo IP della telecamera.") : (validIP(ip) ? nil : L("Scrivi un indirizzo come 192.168.1.50."))
     }
     var fieldsOK: Bool {
         guard flow.model != nil, nameError == nil, ipError == nil, flow.address != nil else { return false }
@@ -654,7 +654,7 @@ struct AddCameraSheet: View {
             tuyaPicker
         }
         if let m = flow.model {
-            Text(m.isTuya && flow.tuyaChosen == nil ? "Telecamera scelta: " + m.name : m.name).font(.title3.weight(.semibold))
+            Text(m.isTuya && flow.tuyaChosen == nil ? L("Telecamera scelta: %@", m.name) : m.name).font(.title3.weight(.semibold))
             if !m.setupSteps.isEmpty && !flow.foundRTSP {      // la ricerca l'ha gia' visto acceso: niente istruzioni
                 GroupBox {
                     VStack(alignment: .leading, spacing: 4) {
@@ -673,18 +673,18 @@ struct AddCameraSheet: View {
                 if let e = nameError, !flow.name.isEmpty { Text(e).font(.caption).foregroundStyle(.red) }
                 if m.rawAddress {
                     TextField("Indirizzo della telecamera", text: $flow.rawURL,
-                              prompt: Text(m.example.isEmpty ? "Incolla l'indirizzo che inizia con rtsp://" : "es. " + m.example))
+                              prompt: Text(m.example.isEmpty ? L("Incolla l'indirizzo che inizia con rtsp://") : L("es. %@", m.example)))
                         .font(.callout.monospaced())
                     if !flow.rawURL.isEmpty {
                         if let a = CameraAddress(url: flow.rawURL.trimmingCharacters(in: .whitespaces)) {
-                            Text("Indirizzo IP \(a.host)" + (a.user.isEmpty ? "" : " · Utente \(a.user)") + (a.password.isEmpty ? "" : " · Password ••••"))
+                            Text(L("Indirizzo IP %@", a.host) + (a.user.isEmpty ? "" : L(" · Utente %@", a.user)) + (a.password.isEmpty ? "" : " · Password ••••"))
                                 .font(.caption).foregroundStyle(.secondary)
                         } else {
                             Text("L'indirizzo deve iniziare con rtsp:// (es. rtsp://192.168.1.60:554/stream).").font(.caption).foregroundStyle(.red)
                         }
                     }
                     TextField("Utente (se non è nell'indirizzo)", text: $flow.user)
-                    secret("Password (se non è nell'indirizzo)")
+                    secret(L("Password (se non è nell'indirizzo)"))
                 } else {
                     TextField("Indirizzo IP", text: $flow.ip, prompt: Text("es. 192.168.1.50"))
                         .disabled(flow.tuyaChosen != nil && !(flow.tuyaChosen?.ip.isEmpty ?? true))
@@ -696,10 +696,10 @@ struct AddCameraSheet: View {
                     switch m.auth {
                     case .none: EmptyView()
                     case .optionalPassword:
-                        secret("Password ONVIF")
+                        secret(L("Password ONVIF"))
                         Text("Lasciala vuota se non l'hai mai impostata.").font(.caption).foregroundStyle(.secondary)
                     case .password(_, let label, let help, _):
-                        secret(label, prompt: "dall'etichetta della telecamera")
+                        secret(label, prompt: L("dall'etichetta della telecamera"))
                         Text(help).font(.caption).foregroundStyle(.secondary)
                         if m.isEzviz, !flow.password.isEmpty, flow.password.count != 6 {
                             Label("Di solito il codice ha 6 lettere maiuscole: controlla l'etichetta.", systemImage: "exclamationmark.triangle.fill")
@@ -707,7 +707,7 @@ struct AddCameraSheet: View {
                         }
                     case .userAndPassword:
                         TextField("Utente", text: $flow.user)
-                        secret("Password")
+                        secret(L("Password"))
                     }
                 }
             }
@@ -721,20 +721,20 @@ struct AddCameraSheet: View {
             if reveal { TextField(title, text: $flow.password, prompt: prompt.map { Text($0) }) }
             else { SecureField(title, text: $flow.password, prompt: prompt.map { Text($0) }) }
             Button { reveal.toggle() } label: { Image(systemName: reveal ? "eye.slash" : "eye") }.buttonStyle(.borderless)
-                .help(reveal ? "Nascondi la password" : "Mostra la password")
-                .accessibilityLabel(reveal ? "Nascondi la password" : "Mostra la password")
+                .help(reveal ? L("Nascondi la password") : L("Mostra la password"))
+                .accessibilityLabel(reveal ? L("Nascondi la password") : L("Mostra la password"))
         }
     }
 
     /// Cosa manca per provare il collegamento (o che la prova serve per andare avanti): i pulsanti grigi si spiegano.
     var testHint: String {
-        if let e = nameError { return flow.name.isEmpty ? e : "Correggi il nome per continuare." }
-        if let e = ipError { return flow.ip.trimmingCharacters(in: .whitespaces).isEmpty ? "Scrivi l'indirizzo IP per provare il collegamento." : e }
-        if flow.address == nil { return "Incolla l'indirizzo che inizia con rtsp:// per provare il collegamento." }
+        if let e = nameError { return flow.name.isEmpty ? e : L("Correggi il nome per continuare.") }
+        if let e = ipError { return flow.ip.trimmingCharacters(in: .whitespaces).isEmpty ? L("Scrivi l'indirizzo IP per provare il collegamento.") : e }
+        if flow.address == nil { return L("Incolla l'indirizzo che inizia con rtsp:// per provare il collegamento.") }
         if case .password(_, let label, _, _) = flow.model?.auth, flow.password.isEmpty {
-            return "Scrivi il \(label.lowercased()) per provare il collegamento."
+            return L("Scrivi il %@ per provare il collegamento.", label.lowercased())
         }
-        return "Premi «Prova collegamento»: serve per andare avanti."
+        return L("Premi «Prova collegamento»: serve per andare avanti.")
     }
 
     var testRow: some View {
@@ -749,7 +749,7 @@ struct AddCameraSheet: View {
             }
             if let img = flow.testImage {
                 Image(nsImage: img).resizable().aspectRatio(contentMode: .fit).frame(maxWidth: 300).clipShape(RoundedRectangle(cornerRadius: 6))
-                Label("Collegamento riuscito" + (flow.resolution.isEmpty ? "" : " · \(flow.resolution)"), systemImage: "checkmark.circle.fill")
+                Label(L("Collegamento riuscito") + (flow.resolution.isEmpty ? "" : " · \(flow.resolution)"), systemImage: "checkmark.circle.fill")
                     .foregroundStyle(.green).font(.callout)
             }
             if let e = flow.testError {
@@ -778,8 +778,8 @@ struct AddCameraSheet: View {
             GroupBox {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(flow.tuyaState == "chiavi"
-                         ? "Per trovare da sola le telecamere Tuya e poterle muovere servono le chiavi di Tuya Cloud."
-                         : "Non riesco a leggere l'account Tuya.").font(.callout)
+                         ? L("Per trovare da sola le telecamere Tuya e poterle muovere servono le chiavi di Tuya Cloud.")
+                         : L("Non riesco a leggere l'account Tuya.")).font(.callout)
                     HStack {
                         Button("Apri Collegamenti › Tuya Cloud") { settings.selection = "sec:tuya"; dismiss() }
                         Button("Continua senza") { flow.tuyaManual = true; flow.step = 2 }
@@ -808,7 +808,7 @@ struct AddCameraSheet: View {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Telecamera scelta: «\(c.name)»").font(.title3.weight(.semibold))
-                    Text(flow.ip.isEmpty ? "Indirizzo IP da scrivere qui sotto" : "Indirizzo IP \(flow.ip)")
+                    Text(flow.ip.isEmpty ? L("Indirizzo IP da scrivere qui sotto") : L("Indirizzo IP %@", flow.ip))
                         .font(.callout).foregroundStyle(.secondary)
                 }
                 Spacer()
@@ -823,9 +823,9 @@ struct AddCameraSheet: View {
     }
 
     func tuyaStatus(_ c: TuyaAccountCamera) -> (String, Color) {
-        if existingTuya.contains(c.id) { return ("già aggiunta", .secondary) }
-        if !c.online { return ("non in linea", warningColor) }
-        if c.ip.isEmpty { return ("non trovata in rete", warningColor) }
+        if existingTuya.contains(c.id) { return (L("già aggiunta"), .secondary) }
+        if !c.online { return (L("non in linea"), warningColor) }
+        if c.ip.isEmpty { return (L("non trovata in rete"), warningColor) }
         return (c.ip, .secondary)
     }
 
@@ -900,17 +900,20 @@ struct AddCameraSheet: View {
                     Image(nsImage: img).resizable().aspectRatio(contentMode: .fit).frame(width: 220).clipShape(RoundedRectangle(cornerRadius: 6))
                 }
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(LocalizedStringKey(names.count == 1 ? "Verrà aggiunta **1 telecamera**: \(names[0])"
-                                          : "Verrà aggiunta **\(flow.name.trimmingCharacters(in: .whitespaces))** con \(m.lenses.count) obiettivi: "
-                                            + m.lenses.map { $0.name.replacingOccurrences(of: "Obiettivo ", with: "") + " (" + $0.detail + ")" }.joined(separator: " e ")))
-                    Text("Modello: \(m.name)" + (flow.resolution.isEmpty ? "" : " · \(flow.resolution)")).foregroundStyle(.secondary)
-                    Text("Movimento della telecamera: " + (m.isTuya ? (flow.tuyaChosen != nil ? "sì, dalla Live view"
-                                                                       : flow.tuyaList.isEmpty ? "non disponibile finché non colleghi Tuya Cloud"
+                    // obiettivi a parole: «superiore (grandangolare, fisso) e inferiore (…)»
+                    let lensList = m.lenses.map { $0.word + " (" + $0.detail + ")" }
+                    let lensText = lensList.dropFirst().reduce(lensList.first ?? "") { L("%@ e %@", $0, $1) }
+                    let added = names.count == 1 ? L("Verrà aggiunta **1 telecamera**: %@", names[0])
+                        : L("Verrà aggiunta **%@** con %lld obiettivi: %@", flow.name.trimmingCharacters(in: .whitespaces), m.lenses.count, lensText)
+                    Text((try? AttributedString(markdown: added)) ?? AttributedString(added))      // già tradotto: niente seconda ricerca
+                    Text(L("Modello: %@", m.name) + (flow.resolution.isEmpty ? "" : " · \(flow.resolution)")).foregroundStyle(.secondary)
+                    Text(L("Movimento della telecamera: %@", m.isTuya ? (flow.tuyaChosen != nil ? L("sì, dalla Live view")
+                                                                       : flow.tuyaList.isEmpty ? L("non disponibile finché non colleghi Tuya Cloud")
                                                                        // «Non è nell'elenco»: l'elenco non si vede piu' al passo precedente
-                                                                       : flow.tuyaManual ? "no: aggiunta a mano, senza i dati dell'account Tuya (se è nell'elenco del tuo account, ricomincia dalla marca e sceglila da lì)"
-                                                                       : "no: torna alla ricerca e scegli la telecamera dall'elenco del tuo account Tuya")
-                                                          : m.fromCatalog ? (flow.movable ? "sì, dalla Live view" : "no")
-                                                          : { if case .onvif = m.ptz { return "sì, dalla Live view" } else { return "no" } }()))
+                                                                       : flow.tuyaManual ? L("no: aggiunta a mano, senza i dati dell'account Tuya (se è nell'elenco del tuo account, ricomincia dalla marca e sceglila da lì)")
+                                                                       : L("no: torna alla ricerca e scegli la telecamera dall'elenco del tuo account Tuya"))
+                                                          : m.fromCatalog ? (flow.movable ? L("sì, dalla Live view") : L("no"))
+                                                          : { if case .onvif = m.ptz { return L("sì, dalla Live view") } else { return L("no") } }()))
                         .foregroundStyle(.secondary)
                     if m.fromCatalog, case .onvif = m.ptz {
                         Toggle("La telecamera è motorizzata (si gira e si inclina)", isOn: $flow.movable)
@@ -945,12 +948,12 @@ struct AddCameraSheet: View {
                 }
                 if multiLens {
                     Text(flow.lensPlan.isEmpty
-                         ? "I due obiettivi lavorano come due telecamere separate: ognuno analizza e avvisa per conto suo."
-                         : "L'obiettivo di dettaglio non analizza: a ogni evento del principale registra anche lui uno spezzone.")
+                         ? L("I due obiettivi lavorano come due telecamere separate: ognuno analizza e avvisa per conto suo.")
+                         : L("L'obiettivo di dettaglio non analizza: a ogni evento del principale registra anche lui uno spezzone."))
                         .foregroundStyle(.secondary)
                 }
-                Text(flow.activeNow ? "Accesa: analizza persone e veicoli appena salvi. Gli avvisi partono solo dopo che li attivi nella sua scheda."
-                                    : "Spenta: non analizza finché non la accendi (dalla sua scheda o dal menu «Telecamere»).")
+                Text(flow.activeNow ? L("Accesa: analizza persone e veicoli appena salvi. Gli avvisi partono solo dopo che li attivi nella sua scheda.")
+                                    : L("Spenta: non analizza finché non la accendi (dalla sua scheda o dal menu «Telecamere»)."))
                     .foregroundStyle(.secondary)
             }
             .font(.callout).fixedSize(horizontal: false, vertical: true)
@@ -963,19 +966,19 @@ struct AddCameraSheet: View {
 
     var multiLens: Bool { (flow.model?.lenses.count ?? 1) > 1 }
 
-    /// «Superiore» dall'obiettivo «Obiettivo superiore» del catalogo.
+    /// «Superiore» dall'obiettivo «Obiettivo superiore» del catalogo (parola breve `word`, tradotta).
     func lensWord(_ m: CameraModel, _ i: Int) -> String {
-        let n = (m.lenses[safe: i]?.name ?? "").replacingOccurrences(of: "Obiettivo ", with: "")
-        return n.isEmpty ? "Obiettivo \(i + 1)" : n.prefix(1).uppercased() + n.dropFirst()
+        let n = m.lenses[safe: i]?.word ?? ""
+        return n.isEmpty ? L("Obiettivo %lld", i + 1) : n.prefix(1).uppercased() + n.dropFirst()
     }
 
     /// Cosa resta da fare dopo «Aggiungi»: la telecamera e' solo nelle impostazioni aperte, e la telecamera nuova
     /// nasce con i due eventi che avvisano spenti (versione 2: tutto si sceglie nella sua scheda).
     var nextSteps: some View {
-        let steps = [flow.activeNow ? "Premi «Salva» in basso: solo allora la telecamera parte."
-                                    : "Premi «Salva» in basso per salvarla.",
-                     "Nella scheda della telecamera disegna l'area «dentro» la proprietà: senza, «Estraneo nella proprietà» non scatta.",
-                     "Nella sezione «Notifiche» della scheda attiva gli eventi che vuoi e scegli dove inviarli."]
+        let steps = [flow.activeNow ? L("Premi «Salva» in basso: solo allora la telecamera parte.")
+                                    : L("Premi «Salva» in basso per salvarla."),
+                     L("Nella scheda della telecamera disegna l'area «dentro» la proprietà: senza, «Estraneo nella proprietà» non scatta."),
+                     L("Nella sezione «Notifiche» della scheda attiva gli eventi che vuoi e scegli dove inviarli.")]
         return VStack(alignment: .leading, spacing: 3) {
             Text("Dopo «Aggiungi»").font(.callout.weight(.semibold))
             ForEach(Array(steps.enumerated()), id: \.offset) { i, s in Text("\(i + 1). \(s)") }

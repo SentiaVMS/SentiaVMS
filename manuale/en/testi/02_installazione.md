@@ -1,0 +1,98 @@
+# Installation
+
+## What you need
+
+| | |
+|---|---|
+| Mac | with an Apple processor (M1 or later) |
+| Memory | **96 GB or more**: the model that checks every detection and answers in the chat takes up about 60 |
+| macOS | 14 or later |
+| Disk space | about 70 GB for the models, plus the recordings |
+| Cameras | at least one camera that can be reached on your home network (Wi-Fi or cable) |
+
+Python, the libraries and ffmpeg are already inside the app: there is nothing else to install.
+
+## 1. Copy the app to Applications
+
+Open `SentiaVMS.dmg`. The disk window shows the steps at a glance: drag the SentiaVMS icon onto the Applications
+folder and wait for the copy to finish (about half a minute). Next to it there is also “Start here”, an illustrated
+guide to the same steps that opens in your browser.
+
+![The disk window: drag SentiaVMS into the Applications folder](finestra_disco.png){media}
+
+## 2. The first launch: “Open Anyway”
+
+SentiaVMS is free and does not carry Apple's paid signature, so **the first time, macOS blocks it**. You only need to
+unblock it once:
+
+1. Open SentiaVMS from the Applications folder. A message appears saying that it could not be verified: press
+   **Done**.
+2. Open **System Settings › Privacy & Security**, scroll down to “Security” and press **Open Anyway** next to
+   “‘SentiaVMS’ was blocked to protect your Mac”.
+3. Open SentiaVMS again and press **Open**.
+
+> [!attenzione] Until you press “Open Anyway”, opening the app again only shows the same message: there is no need to
+> keep trying.
+
+> [!suggerimento] If you use Terminal, you can skip these steps with a single command, after copying the app:
+> `xattr -dr com.apple.quarantine /Applications/SentiaVMS.app`
+
+## 3. The setup assistant
+
+On the first launch the setup assistant opens. It guides you through a few steps, and comes back by itself if
+something is missing.
+
+![The first step: SentiaVMS checks that the Mac is suitable](installazione_1.png){media}
+
+**Welcome.** The assistant checks the processor, the memory and the free space and tells you whether the Mac is
+suitable.
+
+**macOS permissions.** SentiaVMS needs just one permission: to see the cameras on your home network. Press **Ask for
+permission now**: macOS shows a window saying “‘SentiaVMS’ would like to find and connect to devices on your local
+network”. Press **Allow** (it may appear twice, once for the app and once for the surveillance running in the
+background). The assistant checks straight away that the permission works.
+
+![The “Local Network” permission explained before macOS asks for it](installazione_2.png){media}
+
+> [!nota] By default the recordings go into the **Movies** folder (`~/Movies/SentiaVMS`): macOS asks nothing to write
+> there. If later on you choose another folder, for example on the Desktop or on an external disk, macOS will ask for
+> permission for that one: press “Allow”.
+
+**What do you want to install.** The first two parts are always needed; the others add features and can be added or
+removed later.
+
+![Choose the features: next to each one, the space it takes up](installazione_3.png){media}
+
+| Feature | What it is for |
+|---|---|
+| Recognition of people and vehicles | finds people, vehicles and animals in the images (always) |
+| Second check and assistant | checks every detection before alerting you and answers in the chat (always) |
+| Recognising who has been by before | recognises family members and neighbours from build and clothing |
+| Vehicles and number plates | recognises vehicles that come back and reads number plates that are close enough |
+| Face recognition | recognises people by their face when the camera is close enough |
+| Image enlargement | lets the assistant enlarge a detail of a photo or a video |
+
+**Where the models come from.** The recognition models do not belong to SentiaVMS: each has its own authors and its
+own terms of use, shown with a link to the model's page. To continue, you accept them.
+
+![Authors and licences of the models](installazione_4.png){media}
+
+**Downloading the models.** The Mac downloads them directly from their distributors (about 62 GB in total). You can
+keep using the Mac; if you close the app or the connection drops, next time it picks up where it left off.
+
+**All set.** The app opens on the “Getting started” page.
+
+![End of the installation](installazione_6.png){media}
+
+> [!suggerimento] To add or remove a feature later: SentiaVMS icon in the menu bar › **Advanced › Recognition
+> models…**
+
+## Updating and uninstalling
+
+To **update**, just replace the app in Applications with the new one: settings, recordings, analyses and models stay
+where they are. If an update needs an extra permission or some extra setting up, the setup assistant opens again by
+itself.
+
+To **uninstall**, quit SentiaVMS (icon › **Quit SentiaVMS…**) and move the app to the Bin. The data stays in
+`~/Library/Application Support/SentiaVMS` and the recordings in their folder: delete them by hand if you no longer need
+them.

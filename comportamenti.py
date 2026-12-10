@@ -45,6 +45,7 @@ if str(BASE) not in sys.path:   # l'app lancia gli script con python -I
     sys.path.insert(0, str(BASE))
 import percorsi  # noqa: E402
 sys.path.insert(0, str(BASE))
+from lingua import t  # noqa: E402
 
 log = logging.getLogger("sentiavms")
 
@@ -62,9 +63,16 @@ MERGE_GAP_S = 300             # stessa identita' entro 5 minuti (anche su piu' t
 RERUN_DAYS = 30               # giornate gia' analizzate ricontrollate per le correzioni tardive
 KEEP_MARGIN_S = 3.0           # prova tenuta: il tratto del comportamento piu' 3 s prima e dopo
 NIGHT = (30, 330)             # notte fonda predefinita 00:30-05:30 (indagine.notte_fonda_minutes se c'e')
-WEEKDAYS = ["lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato", "domenica"]
-TYPE_TITLE = {"entra": "entra nella proprietà", "esce": "esce dalla proprietà", "passa": "passa",
-              "si_ferma": "si ferma", "arriva": "arriva", "riparte": "riparte", "passa_veicolo": "passa"}
+def _weekday(w: int) -> str:
+    """Nome del giorno della settimana (0 = lunedi'), nella lingua del programma."""
+    return [t("lunedì"), t("martedì"), t("mercoledì"), t("giovedì"), t("venerdì"), t("sabato"), t("domenica")][w]
+
+
+def _type_title(tipo: str) -> str:
+    """Comportamento a parole (il codice resta nei dati)."""
+    return {"entra": t("entra nella proprietà"), "esce": t("esce dalla proprietà"), "passa": t("passa"),
+            "si_ferma": t("si ferma"), "arriva": t("arriva"), "riparte": t("riparte"),
+            "passa_veicolo": t("passa")}.get(tipo, tipo)
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS osservazioni (
@@ -187,7 +195,7 @@ class Who:
             return None
         return {"radice": root, "gruppo": n["gruppo"], "nome": n["nome"], "specie": sp,
                 "titolo": self.E.display_name(n, self.numbers.get(root)) if n["gruppo"] else
-                ("Persona non classificata" if sp == "persona" else "Veicolo non classificato"),
+                (t("Persona non classificata") if sp == "persona" else t("Veicolo non classificato")),
                 "identita": bool(n["gruppo"]) and self.E.is_identity(n)}
 
 
@@ -659,13 +667,19 @@ def habits(hist: list[dict], ref: dt.date | None = None) -> dict[tuple, list[dic
 
 def _habit_text(h: dict) -> str:
     per_day = h["volte"] / max(1, len(h["giornate"]))
-    base = f"tra {_fmt_min(h['fascia'][0])} e {_fmt_min(h['fascia'][1])}"
-    base = ("più volte al giorno " if per_day >= 2.5 else "di solito ") + base
+    da, a = _fmt_min(h["fascia"][0]), _fmt_min(h["fascia"][1])
     if h["settimana"]:
-        base += " il " + ", ".join(WEEKDAYS[w] for w in h["settimana"])
+        gg = ", ".join(_weekday(w) for w in h["settimana"])
+        base = t("più volte al giorno tra {da} e {a} il {giorni}", da=da, a=a, giorni=gg) if per_day >= 2.5 \
+            else t("di solito tra {da} e {a} il {giorni}", da=da, a=a, giorni=gg)
+    else:
+        base = t("più volte al giorno tra {da} e {a}", da=da, a=a) if per_day >= 2.5 \
+            else t("di solito tra {da} e {a}", da=da, a=a)
     ng = len(h["giornate"])
-    return f"{base} ({ng} {'giornata' if ng == 1 else 'giornate'} su {h['osservate']} osservate, " \
-           f"{h['volte']} {'volta' if h['volte'] == 1 else 'volte'})"
+    days = t("{n} giornata", n=ng) if ng == 1 else t("{n} giornate", n=ng)
+    times = t("{n} volta", n=h["volte"]) if h["volte"] == 1 else t("{n} volte", n=h["volte"])
+    return t("{abitudine} ({giornate} su {osservate} osservate, {volte})", abitudine=base, giornate=days,
+             osservate=h["osservate"], volte=times)
 
 
 def context(o: dict, hab: dict[tuple, list]) -> dict:
@@ -673,29 +687,30 @@ def context(o: dict, hab: dict[tuple, list]) -> dict:
     nuovo."""
     hs = hab.get(_key(o)) or []
     if not hs:
-        return {"esito": "nuovo", "testo": "Prima volta"}
+        return {"esito": "nuovo", "testo": t("Prima volta")}
     real = [h for h in hs if h["abitudine"]]
     wd = dt.date.fromisoformat(o["giornata"]).weekday()         # giorno della giornata (dall'alba all'alba)
     for h in real:
         lo, hi = h["fascia"]
         if lo - BAND_MIN <= o["minuto"] <= hi + BAND_MIN and (not h["settimana"] or wd in h["settimana"]):
-            return {"esito": "abitudine", "testo": "Come al solito: " + _habit_text(h)}
+            return {"esito": "abitudine", "testo": t("Come al solito: {abitudine}", abitudine=_habit_text(h))}
     if real:
         near = min(real, key=lambda h: min(abs(o["minuto"] - h["fascia"][0]), abs(o["minuto"] - h["fascia"][1])))
         lo, hi = near["fascia"]
-        why = f"di {WEEKDAYS[wd]}" if lo - BAND_MIN <= o["minuto"] <= hi + BAND_MIN else "a un'ora diversa"
-        return {"esito": "fuori_abitudine", "testo": f"Fuori dal solito ({why}): " + _habit_text(near)}
+        why = t("di {giorno}", giorno=_weekday(wd)) if lo - BAND_MIN <= o["minuto"] <= hi + BAND_MIN else t("a un'ora diversa")
+        return {"esito": "fuori_abitudine",
+                "testo": t("Fuori dal solito ({perche}): {abitudine}", perche=why, abitudine=_habit_text(near))}
     days = sorted({g for h in hs for g in h["giornate"]})
     n = sum(h["volte"] for h in hs)
     gs = [dt.date.fromisoformat(x).strftime("%-d/%-m") for x in days[-5:]]
-    return {"esito": "gia_visto", "testo": f"Già visto {n} volte: " + ", ".join(gs)}
+    return {"esito": "gia_visto", "testo": t("Già visto {n} volte: {giorni}", n=n, giorni=", ".join(gs))}
 
 
 # --------------------------------------------------------------------------- viste per l'app
 def _obs_view(o: dict, ctx: dict, stays: dict) -> dict:
     v = {k: o[k] for k in ("id", "giornata", "tipo", "soggetto", "specie", "camera", "inizio", "fine", "durata_s",
                            "lato_inizio", "lato_fine", "notte")}
-    v["titolo_tipo"] = TYPE_TITLE.get(o["tipo"], o["tipo"])
+    v["titolo_tipo"] = _type_title(o["tipo"])
     d = json.loads(o["dati"] or "{}") if isinstance(o.get("dati"), str) else (o.get("dati") or {})
     v["soggetti"] = d.get("soggetti") or [o["soggetto"]]
     v["parti"] = d.get("parti") or 1
@@ -765,9 +780,9 @@ def overview(cfg) -> dict:
                                  "ultima": h["ultima"]})
         e["volte"] += h["volte"]
         e["ultima"] = max(e["ultima"], h["ultima"])
-        row = {"tipo": tipo, "titolo_tipo": TYPE_TITLE.get(tipo, tipo), "volte": h["volte"],
+        row = {"tipo": tipo, "titolo_tipo": _type_title(tipo), "volte": h["volte"],
                "giornate": h["giornate"], "fascia": [_fmt_min(h["fascia"][0]), _fmt_min(h["fascia"][1])],
-               "settimana": [WEEKDAYS[w] for w in h["settimana"]], "prima": h["prima"], "ultima": h["ultima"],
+               "settimana": [_weekday(w) for w in h["settimana"]], "prima": h["prima"], "ultima": h["ultima"],
                "interrotta": h["interrotta"], "notte": h["notte"], "testo": _habit_text(h),
                "telecamere": [x[0] for x in h["telecamere"]]}
         (e["abitudini"] if h["abitudine"] else e["ricorrenze"]).append(row)
@@ -797,7 +812,8 @@ def find_identity(cfg, what: str) -> dict:
     w = (what or "").strip()
     if re.match(r"^[AR]-[0-9a-f]+$", w):
         info = who.info(w)
-        return {"radice": info["radice"], "chi": info} if info else {"errore": f"{w}: non e' una persona o un veicolo"}
+        return {"radice": info["radice"], "chi": info} if info else \
+            {"errore": t("{id}: non e' una persona o un veicolo", id=w)}
     rows = who.c.execute("SELECT id FROM nodi WHERE padre IS NULL AND nome IS NOT NULL AND lower(nome) LIKE ?",
                          (f"%{w.lower()}%",)).fetchall()
     found = [who.info(r["id"]) for r in rows]
@@ -807,7 +823,7 @@ def find_identity(cfg, what: str) -> dict:
         f = (exact or found)[0]
         return {"radice": f["radice"], "chi": f}
     if not found:
-        return {"errore": f"nessuna persona o veicolo con il nome «{w}»"}
+        return {"errore": t("nessuna persona o veicolo con il nome «{nome}»", nome=w)}
     return {"candidati": [{"id": f["radice"], "titolo": f["titolo"], "gruppo": f["gruppo"]} for f in found]}
 
 
@@ -1066,9 +1082,9 @@ def archive(cfg, day: str, keep: list[str]) -> dict:
     c = connect(cfg)
     a = c.execute("SELECT * FROM analisi WHERE giornata=?", (day,)).fetchone()
     if not a:
-        raise ValueError("analisi non trovata")
+        raise ValueError(t("analisi non trovata"))
     if a["stato"] == "archiviata":
-        raise ValueError("analisi gia' archiviata")
+        raise ValueError(t("analisi gia' archiviata"))
     dest = root_dir(cfg) / "prove" / day
     kept, failed, size = 0, [], 0
     for pid in keep:
@@ -1120,7 +1136,7 @@ def archive(cfg, day: str, keep: list[str]) -> dict:
             log.warning("comportamenti: prova %s non copiata: %s", pid, e)
             failed.append(pid)
     if failed:
-        return {"errore": f"{len(failed)} prove non copiate: l'analisi resta da archiviare", "non_copiate": failed,
+        return {"errore": t("{n} prove non copiate: l'analisi resta da archiviare", n=len(failed)), "non_copiate": failed,
                 "tenute": kept}
     c.execute("DELETE FROM prove WHERE giornata=? AND scelta='proposta'", (day,))
     c.execute("UPDATE analisi SET stato='archiviata', archiviata_il=? WHERE giornata=?", (now(), day))
@@ -1132,7 +1148,7 @@ def remove_proof(cfg, pid: str) -> dict:
     c = connect(cfg)
     p = c.execute("SELECT * FROM prove WHERE id=? AND scelta='tenuta'", (pid,)).fetchone()
     if not p:
-        raise ValueError("prova non trovata")
+        raise ValueError(t("prova non trovata"))
     files = [p["file"], p["foto"]]
     if p["file"]:
         files.append(str(Path(p["file"]).with_name(Path(p["file"]).stem + "_dettaglio.mp4")))

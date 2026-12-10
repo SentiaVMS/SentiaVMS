@@ -5,8 +5,8 @@ import SwiftUI
 
 enum DiscoPeriod: Int, CaseIterable, Identifiable { case exceptToday, keep7, keep30, single, everything
     var id: Int { rawValue }
-    var title: String { ["Tutto tranne oggi", "Tutto tranne gli ultimi 7 giorni", "Tutto tranne gli ultimi 30 giorni", "Un solo giorno", "Tutto, anche oggi"][rawValue] }
-    var phrase: String { ["tutto tranne oggi", "tutto tranne gli ultimi 7 giorni", "tutto tranne gli ultimi 30 giorni", "un solo giorno", "tutto, anche oggi"][rawValue] }
+    var title: String { [L("Tutto tranne oggi"), L("Tutto tranne gli ultimi 7 giorni"), L("Tutto tranne gli ultimi 30 giorni"), L("Un solo giorno"), L("Tutto, anche oggi")][rawValue] }
+    var phrase: String { [L("tutto tranne oggi"), L("tutto tranne gli ultimi 7 giorni"), L("tutto tranne gli ultimi 30 giorni"), L("un solo giorno"), L("tutto, anche oggi")][rawValue] }
 }
 
 struct DiscoSelection: Identifiable {
@@ -72,7 +72,7 @@ struct DiscoCleanSheet: View {
                 Text("Libera spazio").font(.title3.weight(.semibold))
                 Text("Scegli cosa spostare nel Cestino. Niente viene cancellato per sempre.").font(.callout).foregroundStyle(.secondary)
             }
-            group("Cosa") {
+            group(L("Cosa")) {
                 ForEach(DiscoKind.allCases) { k in
                     let one = DiscoSelection(kinds: [k], cams: selection.cams, period: selection.period, day: selection.day).matches(s).reduce(Int64(0)) { $0 + $1.bytes }
                     Toggle(isOn: Binding(get: { selection.kinds.contains(k) }, set: { if $0 { selection.kinds.insert(k) } else { selection.kinds.remove(k) } })) {
@@ -81,13 +81,13 @@ struct DiscoCleanSheet: View {
                             Text(k.title)
                             if !k.rotates { Text("salvati da te").font(.caption).foregroundStyle(.secondary) }
                             Spacer()
-                            Text(one == 0 ? "niente" : discoSize(one)).monospacedDigit().foregroundStyle(.secondary)
+                            Text(one == 0 ? L("niente") : discoSize(one)).monospacedDigit().foregroundStyle(.secondary)
                         }
                     }
                     .toggleStyle(.checkbox)
                 }
             }
-            group("Di quali telecamere") {
+            group(L("Di quali telecamere")) {
                 HStack {
                     // una voce per telecamera fisica: i suoi obiettivi si scelgono insieme
                     let rows = sheetRows(s)
@@ -96,18 +96,18 @@ struct DiscoCleanSheet: View {
                         Toggle("Tutte le telecamere", isOn: Binding(get: { selection.cams.isEmpty }, set: { if $0 { selection.cams = [] } }))
                         Divider()
                         ForEach(rows) { r in
-                            Toggle(r.title + (r.members.count > 1 ? " (\(r.members.count) obiettivi)" : "") + (r.known ? "" : " (non più in elenco)"),
+                            Toggle(r.title + (r.members.count > 1 ? " " + L("(%lld obiettivi)", r.members.count) : "") + (r.known ? "" : " " + L("(non più in elenco)")),
                                    isOn: Binding(get: { !selection.cams.isDisjoint(with: r.names) },
                                                  set: { if $0 { selection.cams.formUnion(r.names) } else { selection.cams.subtract(r.names) } }))
                         }
                     } label: {
-                        Text(selection.cams.isEmpty ? "Tutte le telecamere" : chosen.count == 1 ? chosen[0].title : "\(chosen.count) telecamere")
+                        Text(selection.cams.isEmpty ? L("Tutte le telecamere") : chosen.count == 1 ? chosen[0].title : L("%lld telecamere", chosen.count))
                     }
                     .fixedSize()
                     Spacer()
                 }
             }
-            group("Di quando") {
+            group(L("Di quando")) {
                 Picker("", selection: $selection.period) { ForEach(DiscoPeriod.allCases) { Text($0.title).tag($0) } }
                     .pickerStyle(.radioGroup).labelsHidden()
                 if selection.period == .single {
@@ -122,7 +122,7 @@ struct DiscoCleanSheet: View {
                     HStack(alignment: .firstTextBaseline) {
                         Text("Nel Cestino").font(.callout).foregroundStyle(.secondary)
                         Spacer()
-                        Text("\(discoFiles(files)) · \(discoSize(bytes))").font(.title3.weight(.semibold)).monospacedDigit()
+                        Text(verbatim: "\(discoFiles(files)) · \(discoSize(bytes))").font(.title3.weight(.semibold)).monospacedDigit()
                     }
                     if today && svcRunning {
                         Label("Comprende le registrazioni di oggi. Per spostarle la sorveglianza si ferma qualche secondo (fino a mezzo minuto se sta chiudendo un evento) e poi riparte da sola: in quei secondi le telecamere non registrano e non riconoscono le persone.", systemImage: "exclamationmark.triangle.fill")
@@ -155,17 +155,29 @@ struct DiscoCleanSheet: View {
             }.disabled(files == 0 || checking)
         }
         .padding(.horizontal, 20).padding(.vertical, 12)
-        .alert("Spostare nel Cestino \(discoFiles(files)) (\(discoSize(bytes)))?", isPresented: $confirm) {
+        .alert(L("Spostare nel Cestino %@ (%@)?", discoFiles(files), discoSize(bytes)), isPresented: $confirm) {
             Button("Sposta nel Cestino", role: .destructive) { run(m, files, bytes, today && svcRunning) }
             Button("Annulla", role: .cancel) {}
         } message: {
-            Text(describe(s) + (held > 0 ? "\n\nATTENZIONE: \(discoFiles(held)) sono trattenuti da classificazioni in sospeso o da analisi non ancora archiviate: cestinandoli quelle classificazioni e decisioni non si potranno più fare con le immagini." : "") + (today && svcRunning ? "\n\nLa sorveglianza si ferma qualche secondo (fino a mezzo minuto se sta chiudendo un evento) e poi riparte da sola." : "") + "\n\nPuoi recuperarli dal Cestino finché non lo svuoti.")
+            Text(confirmMessage(s, today: today))
         }
     }
 
+    /// Testo della conferma: cosa, file trattenuti, sorveglianza ferma per poco, Cestino.
+    func confirmMessage(_ s: DiscoScan, today: Bool) -> String {
+        var t = describe(s)
+        if held > 0 {
+            t += "\n\n" + L("ATTENZIONE: %@ sono trattenuti da classificazioni in sospeso o da analisi non ancora archiviate: cestinandoli quelle classificazioni e decisioni non si potranno più fare con le immagini.", discoFiles(held))
+        }
+        if today && svcRunning {
+            t += "\n\n" + L("La sorveglianza si ferma qualche secondo (fino a mezzo minuto se sta chiudendo un evento) e poi riparte da sola.")
+        }
+        return t + "\n\n" + L("Puoi recuperarli dal Cestino finché non lo svuoti.")
+    }
+
     func describe(_ s: DiscoScan) -> String {
-        let k = selection.kinds.count == DiscoKind.allCases.count ? "Tutte le registrazioni" : DiscoKind.allCases.filter(selection.kinds.contains).map(\.title).joined(separator: ", ")
-        let c = selection.cams.isEmpty ? "tutte le telecamere"
+        let k = selection.kinds.count == DiscoKind.allCases.count ? L("Tutte le registrazioni") : DiscoKind.allCases.filter(selection.kinds.contains).map(\.title).joined(separator: ", ")
+        let c = selection.cams.isEmpty ? L("tutte le telecamere")
             : sheetRows(s).filter { !selection.cams.isDisjoint(with: $0.names) }.map(\.title).sorted().joined(separator: ", ")
         let p = selection.period == .single ? discoDay(selection.day ?? s.today, long: true) : selection.period.phrase
         return "\(k) · \(c) · \(p)."
@@ -190,13 +202,13 @@ struct DiscoCleanSheet: View {
         let today = m.filter { $0.day == s.today && $0.kind.rotates }, rest = m.filter { !($0.day == s.today && $0.kind.rotates) }
         let root = recordingsRoot().standardizedFileURL.path, code = Paths.program.standardizedFileURL.path
         let flag = stopFlag
-        phase = .working(0, files, stop ? "Fermo la sorveglianza…" : "Sposto i file nel Cestino…")
+        phase = .working(0, files, stop ? L("Fermo la sorveglianza…") : L("Sposto i file nel Cestino…"))
         DispatchQueue.global(qos: .userInitiated).async {
             let r = discoMoveToTrash(today: today, rest: rest, stopService: stop, root: root, code: code, flag: flag) { k, text in
                 DispatchQueue.main.async { phase = .working(k, files, text) }
             }
             DispatchQueue.main.async {
-                store.lastResult = "Spostati nel Cestino \(discoFiles(r.files)) (\(discoSize(r.bytes))). Lo spazio si libera quando svuoti il Cestino."
+                store.lastResult = L("Spostati nel Cestino %@ (%@). Lo spazio si libera quando svuoti il Cestino.", discoFiles(r.files), discoSize(r.bytes))
                 phase = .done(r.files, r.bytes, r.failed)
                 store.refresh()
             }
@@ -209,7 +221,7 @@ struct DiscoCleanSheet: View {
             HStack {
                 Text(step).font(.callout)
                 Spacer()
-                Text("\(discoNum(Double(n))) di \(discoNum(Double(total)))").font(.callout).monospacedDigit().foregroundStyle(.secondary)
+                Text(L("%@ di %@", discoNum(Double(n)), discoNum(Double(total)))).font(.callout).monospacedDigit().foregroundStyle(.secondary)
             }
             HStack { Spacer(); Button("Interrompi") { stopFlag.on = true } }
         }
@@ -221,12 +233,12 @@ struct DiscoCleanSheet: View {
                 Image(systemName: failed.isEmpty ? "checkmark.circle.fill" : "exclamationmark.triangle.fill").font(.system(size: 30))
                     .foregroundStyle(failed.isEmpty ? .green : .orange)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(failed.isEmpty ? "Fatto" : "Fatto, ma non tutto").font(.title3.weight(.semibold))
-                    Text("Spostati nel Cestino \(discoFiles(n)) (\(discoSize(bytes))).").font(.callout)
+                    Text(failed.isEmpty ? L("Fatto") : L("Fatto, ma non tutto")).font(.title3.weight(.semibold))
+                    Text(L("Spostati nel Cestino %@ (%@).", discoFiles(n), discoSize(bytes))).font(.callout)
                     Text("Lo spazio si libera davvero quando svuoti il Cestino. Fino ad allora puoi recuperare tutto.")
                         .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                     if !failed.isEmpty {
-                        Text("Non sono riuscito a spostare \(failed.count == 1 ? "1 elemento" : "\(failed.count) elementi"):").font(.callout).padding(.top, 6)
+                        Text(failed.count == 1 ? L("Non sono riuscito a spostare 1 elemento:") : L("Non sono riuscito a spostare %lld elementi:", failed.count)).font(.callout).padding(.top, 6)
                         ForEach(failed, id: \.self) { Text("• " + $0).font(.caption).foregroundStyle(.secondary) }
                         Text("Di solito succede se un file è aperto in un altro programma. Chiudilo e riprova.").font(.caption).foregroundStyle(.secondary)
                     }
@@ -270,14 +282,14 @@ func discoMoveToTrash(today: [DiscoEntry], rest: [DiscoEntry], stopService: Bool
             let parent = u.deletingLastPathComponent()
             if !["CLIP", "SCREENSHOT"].contains(parent.lastPathComponent) { pruneEmpty(day: parent) }   // CLIP/SCREENSHOT restano
         }
-        progress(n, "Sposto i file nel Cestino…")
+        progress(n, L("Sposto i file nel Cestino…"))
     }
     if stopService {
         _ = launchctl(["bootout", "\(domain)/\(label)"])
         for _ in 0..<175 where serviceLoaded() { Thread.sleep(forTimeInterval: 0.2) }   // fino a 35 s, come installa.sh: il servizio chiude prima gli eventi
     }
     for e in today { if flag.on { break }; move(e) }
-    if stopService { progress(n, "Riavvio la sorveglianza…"); startServiceAgain() }
+    if stopService { progress(n, L("Riavvio la sorveglianza…")); startServiceAgain() }
     for e in rest { if flag.on { break }; move(e) }
     return (n, moved, failed)
 }

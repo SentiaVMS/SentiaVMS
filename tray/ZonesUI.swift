@@ -45,12 +45,12 @@ struct IgnoreZonesSection: View {
     }
 
     func grabReference(_ done: @escaping (String) -> Void) {
-        busy = "Prendo l'immagine dalla telecamera (3 secondi)…"; error = nil
+        busy = L("Prendo l'immagine dalla telecamera (3 secondi)…"); error = nil
         // indirizzo com'e' a video (anche non salvato), sull'ingresso standard: niente password sulla riga di comando
         runAppScriptInput("zone.py", ["--riferimento", camName], input: ["url": url]) { d in
             busy = nil
             if let b = d?["immagine"] as? String { done(b) }
-            else { error = (d?["errore"] as? String) ?? scriptErrorText("zone.py") ?? "La telecamera non risponde" }
+            else { error = (d?["errore"] as? String) ?? scriptErrorText("zone.py") ?? L("La telecamera non risponde") }
         }
     }
 
@@ -62,7 +62,7 @@ struct IgnoreZonesSection: View {
     func addView() {
         grabReference { b in
             let v = JNode(kind: .object, children: [
-                JNode(key: "nome", kind: .string, text: views.isEmpty ? "Inquadratura principale" : "Inquadratura \(views.count + 1)"),
+                JNode(key: "nome", kind: .string, text: views.isEmpty ? L("Inquadratura principale") : L("Inquadratura %lld", views.count + 1)),
                 JNode(key: "riferimenti", kind: .array, children: [JNode(kind: .string, text: b)]),
                 JNode(key: "zone", kind: .array)])
             ensureList().children.append(v)
@@ -74,13 +74,13 @@ struct IgnoreZonesSection: View {
         Section {
             // aree senza un'area «dentro» nella prima inquadratura (quella che legge il servizio): l'Estraneo non scatta
             if areas && enabled && !firstViewHasInside {
-                Label(views.isEmpty ? "Nessuna area: finché non ne disegni una «dentro», questa telecamera non manda l'avviso «Estraneo nella proprietà»."
-                                    : "Nessuna area «dentro»: finché non ne disegni una, questa telecamera non manda l'avviso «Estraneo nella proprietà».",
+                Label(views.isEmpty ? L("Nessuna area: finché non ne disegni una «dentro», questa telecamera non manda l'avviso «Estraneo nella proprietà».")
+                                    : L("Nessuna area «dentro»: finché non ne disegni una, questa telecamera non manda l'avviso «Estraneo nella proprietà»."),
                       systemImage: "exclamationmark.triangle")
                     .font(.callout).foregroundStyle(warningColor)
             }
             if views.isEmpty {
-                Text(areas ? "Punta la telecamera come la usi di solito e prendi l'immagine dell'inquadratura: poi disegni sopra le aree dentro e fuori dalla proprietà." : "Nessuna zona. Per crearne una, punta la telecamera come la usi di solito e prendi l'immagine dell'inquadratura: poi disegni i contorni sopra.")
+                Text(areas ? L("Punta la telecamera come la usi di solito e prendi l'immagine dell'inquadratura: poi disegni sopra le aree dentro e fuori dalla proprietà.") : L("Nessuna zona. Per crearne una, punta la telecamera come la usi di solito e prendi l'immagine dell'inquadratura: poi disegni i contorni sopra."))
                     .font(.callout).foregroundStyle(.secondary)
                 if areas && camOff && enabled {
                     Text("Si possono disegnare anche a telecamera spenta, purché risponda in rete.")
@@ -100,7 +100,7 @@ struct IgnoreZonesSection: View {
                 // aree: l'analisi giornaliera usa solo la prima inquadratura, quindi niente inquadrature in piu'
                 if !(areas && !views.isEmpty) {
                     Button { addView() } label: {
-                        Label(views.isEmpty ? "Prendi l'inquadratura attuale…" : "Aggiungi un'altra inquadratura…", systemImage: "camera.viewfinder")
+                        Label(views.isEmpty ? L("Prendi l'inquadratura attuale…") : L("Aggiungi un'altra inquadratura…"), systemImage: "camera.viewfinder")
                     }
                     .disabled(busy != nil || addressIncomplete)
                     if addressIncomplete && busy == nil {
@@ -112,9 +112,9 @@ struct IgnoreZonesSection: View {
             }
             if let e = error { Label(e, systemImage: "exclamationmark.triangle.fill").font(.caption).foregroundStyle(.orange) }
         } header: {
-            Text(areas ? "Aree della proprietà" : "Zone da ignorare")
+            areas ? Text("Aree della proprietà") : Text("Zone da ignorare")
         } footer: {
-            Text(areas ? "Le aree «dentro» servono all'avviso «Estraneo nella proprietà»: una persona confermata e non riconosciuta come familiare che vi mette piede lo fa scattare; senza un'area dentro non scatta mai. Per l'analisi dei comportamenti tutto ciò che non è «dentro» conta come fuori dalla proprietà (entra / esce). Disegna il terreno: conta dove la persona poggia i piedi. Le aree valgono per questa inquadratura: se la telecamera viene girata non corrispondono più finché non torna in quella posizione. Valgono dopo «Salva»." : "Le figure che stanno per più di metà dentro un contorno non contano, né per gli eventi né per l'analisi forense. Ogni zona appartiene a un'inquadratura: se la telecamera si sposta un po' il programma la ritrova e sposta i contorni con l'immagine; se guarda altrove le zone di quell'inquadratura restano sospese (meglio un avviso in più che una persona ignorata). Valgono dopo «Salva».")
+            Text(areas ? L("Le aree «dentro» servono all'avviso «Estraneo nella proprietà»: una persona confermata e non riconosciuta come familiare che vi mette piede lo fa scattare; senza un'area dentro non scatta mai. Per l'analisi dei comportamenti tutto ciò che non è «dentro» conta come fuori dalla proprietà (entra / esce). Disegna il terreno: conta dove la persona poggia i piedi. Le aree valgono per questa inquadratura: se la telecamera viene girata non corrispondono più finché non torna in quella posizione. Valgono dopo «Salva».") : L("Le figure che stanno per più di metà dentro un contorno non contano, né per gli eventi né per l'analisi forense. Ogni zona appartiene a un'inquadratura: se la telecamera si sposta un po' il programma la ritrova e sposta i contorni con l'immagine; se guarda altrove le zone di quell'inquadratura restano sospese (meglio un avviso in più che una persona ignorata). Valgono dopo «Salva»."))
                 .font(.caption).foregroundStyle(.secondary)
         }
         .id(version)
@@ -162,7 +162,7 @@ struct ViewZonesEditor: View {
         guard let pts = drawing, pts.count >= 3, let zn = zonesNode else { drawing = nil; return }
         // proposta: dentro se l'area sta soprattutto nella meta' bassa dell'immagine (vicino alla telecamera)
         let cy = pts.reduce(0.0) { $0 + Double($1.y) } / Double(pts.count)
-        var kids = [JNode(key: "nome", kind: .string, text: (areas ? "Area " : "Zona ") + "\(zn.children.count + 1)")]
+        var kids = [JNode(key: "nome", kind: .string, text: areas ? L("Area %lld", zn.children.count + 1) : L("Zona %lld", zn.children.count + 1))]
         if areas { kids.append(JNode(key: "tipo", kind: .string, text: cy > 0.5 ? "dentro" : "fuori")) }
         let z = JNode(kind: .object, children: kids + [
             JNode(key: "punti", kind: .array, children: pts.map { p in
@@ -191,26 +191,27 @@ struct ViewZonesEditor: View {
         runAppScriptInput("zone.py", ["--riconosci", camName, "--chiave", key], input: checkInput()) { d in
             checking = false
             if let e = d?["errore"] as? String { check = e; return }
-            guard let d else { check = scriptErrorText("zone.py") ?? "Controllo non riuscito: riprova."; return }
+            guard let d else { check = scriptErrorText("zone.py") ?? L("Controllo non riuscito: riprova."); return }
             let name = view.child("nome")?.text ?? ""
             let dx = Int(((d["dx"] as? Double) ?? 0) * 100), dy = Int(((d["dy"] as? Double) ?? 0) * 100)
             let shifted = abs(dx) + abs(dy) > 1
             if areas {
                 // le aree non seguono la telecamera: valgono solo se inquadra ancora come nell'immagine
                 if let v = d["vista"] as? String, v == name {
-                    check = shifted ? "La telecamera è spostata di \(dx)% / \(dy)% rispetto all'immagine: le aree non corrispondono esattamente."
-                                    : "La telecamera inquadra ancora come nell'immagine: le aree corrispondono."
+                    check = shifted ? L("La telecamera è spostata di %lld%% / %lld%% rispetto all'immagine: le aree non corrispondono esattamente.", dx, dy)
+                                    : L("La telecamera inquadra ancora come nell'immagine: le aree corrispondono.")
                 } else if (d["viste"] as? Int ?? 0) == 0 {
-                    check = "Disegna prima le aree, poi controlla."
+                    check = L("Disegna prima le aree, poi controlla.")
                 } else {
-                    check = "La telecamera è stata girata (o l'immagine ha pochi dettagli): le aree non corrispondono."
+                    check = L("La telecamera è stata girata (o l'immagine ha pochi dettagli): le aree non corrispondono.")
                 }
             } else if let v = d["vista"] as? String {
-                check = v == name ? "La telecamera ora inquadra questa vista" + (shifted ? " (spostata di \(dx)% / \(dy)%): le zone seguono l'immagine." : ": zone attive.")
-                                  : "La telecamera ora inquadra «\(v)»: le zone di questa vista sono sospese."
+                check = v == name ? (shifted ? L("La telecamera ora inquadra questa vista (spostata di %lld%% / %lld%%): le zone seguono l'immagine.", dx, dy)
+                                             : L("La telecamera ora inquadra questa vista: zone attive."))
+                                  : L("La telecamera ora inquadra «%@»: le zone di questa vista sono sospese.", v)
             } else {
-                check = (d["viste"] as? Int ?? 0) == 0 ? "Disegna prima le zone, poi controlla." :
-                    "La telecamera ora guarda altrove (o l'immagine ha pochi dettagli): le zone sono sospese."
+                check = (d["viste"] as? Int ?? 0) == 0 ? L("Disegna prima le zone, poi controlla.") :
+                    L("La telecamera ora guarda altrove (o l'immagine ha pochi dettagli): le zone sono sospese.")
             }
         }
     }
@@ -230,15 +231,15 @@ struct ViewZonesEditor: View {
             if let img = image { canvas(img) }
             HStack(spacing: 12) {
                 if drawing == nil {
-                    Button { drawing = [] } label: { Label(areas ? "Disegna un'area" : "Disegna una zona", systemImage: "pencil.and.outline") }
+                    Button { drawing = [] } label: { Label(areas ? L("Disegna un'area") : L("Disegna una zona"), systemImage: "pencil.and.outline") }
                 } else {
-                    Text(drawing!.count < 3 ? (areas ? "Clicca lungo il bordo del terreno: conta dove una persona poggia i piedi (almeno 3 punti)"
-                                               : "Clicca sull'immagine lungo il contorno (almeno 3 punti)") :
-                            "Continua, oppure clicca il primo punto per chiudere").font(.caption).foregroundStyle(.secondary)
+                    Text(drawing!.count < 3 ? (areas ? L("Clicca lungo il bordo del terreno: conta dove una persona poggia i piedi (almeno 3 punti)")
+                                               : L("Clicca sull'immagine lungo il contorno (almeno 3 punti)")) :
+                            L("Continua, oppure clicca il primo punto per chiudere")).font(.caption).foregroundStyle(.secondary)
                     Spacer()
                     Button("Togli l'ultimo punto") { if !(drawing ?? []).isEmpty { drawing!.removeLast() } }.disabled((drawing ?? []).isEmpty)
                     Button("Annulla") { drawing = nil }
-                    Button(areas ? "Chiudi l'area" : "Chiudi la zona") { finish() }.buttonStyle(.borderedProminent).disabled((drawing ?? []).count < 3)
+                    Button(areas ? L("Chiudi l'area") : L("Chiudi la zona")) { finish() }.buttonStyle(.borderedProminent).disabled((drawing ?? []).count < 3)
                 }
             }
             .controlSize(.small)
@@ -246,7 +247,7 @@ struct ViewZonesEditor: View {
                 ForEach(Array((zonesNode?.children ?? []).enumerated()), id: \.element.id) { i, z in
                     HStack {
                         Image(systemName: "hexagon").foregroundStyle(areas ? (z.child("tipo")?.text == "fuori" ? Color.orange : Color.green) : Color.red)
-                        TextField("", text: Binding(get: { z.child("nome")?.text ?? "Zona \(i + 1)" },
+                        TextField("", text: Binding(get: { z.child("nome")?.text ?? L("Zona %lld", i + 1) },
                                                     set: { v in z.child("nome")?.text = v; z.objectWillChange.send() }), prompt: Text("Nome della zona"))
                             .labelsHidden().textFieldStyle(.plain)
                         if areas {
@@ -261,7 +262,7 @@ struct ViewZonesEditor: View {
                         }
                         Text("\(points(z).count) punti").font(.caption).foregroundStyle(.secondary)
                         Button(role: .destructive) { zoneToDelete = z } label: { Image(systemName: "trash") }
-                            .buttonStyle(.borderless).help(areas ? "Togli questa area" : "Togli questa zona")
+                            .buttonStyle(.borderless).help(areas ? L("Togli questa area") : L("Togli questa zona"))
                     }
                 }
                 HStack {
@@ -274,7 +275,8 @@ struct ViewZonesEditor: View {
                             view.child("riferimenti")?.children.append(JNode(kind: .string, text: b)); onChange()
                         }
                     } label: { Label("Aggiungi un'immagine (es. di notte)", systemImage: "plus.square.on.square") }
-                        .help("Con la telecamera nella stessa posizione: aiuta a riconoscere la vista anche quando la luce cambia molto (giorno/notte). Ora: \(refs.count) \(refs.count == 1 ? "immagine" : "immagini").")
+                        .help(refs.count == 1 ? L("Con la telecamera nella stessa posizione: aiuta a riconoscere la vista anche quando la luce cambia molto (giorno/notte). Ora: 1 immagine.")
+                              : L("Con la telecamera nella stessa posizione: aiuta a riconoscere la vista anche quando la luce cambia molto (giorno/notte). Ora: %lld immagini.", refs.count))
                 }
                 .controlSize(.small).buttonStyle(.borderless)
                 if let c = check { Text(c).font(.caption).foregroundStyle(.secondary) }
@@ -288,7 +290,7 @@ struct ViewZonesEditor: View {
         .background {
             // dialoghi su viste diverse: piu' confirmationDialog sulla stessa vista possono non aprirsi
             Color.clear
-                .confirmationDialog((areas ? "Togliere l'area «" : "Togliere la zona «") + (zoneToDelete?.child("nome")?.text ?? "") + "»?",
+                .confirmationDialog(areas ? L("Togliere l'area «%@»?", zoneToDelete?.child("nome")?.text ?? "") : L("Togliere la zona «%@»?", zoneToDelete?.child("nome")?.text ?? ""),
                                     isPresented: Binding(get: { zoneToDelete != nil }, set: { if !$0 { zoneToDelete = nil } })) {
                     Button("Togli", role: .destructive) {
                         if let z = zoneToDelete { zonesNode?.children.removeAll { $0 === z } }
@@ -302,7 +304,7 @@ struct ViewZonesEditor: View {
                     // la proposta (dal centro dell'area nell'immagine) per prima; Annulla la tiene
                     let order = askType?.child("tipo")?.text == "fuori" ? ["fuori", "dentro"] : ["dentro", "fuori"]
                     ForEach(order, id: \.self) { t in
-                        Button(t == "dentro" ? "Dentro la proprietà" : "Fuori dalla proprietà") { setType(t) }
+                        Button(t == "dentro" ? L("Dentro la proprietà") : L("Fuori dalla proprietà")) { setType(t) }
                     }
                     Button("Annulla", role: .cancel) { setType(nil) }
                 } message: {
@@ -389,7 +391,7 @@ struct ZoneOverlay: View {
             path(ps).fill(tint.opacity(0.25))
             path(ps).stroke(tint, lineWidth: 2)
             if !ps.isEmpty {
-                Text(zone.child("nome")?.text ?? "Zona \(index + 1)").font(.caption2.weight(.bold)).foregroundStyle(.white)
+                Text(zone.child("nome")?.text ?? L("Zona %lld", index + 1)).font(.caption2.weight(.bold)).foregroundStyle(.white)
                     .padding(.horizontal, 4).background(tint.opacity(0.85))
                     .position(center).allowsHitTesting(false)
             }

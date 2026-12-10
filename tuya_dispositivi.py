@@ -24,6 +24,7 @@ BASE = Path(__file__).resolve().parent
 if str(BASE) not in sys.path:   # l'app lancia gli script con python -I
     sys.path.insert(0, str(BASE))
 import percorsi  # noqa: E402
+from lingua import t  # noqa: E402
 sys.path.insert(0, str(BASE))
 CATALOG = percorsi.dato("tuya_dispositivi.json")
 VIETATI = ("sparo",)
@@ -55,10 +56,10 @@ def build() -> list[dict]:
     import recorder
     import tinytuya
     cfg = json.loads(percorsi.config().read_text())
-    t = cfg.get("tuya", {})
-    if any("INSERISCI" in str(t.get(k, "INSERISCI")) for k in ("client_id", "secret")):
-        raise SystemExit("Chiavi del cloud Tuya non compilate (Impostazioni -> Tuya Cloud).")
-    c = recorder.TuyaCloud(t.get("endpoint", "https://openapi.tuyaeu.com"), t["client_id"], t["secret"])
+    tu = cfg.get("tuya", {})
+    if any("INSERISCI" in str(tu.get(k, "INSERISCI")) for k in ("client_id", "secret")):
+        raise SystemExit(t("Chiavi del cloud Tuya non compilate (Impostazioni -> Tuya Cloud)."))
+    c = recorder.TuyaCloud(tu.get("endpoint", "https://openapi.tuyaeu.com"), tu["client_id"], tu["secret"])
     c._ensure_token()
     devs, last = [], ""
     while True:
@@ -114,11 +115,11 @@ def account_devices(category: str, lan: dict | None = None, cfg: dict | None = N
     import tinytuya
     if cfg is None:
         cfg = json.loads(percorsi.config().read_text())
-    t = cfg.get("tuya", {})
-    if any("INSERISCI" in str(t.get(k, "INSERISCI")) for k in ("client_id", "secret")):
+    tu = cfg.get("tuya", {})
+    if any("INSERISCI" in str(tu.get(k, "INSERISCI")) for k in ("client_id", "secret")):
         return {"ok": False, "errore": "chiavi"}
     try:
-        c = recorder.TuyaCloud(t.get("endpoint", "https://openapi.tuyaeu.com"), t["client_id"], t["secret"])
+        c = recorder.TuyaCloud(tu.get("endpoint", "https://openapi.tuyaeu.com"), tu["client_id"], tu["secret"])
         c._ensure_token()
         devs, last = [], ""
         while True:
@@ -151,11 +152,12 @@ def main():
         print(json.dumps(account_devices("sp" if "--camere" in sys.argv else "wg2"), ensure_ascii=False))
         return
     cat = build()
-    print(f"{len(cat)} dispositivi comandabili salvati in {CATALOG.name}")
+    print(t("{n} dispositivi comandabili salvati in {file}", n=len(cat), file=CATALOG.name))
     for d in cat:
-        line = f"- {d['nome']}: {d['ip'] or 'IP non trovato in rete'} (protocollo {d['versione_protocollo']})"
+        line = t("- {nome}: {ip} (protocollo {versione})", nome=d['nome'], ip=d['ip'] or t('IP non trovato in rete'),
+                  versione=d['versione_protocollo'])
         if d["vietato"]:
-            line += " - ESCLUSO per sicurezza"
+            line += t(" - ESCLUSO per sicurezza")
         if "--stato" in sys.argv and d["ip"]:
             import tinytuya
             dev = tinytuya.Device(d["device_id"], d["ip"], d["local_key"], version=float(d["versione_protocollo"]))
@@ -163,7 +165,7 @@ def main():
             st = (dev.status() or {})
             dps = st.get("dps") or {}
             sw = [f"{f['nome']}={dps.get(str(f['dp']))}" for f in d["funzioni"][:1]]
-            line += " - stato: " + (", ".join(sw) if dps else f"non letto ({st.get('Error', '?')})")
+            line += t(" - stato: {stato}", stato=", ".join(sw) if dps else t("non letto ({errore})", errore=st.get('Error', '?')))
         print(line)
 
 

@@ -34,23 +34,23 @@ struct JParser {
     init(_ s: String) { b = Array(s.utf8) }
 
     mutating func ws() { while i < b.count, [0x20, 0x0A, 0x0D, 0x09].contains(b[i]) { i += 1 } }
-    func fail(_ m: String) -> JSONError { JSONError(description: "\(m) (carattere \(i))") }
+    func fail(_ m: String) -> JSONError { JSONError(description: L("%@ (carattere %lld)", m, i)) }
     /// carattere attuale; a fine testo un errore (prima un file troncato chiudeva l'app)
     func peek() throws -> UInt8 {
-        guard i < b.count else { throw fail("fine inattesa") }
+        guard i < b.count else { throw fail(L("fine inattesa")) }
         return b[i]
     }
 
     mutating func parse() throws -> JNode {
         let v = try value(key: "")
         ws()
-        if i != b.count { throw fail("testo in piu' dopo la fine") }
+        if i != b.count { throw fail(L("testo in piu' dopo la fine")) }
         return v
     }
 
     mutating func value(key: String) throws -> JNode {
         ws()
-        guard i < b.count else { throw fail("fine inattesa") }
+        guard i < b.count else { throw fail(L("fine inattesa")) }
         switch b[i] {
         case UInt8(ascii: "{"):
             i += 1
@@ -61,13 +61,13 @@ struct JParser {
                 ws()
                 let k = try string()
                 ws()
-                guard try peek() == UInt8(ascii: ":") else { throw fail("manca ':'") }
+                guard try peek() == UInt8(ascii: ":") else { throw fail(L("manca ':'")) }
                 i += 1
                 kids.append(try value(key: k))
                 ws()
                 if try peek() == UInt8(ascii: ",") { i += 1; continue }
                 if try peek() == UInt8(ascii: "}") { i += 1; break }
-                throw fail("manca ',' o '}'")
+                throw fail(L("manca ',' o '}'"))
             }
             return JNode(key: key, kind: .object, children: kids)
         case UInt8(ascii: "["):
@@ -80,7 +80,7 @@ struct JParser {
                 ws()
                 if try peek() == UInt8(ascii: ",") { i += 1; continue }
                 if try peek() == UInt8(ascii: "]") { i += 1; break }
-                throw fail("manca ',' o ']'")
+                throw fail(L("manca ',' o ']'"))
             }
             return JNode(key: key, kind: .array, children: kids)
         case UInt8(ascii: "\""):
@@ -91,34 +91,34 @@ struct JParser {
         default:
             let s = i
             while i < b.count, "+-0123456789.eE".utf8.contains(b[i]) { i += 1 }
-            guard i > s else { throw fail("valore non valido") }
+            guard i > s else { throw fail(L("valore non valido")) }
             return JNode(key: key, kind: .number, text: String(decoding: b[s..<i], as: UTF8.self))
         }
     }
 
     mutating func lit(_ w: String) throws {
         let u = Array(w.utf8)
-        guard i + u.count <= b.count, Array(b[i..<i + u.count]) == u else { throw fail("valore non valido") }
+        guard i + u.count <= b.count, Array(b[i..<i + u.count]) == u else { throw fail(L("valore non valido")) }
         i += u.count
     }
 
     mutating func hex4() throws -> UInt32 {
         guard i + 4 <= b.count, let v = UInt32(String(decoding: b[i..<i + 4], as: UTF8.self), radix: 16)
-        else { throw fail("\\u non valido") }
+        else { throw fail(L("\\u non valido")) }
         i += 4
         return v
     }
 
     mutating func string() throws -> String {
-        guard i < b.count, b[i] == UInt8(ascii: "\"") else { throw fail("attesa una stringa") }
+        guard i < b.count, b[i] == UInt8(ascii: "\"") else { throw fail(L("attesa una stringa")) }
         i += 1
         var out: [UInt8] = []
         while true {
-            guard i < b.count else { throw fail("stringa non chiusa") }
+            guard i < b.count else { throw fail(L("stringa non chiusa")) }
             let c = b[i]; i += 1
             if c == UInt8(ascii: "\"") { break }
             if c != UInt8(ascii: "\\") { out.append(c); continue }
-            guard i < b.count else { throw fail("stringa non chiusa") }
+            guard i < b.count else { throw fail(L("stringa non chiusa")) }
             let e = b[i]; i += 1
             switch e {
             case UInt8(ascii: "n"): out.append(0x0A)
@@ -131,7 +131,7 @@ struct JParser {
                 if (0xD800..<0xDC00).contains(v), i + 6 <= b.count, b[i] == UInt8(ascii: "\\"), b[i + 1] == UInt8(ascii: "u") {
                     i += 2
                     let lo = try hex4()
-                    guard (0xDC00..<0xE000).contains(lo) else { throw fail("\\u non valido") }   // senza: sottrazione in negativo = crash
+                    guard (0xDC00..<0xE000).contains(lo) else { throw fail(L("\\u non valido")) }   // senza: sottrazione in negativo = crash
                     v = 0x10000 + ((v - 0xD800) << 10) + (lo - 0xDC00)
                 }
                 out += Array(String(Character(Unicode.Scalar(v) ?? "?")).utf8)
@@ -191,23 +191,23 @@ func normalizeNumber(_ s: String, wasInteger: Bool) -> String? {
 // ---------------------------------------------------------------- etichette
 
 let sectionTitles: [String: String] = [
-    "eventi": "Eventi e spezzoni",
-    "riconoscimento": "Riconoscimento persone",
-    "verifica_vlm": "Seconda verifica",   // persona o animale: lo dice l'introduzione
-    "oggetto_fisso": "Filtro oggetto fisso",
-    "filtro_sfocati": "Filtro sfocati (insetti)",
-    "notifiche_telegram": "Notifiche Telegram",
-    "notifiche_alexa": "Notifiche Alexa",
-    "allarme_tuya": "Allarme (centrale)",
-    "azioni_tuya": "Automazioni",
+    "eventi": L("Eventi e spezzoni"),
+    "riconoscimento": L("Riconoscimento persone"),
+    "verifica_vlm": L("Seconda verifica"),   // persona o animale: lo dice l'introduzione
+    "oggetto_fisso": L("Filtro oggetto fisso"),
+    "filtro_sfocati": L("Filtro sfocati (insetti)"),
+    "notifiche_telegram": L("Notifiche Telegram"),
+    "notifiche_alexa": L("Notifiche Alexa"),
+    "allarme_tuya": L("Allarme (centrale)"),
+    "azioni_tuya": L("Automazioni"),
     "tuya": "Tuya Cloud",
-    "smart_life": "Smart Life (eventi)",
+    "smart_life": L("Smart Life (eventi)"),
     "shelly": "Shelly Cloud",
-    "simulazione_presenza": "Simulazione presenza",
-    "log": "Registro del programma",
-    "persone_note": "Persone note",
-    "veicoli": "Veicoli",
-    "indagine": "Analisi dei comportamenti",
+    "simulazione_presenza": L("Simulazione presenza"),
+    "log": L("Registro del programma"),
+    "persone_note": L("Persone note"),
+    "veicoli": L("Veicoli"),
+    "indagine": L("Analisi dei comportamenti"),
 ]
 let sectionIcons: [String: String] = [
     "eventi": "film.stack", "riconoscimento": "person.crop.rectangle", "persone_note": "person.2.badge.gearshape", "veicoli": "car", "indagine": "binoculars", "verifica_vlm": "checkmark.seal",
@@ -216,104 +216,104 @@ let sectionIcons: [String: String] = [
 ]
 
 let fieldLabels: [String: String] = [
-    "secondi_prima_rilevamento": "Secondi prima del rilevamento",
-    "secondi_dopo_fine_rilevamento": "Secondi dopo l'ultimo rilevamento",
-    "soglia_confidenza": "Soglia di confidenza (0–1)",
-    "fotogrammi_conferma": "Rilevamenti per aprire un evento",
-    "finestra_conferma_secondi": "Tempo per contarli (s)",
-    "fotogrammi_al_secondo_analisi": "Fotogrammi analizzati al secondo",
-    "altezza_minima_persona_px": "Altezza minima persona (px)",
-    "durata_massima_secondi": "Durata massima evento (s)",
-    "log_rilevamenti": "Registro dettagliato",
-    "modello": "Modello",
-    "dispositivo": "Fai i calcoli con",
-    "tasselli": "Tasselli (colonne, righe)",
-    "sovrapposizione_tasselli": "Sovrapposizione tasselli (0–1)",
-    "tasselli_ogni_fotogrammi": "Tasselli ogni N fotogrammi",
-    "attiva": "Attiva",
-    "attivo": "Attivo",
-    "fotogrammi_max": "Voti massimi per evento",
-    "voti_persona_minimi": "Voti \"persona\" necessari",
-    "intervallo_secondi": "Intervallo minimo fra i voti (s)",
-    "eredita_conferma_secondi": "Stessa persona se ricompare entro (s)",
-    "punteggio_massimo": "Punteggio massimo",
-    "nitidezza_minima": "Nitidezza minima",
-    "altezza_minima_px": "Altezza minima riquadro (px)",
-    "sovrapposizione_minima": "Quanto deve restare fermo (0–1)",
-    "numeri": "Numeri di telefono",
-    "device_id": "Identificativo Tuya",
-    "ip": "Indirizzo IP",
-    "local_key": "Chiave locale",
-    "versione_protocollo": "Versione del protocollo",
-    "onvif": "ONVIF (movimento PTZ)",
-    "porta": "Porta",
-    "profilo": "Profilo",
-    "velocita": "Velocità",
-    "endpoint": "Regione dell'account",
+    "secondi_prima_rilevamento": L("Secondi prima del rilevamento"),
+    "secondi_dopo_fine_rilevamento": L("Secondi dopo l'ultimo rilevamento"),
+    "soglia_confidenza": L("Soglia di confidenza (0–1)"),
+    "fotogrammi_conferma": L("Rilevamenti per aprire un evento"),
+    "finestra_conferma_secondi": L("Tempo per contarli (s)"),
+    "fotogrammi_al_secondo_analisi": L("Fotogrammi analizzati al secondo"),
+    "altezza_minima_persona_px": L("Altezza minima persona (px)"),
+    "durata_massima_secondi": L("Durata massima evento (s)"),
+    "log_rilevamenti": L("Registro dettagliato"),
+    "modello": L("Modello"),
+    "dispositivo": L("Fai i calcoli con"),
+    "tasselli": L("Tasselli (colonne, righe)"),
+    "sovrapposizione_tasselli": L("Sovrapposizione tasselli (0–1)"),
+    "tasselli_ogni_fotogrammi": L("Tasselli ogni N fotogrammi"),
+    "attiva": L("Attiva", contesto: "voce"),
+    "attivo": L("Attivo", contesto: "voce"),
+    "fotogrammi_max": L("Voti massimi per evento"),
+    "voti_persona_minimi": L("Voti \"persona\" necessari"),
+    "intervallo_secondi": L("Intervallo minimo fra i voti (s)"),
+    "eredita_conferma_secondi": L("Stessa persona se ricompare entro (s)"),
+    "punteggio_massimo": L("Punteggio massimo"),
+    "nitidezza_minima": L("Nitidezza minima"),
+    "altezza_minima_px": L("Altezza minima riquadro (px)"),
+    "sovrapposizione_minima": L("Quanto deve restare fermo (0–1)"),
+    "numeri": L("Numeri di telefono"),
+    "device_id": L("Identificativo Tuya"),
+    "ip": L("Indirizzo IP"),
+    "local_key": L("Chiave locale"),
+    "versione_protocollo": L("Versione del protocollo"),
+    "onvif": L("ONVIF (movimento PTZ)"),
+    "porta": L("Porta"),
+    "profilo": L("Profilo"),
+    "velocita": L("Velocità"),
+    "endpoint": L("Regione dell'account"),
     "client_id": "Access ID",
     "secret": "Access Secret",
-    "cartella_registrazioni": "Cartella registrazioni",
-    "cartella_analisi": "Cartella dell'analisi",
-    "giorni_conservazione_predefiniti": "Giorni di conservazione predefiniti",
-    "spazio_libero_minimo_gb": "Spazio libero minimo (GB)",
-    "ore_conservazione": "Conserva il registro per",
-    "nome": "Nome",
-    "url": "Indirizzo RTSP",
-    "registrazione_continua": "Registrazione continua",
-    "giorni_conservazione": "Giorni di conservazione",
-    "riconoscimento_persone": "Riconoscimento persone",
-    "riconoscimento_veicoli": "Riconosci auto, moto e furgoni",
-    "notifica_telegram": "Notifica Telegram",
-    "notifica_alexa": "Notifica Alexa",
-    "mostra_foto": "Mostra la foto sugli Echo Show",
-    "frase": "Frase dell'annuncio",
-    "cloudflare_r2": "Spazio per le foto (Cloudflare R2)",
+    "cartella_registrazioni": L("Cartella registrazioni"),
+    "cartella_analisi": L("Cartella dell'analisi"),
+    "giorni_conservazione_predefiniti": L("Giorni di conservazione predefiniti"),
+    "spazio_libero_minimo_gb": L("Spazio libero minimo (GB)"),
+    "ore_conservazione": L("Conserva il registro per"),
+    "nome": L("Nome"),
+    "url": L("Indirizzo RTSP"),
+    "registrazione_continua": L("Registrazione continua"),
+    "giorni_conservazione": L("Giorni di conservazione"),
+    "riconoscimento_persone": L("Riconoscimento persone"),
+    "riconoscimento_veicoli": L("Riconosci auto, moto e furgoni"),
+    "notifica_telegram": L("Notifica Telegram"),
+    "notifica_alexa": L("Notifica Alexa"),
+    "mostra_foto": L("Mostra la foto sugli Echo Show"),
+    "frase": L("Frase dell'annuncio"),
+    "cloudflare_r2": L("Spazio per le foto (Cloudflare R2)"),
     "account_id": "Account ID",
     "access_key_id": "Access Key ID",
     "secret_access_key": "Secret Access Key",
-    "bucket": "Nome del bucket",
-    "bot_token": "Codice del bot",
-    "utenti": "Chi riceve le notifiche",
-    "solo_persone_confermate": "Solo persone confermate dalla seconda verifica",
-    "intervallo_minimo_foto_secondi": "Intervallo minimo fra le foto (s)",
-    "comandi_telecamere": "Telecamere che si possono accendere e spegnere dal bot",
-    "allarme_intrusione": "Allarme intrusione",
-    "input_args": "Argomenti di ingresso ffmpeg (prova)",
-    "ffmpeg": "Percorso di ffmpeg",
-    "_nota": "Nota",
-    "_nota_tecnica": "Nota tecnica",
-    "attivo_allarme": "Attivo",
-    "modalita_prova": "Modalità prova (non invia l'SOS)",
-    "solo_se_centrale_armata": "Solo se la centrale è armata",
-    "conferma_da_telegram": "Suona solo se confermato da Telegram",
-    "ritardo_secondi": "Ritardo prima dell'SOS (s)",
-    "intervallo_minimo_minuti": "Intervallo minimo fra due SOS (min)",
-    "annulla_da_telegram": "Annulla da Telegram",
-    "azioni": "Elenco delle azioni",
-    "pausa_dopo_annulla_minuti": "Pausa dopo un annullamento (min)",
-    "azioni_tuya": "Automazioni",
-    "codice_utente": "Codice utente",
-    "auth_key": "Chiave di autorizzazione cloud",
-    "server_uri": "Indirizzo del server",
-    "nome_app": "Nome nell'app",
-    "resta_attiva_con_allarme": "Resta attiva con allarme confermato",
-    "inizio": "Inizio della serata",
-    "minuti_dopo_tramonto": "Minuti dopo il tramonto",
-    "fine": "Fine della serata",
-    "variazione_casuale_minuti": "Variazione casuale",
-    "mattina": "Anche al mattino (se è buio)",
-    "mattina_inizio": "Mattino: dalle",
-    "mattina_fine": "Mattino: alle",
-    "massimo_accese_insieme": "Stanze accese insieme al massimo",
-    "latitudine": "Latitudine di casa",
-    "longitudine": "Longitudine di casa",
-    "luci_su_intrusione": "Luci quando c'è un estraneo",
-    "minuti_luci_intrusione": "Luci accese per",
-    "avvisi_telegram": "Avvisi su Telegram",
+    "bucket": L("Nome del bucket"),
+    "bot_token": L("Codice del bot"),
+    "utenti": L("Chi riceve le notifiche"),
+    "solo_persone_confermate": L("Solo persone confermate dalla seconda verifica"),
+    "intervallo_minimo_foto_secondi": L("Intervallo minimo fra le foto (s)"),
+    "comandi_telecamere": L("Telecamere che si possono accendere e spegnere dal bot"),
+    "allarme_intrusione": L("Allarme intrusione"),
+    "input_args": L("Argomenti di ingresso ffmpeg (prova)"),
+    "ffmpeg": L("Percorso di ffmpeg"),
+    "_nota": L("Nota"),
+    "_nota_tecnica": L("Nota tecnica"),
+    "attivo_allarme": L("Attivo", contesto: "voce"),
+    "modalita_prova": L("Modalità prova (non invia l'SOS)"),
+    "solo_se_centrale_armata": L("Solo se la centrale è armata"),
+    "conferma_da_telegram": L("Suona solo se confermato da Telegram"),
+    "ritardo_secondi": L("Ritardo prima dell'SOS (s)"),
+    "intervallo_minimo_minuti": L("Intervallo minimo fra due SOS (min)"),
+    "annulla_da_telegram": L("Annulla da Telegram"),
+    "azioni": L("Elenco delle azioni"),
+    "pausa_dopo_annulla_minuti": L("Pausa dopo un annullamento (min)"),
+    "azioni_tuya": L("Automazioni"),
+    "codice_utente": L("Codice utente"),
+    "auth_key": L("Chiave di autorizzazione cloud"),
+    "server_uri": L("Indirizzo del server"),
+    "nome_app": L("Nome nell'app"),
+    "resta_attiva_con_allarme": L("Resta attiva con allarme confermato"),
+    "inizio": L("Inizio della serata"),
+    "minuti_dopo_tramonto": L("Minuti dopo il tramonto"),
+    "fine": L("Fine della serata"),
+    "variazione_casuale_minuti": L("Variazione casuale"),
+    "mattina": L("Anche al mattino (se è buio)"),
+    "mattina_inizio": L("Mattino: dalle"),
+    "mattina_fine": L("Mattino: alle"),
+    "massimo_accese_insieme": L("Stanze accese insieme al massimo"),
+    "latitudine": L("Latitudine di casa"),
+    "longitudine": L("Longitudine di casa"),
+    "luci_su_intrusione": L("Luci quando c'è un estraneo"),
+    "minuti_luci_intrusione": L("Luci accese per"),
+    "avvisi_telegram": L("Avvisi su Telegram"),
 ]
 let secretKeys: Set<String> = ["secret", "local_key", "client_id", "bot_token", "auth_key", "codice_utente", "token", "access_key_id", "secret_access_key"]
 
-func label(_ k: String) -> String { fieldLabels[k] ?? k.replacingOccurrences(of: "_", with: " ").capitalized }
+func label(_ k: String) -> String { fieldLabels[k] ?? L(k.replacingOccurrences(of: "_", with: " ").capitalized) }
 
 // ---------------------------------------------------------------- ricerca nelle Impostazioni (26/11)
 
@@ -327,24 +327,24 @@ let settingsAppPages: Set<String> = ["avvisi", "prestazioni", "programmazioni", 
 
 /// Parole che la ricerca trova anche se non sono nel titolo di una voce (pagine dell'app, voci disegnate a parte).
 private let settingsSearchKeywords: [String: String] = [
-    "avvisi": "prontezza avvisi notifiche cosa manca",
-    "prestazioni": "processore CPU GPU memoria temperatura rete consumo",
-    "programmazioni": "orari giorni notte giorno programmazione interrompi",
-    "spazio": "disco spazio libero conserva cancella libera spazio prove dell'indagine cestino",
-    "mcp": "server MCP assistente AI Claude intelligenza artificiale codice di accesso token collegare analisi dati",
-    "generale": "località casa alba tramonto cartella registrazioni app background finestra chiudi esci accesso avvio login",
-    "eventi": "pausa fra due notifiche invia notifiche Estraneo nella proprietà Telecamera accecata o oscurata spezzone",
-    "notifiche_telegram": "bot destinatari utenti permessi vicini famiglia comandi messaggio di prova verifica",
-    "notifiche_alexa": "Echo Voice Monkey annuncio foto Cloudflare",
-    "allarme_tuya": "centrale sirena SOS conto alla rovescia",
-    "azioni_tuya": "interruttori dispositivi Shelly Tuya",
-    "simulazione_presenza": "luci stanze sera quando",
-    "persone_note": "familiari riconosciuti silenzio",
+    "avvisi": L("prontezza avvisi notifiche cosa manca"),
+    "prestazioni": L("processore CPU GPU memoria temperatura rete consumo"),
+    "programmazioni": L("orari giorni notte giorno programmazione interrompi"),
+    "spazio": L("disco spazio libero conserva cancella libera spazio prove dell'indagine cestino"),
+    "mcp": L("server MCP assistente AI Claude intelligenza artificiale codice di accesso token collegare analisi dati"),
+    "generale": L("località casa alba tramonto cartella registrazioni app background finestra chiudi esci accesso avvio login"),
+    "eventi": L("pausa fra due notifiche invia notifiche Estraneo nella proprietà Telecamera accecata o oscurata spezzone"),
+    "notifiche_telegram": L("bot destinatari utenti permessi vicini famiglia comandi messaggio di prova verifica"),
+    "notifiche_alexa": L("Echo Voice Monkey annuncio foto Cloudflare"),
+    "allarme_tuya": L("centrale sirena SOS conto alla rovescia"),
+    "azioni_tuya": L("interruttori dispositivi Shelly Tuya"),
+    "simulazione_presenza": L("luci stanze sera quando"),
+    "persone_note": L("familiari riconosciuti silenzio"),
 ]
 /// Voci della scheda della telecamera disegnate a parte (sezioni, aree, protezione).
-private let cameraSearchKeywords = "telecamera indirizzo password modello posizione interna esterna obiettivo principale dettaglio "
-    + "aree dentro fuori proprietà disegna notifiche Telegram Alexa Allarme Automazioni protezione dell'inquadratura HLC "
-    + "alte luci accecamento movimento PTZ inseguimento avvio dell'analisi quando analizzare filtro nebbia prova collegamento"
+private let cameraSearchKeywords = L("telecamera indirizzo password modello posizione interna esterna obiettivo principale dettaglio ")
+    + L("aree dentro fuori proprietà disegna notifiche Telegram Alexa Allarme Automazioni protezione dell'inquadratura HLC ")
+    + L("alte luci accecamento movimento PTZ inseguimento avvio dell'analisi quando analizzare filtro nebbia prova collegamento")
 /// Sezioni con voci nascoste che pero' si vedono in un altro modo (frasi, eventi che inviano notifiche).
 private let searchShownHidden: Set<String> = ["eventi", "verifica_vlm"]
 
@@ -363,11 +363,11 @@ func settingsPageSearchText(_ k: String, root: JNode) -> String {
     var parts: [String] = []
     switch k {
     case "avvisi": parts.append(alertsSummaryTitle)
-    case "prestazioni": parts.append("Prestazioni")
-    case "programmazioni": parts.append("Programmazioni")
-    case "spazio": parts.append("Spazio su disco")
-    case "generale": parts.append("Generale")
-    case "mcp": parts.append("Server MCP")
+    case "prestazioni": parts.append(L("Prestazioni"))
+    case "programmazioni": parts.append(L("Programmazioni"))
+    case "spazio": parts.append(L("Spazio su disco"))
+    case "generale": parts.append(L("Generale"))
+    case "mcp": parts.append(L("Server MCP"))
     default: parts.append(sectionTitles[k] ?? label(k))
     }
     if let i = sectionIntros[k] { parts.append(i) }
@@ -433,7 +433,7 @@ final class SettingsModel: ObservableObject {
         root = try p.parse()
         originalText = text
         trailingNewline = text.hasSuffix("\n")
-        guard root.kind == .object else { throw JSONError(description: "config.json non e' un oggetto JSON") }
+        guard root.kind == .object else { throw JSONError(description: L("config.json non e' un oggetto JSON")) }
         rememberNames()
     }
 
@@ -471,7 +471,7 @@ final class SettingsModel: ObservableObject {
             for c in n.children {
                 if c.kind == .array && ["telecamere", "comandi_telecamere"].contains(c.key) {
                     if c.children.contains(where: { $0.kind == .string && map[$0.text] != nil }) {
-                        out.append((place + (c.key == "comandi_telecamere" ? " (comandi del bot)" : ""), c))
+                        out.append((place + (c.key == "comandi_telecamere" ? L(" (comandi del bot)") : ""), c))
                     }
                 } else if c.kind == .object || c.kind == .array {
                     let who = c.child("utente")?.text ?? c.child("nome")?.text
@@ -480,7 +480,7 @@ final class SettingsModel: ObservableObject {
             }
         }
         for s in root.children where !["telecamere", "cameras"].contains(s.key) && (s.kind == .object || s.kind == .array) {
-            walk(s, s.key == "programmazioni" ? "Programmazioni" : (sectionTitles[s.key] ?? label(s.key)))
+            walk(s, s.key == "programmazioni" ? L("Programmazioni") : (sectionTitles[s.key] ?? label(s.key)))
         }
         return out
     }
@@ -495,25 +495,25 @@ final class SettingsModel: ObservableObject {
         // obiettivi di una telecamera rinominata: basta il nome della telecamera
         let shown = r.full.filter { cameraBaseName($0.0) == $0.0 || r.map[cameraBaseName($0.0)] == nil }
         let a = NSAlert()
-        a.messageText = shown.count == 1 ? "Rinominare «\(shown[0].0)» in «\(shown[0].1)»?"
-            : "Rinominare queste telecamere?\n" + shown.map { "«\($0.0)» → «\($0.1)»" }.joined(separator: "\n")
+        a.messageText = shown.count == 1 ? L("Rinominare «%@» in «%@»?", shown[0].0, shown[0].1)
+            : L("Rinominare queste telecamere?") + "\n" + shown.map { "«\($0.0)» → «\($0.1)»" }.joined(separator: "\n")
         var t: [String] = []
         if targets.isEmpty {
-            t.append("Nessun altro elenco delle impostazioni usa questo nome.")
+            t.append(L("Nessun altro elenco delle impostazioni usa questo nome."))
         } else {
-            t.append("Aggiorno da solo il nome anche qui:")
+            t.append(L("Aggiorno da solo il nome anche qui:"))
             t += targets.map { "• " + $0.0 }
         }
         t.append("")
-        t.append("Restano col nome vecchio:")
-        t.append("• gli oggetti fermi già imparati dalla memoria della scena: la telecamera li reimpara da capo (quelli insegnati a mano vanno insegnati di nuovo) e nel frattempo possono tornare falsi allarmi su quegli oggetti;")
-        t.append("• le registrazioni già fatte, nella cartella col nome vecchio, che non viene più cancellata per età (solo se manca spazio sul disco): toglila da «Spazio su disco» quando non serve più (le nuove vanno in una cartella col nome nuovo);")
-        t.append("• l'archivio dell'analisi forense, la disposizione della Live view e il profilo letto dalla telecamera (si rilegge da solo).")
+        t.append(L("Restano col nome vecchio:"))
+        t.append(L("• gli oggetti fermi già imparati dalla memoria della scena: la telecamera li reimpara da capo (quelli insegnati a mano vanno insegnati di nuovo) e nel frattempo possono tornare falsi allarmi su quegli oggetti;"))
+        t.append(L("• le registrazioni già fatte, nella cartella col nome vecchio, che non viene più cancellata per età (solo se manca spazio sul disco): toglila da «Spazio su disco» quando non serve più (le nuove vanno in una cartella col nome nuovo);"))
+        t.append(L("• l'archivio dell'analisi forense, la disposizione della Live view e il profilo letto dalla telecamera (si rilegge da solo)."))
         a.informativeText = t.joined(separator: "\n")
-        a.addButton(withTitle: "Rinomina e salva")
-        a.addButton(withTitle: "Annulla")
+        a.addButton(withTitle: L("Rinomina e salva"))
+        a.addButton(withTitle: L("Annulla"))
         guard a.runModal() == .alertFirstButtonReturn else {
-            throw JSONError(description: "Salvataggio annullato: il file non è stato cambiato.")
+            throw JSONError(description: L("Salvataggio annullato: il file non è stato cambiato."))
         }
         var before: [(JNode, [JNode], [String])] = []
         for (_, list) in targets {
@@ -578,7 +578,7 @@ final class SettingsModel: ObservableObject {
             if let o = ind.child("ora_elaborazione") { checkTime(o, sec + " › " + fieldTitle("indagine", "ora_elaborazione")) }
             if let nf = ind.child("notte_fonda"), nf.kind == .array {
                 let title = sec + " › " + fieldTitle("indagine", "notte_fonda")
-                if nf.children.count != 2 { badTimes.append(title + " (servono due orari: dalle, alle)") }
+                if nf.children.count != 2 { badTimes.append(title + L(" (servono due orari: dalle, alle)")) }
                 else { nf.children.forEach { checkTime($0, title) } }
             }
         }
@@ -590,12 +590,12 @@ final class SettingsModel: ObservableObject {
                 let wasInt = !n.text.contains(".") && !n.text.lowercased().contains("e")
                 if let v = normalizeNumber(n.text, wasInteger: wasInt) { n.text = v } else { bad.append(where_) }
             }
-            for c in n.children { check(c, where_.isEmpty ? label(c.key) : where_ + " › " + (c.key.isEmpty ? "elemento" : label(c.key))) }
+            for c in n.children { check(c, where_.isEmpty ? label(c.key) : where_ + " › " + (c.key.isEmpty ? L("elemento") : label(c.key))) }
         }
         check(root, "")
         var msg: [String] = []
-        if !bad.isEmpty { msg.append("Numeri non validi:\n" + bad.joined(separator: "\n")) }
-        if !badTimes.isEmpty { msg.append("Orari non validi (scrivili come 09:30):\n" + badTimes.joined(separator: "\n")) }
+        if !bad.isEmpty { msg.append(L("Numeri non validi:") + "\n" + bad.joined(separator: "\n")) }
+        if !badTimes.isEmpty { msg.append(L("Orari non validi (scrivili come 09:30):") + "\n" + badTimes.joined(separator: "\n")) }
         if !msg.isEmpty { return .failure(JSONError(description: msg.joined(separator: "\n\n"))) }
         return .success(serialize(root) + (trailingNewline ? "\n" : ""))
     }
@@ -684,8 +684,8 @@ final class SettingsModel: ObservableObject {
             reloadFromDisk(onDisk)
         }
         reloadNotice = foldersOnly != nil
-            ? "Spostamento finito: i dati sono nella cartella nuova, che ora è in uso"
-            : "Impostazioni aggiornate: sono state cambiate da un altro programma (per esempio dal bot Telegram)"
+            ? L("Spostamento finito: i dati sono nella cartella nuova, che ora è in uso")
+            : L("Impostazioni aggiornate: sono state cambiate da un altro programma (per esempio dal bot Telegram)")
         DispatchQueue.main.asyncAfter(deadline: .now() + 6) { [weak self] in self?.reloadNotice = nil }
     }
 
@@ -713,13 +713,13 @@ final class SettingsModel: ObservableObject {
     func pageTitle(_ sel: String?) -> String {
         let s = sel ?? "generale"
         if s.hasPrefix("sec:") { let k = String(s.dropFirst(4)); return sectionTitles[k] ?? label(k) }
-        if s.hasPrefix("cam:") { return cameras?.children.first { "cam:" + $0.id.uuidString == s }?.child("nome")?.text ?? "Telecamera" }
-        return s == "prestazioni" ? "Prestazioni" : s == "spazio" ? "Spazio su disco" : s == "programmazioni" ? "Programmazioni"
-            : s == "avvisi" ? "Cosa ti avvisa" : s == "iniziare" ? "Per iniziare" : s == "mcp" ? "Server MCP" : "Generale"
+        if s.hasPrefix("cam:") { return cameras?.children.first { "cam:" + $0.id.uuidString == s }?.child("nome")?.text ?? L("Telecamera") }
+        return s == "prestazioni" ? L("Prestazioni") : s == "spazio" ? L("Spazio su disco") : s == "programmazioni" ? L("Programmazioni")
+            : s == "avvisi" ? L("Cosa ti avvisa") : s == "iniziare" ? L("Per iniziare") : s == "mcp" ? L("Server MCP") : L("Generale")
     }
 
     func save() throws {
-        let changedElsewhere = "Le impostazioni sono state cambiate da un altro programma (per esempio dal bot Telegram) mentre questa finestra era aperta. Usa «Ricarica…» in basso per vedere quelle attuali."
+        let changedElsewhere = L("Le impostazioni sono state cambiate da un altro programma (per esempio dal bot Telegram) mentre questa finestra era aperta. Usa «Ricarica…» in basso per vedere quelle attuali.")
         // numeri, orari e file cambiato da fuori prima della domanda sulla rinomina
         if case .failure(let e) = render() { throw e }
         if let onDisk = try? String(contentsOf: path, encoding: .utf8), onDisk != originalText {
@@ -748,7 +748,7 @@ final class SettingsModel: ObservableObject {
             }
             guard locked else {
                 close(fd)
-                throw JSONError(description: "Le impostazioni sono in uso da un altro programma (per esempio il bot Telegram): riprova fra qualche secondo.")
+                throw JSONError(description: L("Le impostazioni sono in uso da un altro programma (per esempio il bot Telegram): riprova fra qualche secondo."))
             }
         }
         defer { if fd >= 0 { flock(fd, LOCK_UN); close(fd) } }
@@ -777,8 +777,8 @@ final class SettingsModel: ObservableObject {
         if let e = applyLoginItem(appSetting(.login, root)) {
             DispatchQueue.main.async {
                 let a = NSAlert()
-                a.messageText = "Apertura all'accesso non cambiata"
-                a.informativeText = "Le impostazioni sono salvate, ma non sono riuscito a cambiare l'apertura dell'app all'accesso al Mac.\nDettagli: " + e
+                a.messageText = L("Apertura all'accesso non cambiata")
+                a.informativeText = L("Le impostazioni sono salvate, ma non sono riuscito a cambiare l'apertura dell'app all'accesso al Mac.") + "\n" + L("Dettagli: %@", e)
                 a.runModal()
             }
         }
@@ -791,7 +791,7 @@ final class SettingsModel: ObservableObject {
         for old in off {
             let name = renames[old] ?? old   // camera rinominata nello stesso salvataggio
             guard let c = cameras?.children.first(where: { $0.child("nome")?.text == name }) else {
-                SettingsModel.detectionOffFailed(name, "la telecamera non si trova più con questo nome nelle impostazioni")
+                SettingsModel.detectionOffFailed(name, L("la telecamera non si trova più con questo nome nelle impostazioni"))
                 continue
             }
             guard c.child("avvio_analisi")?.child("solo_su_evento")?.flag == false else { continue }
@@ -801,7 +801,7 @@ final class SettingsModel: ObservableObject {
                 if let e = r.error {
                     SettingsModel.detectionOffFailed(name, e)
                 } else if r.items.contains(where: { $0.needed && $0.present && $0.on == true }) {
-                    SettingsModel.detectionOffFailed(name, "la telecamera non ha confermato lo spegnimento (è in linea?)")
+                    SettingsModel.detectionOffFailed(name, L("la telecamera non ha confermato lo spegnimento (è in linea?)"))
                 }
             }
         }
@@ -811,8 +811,8 @@ final class SettingsModel: ObservableObject {
     static func detectionOffFailed(_ name: String, _ why: String) {
         DispatchQueue.main.async {   // dopo la fine del salvataggio, non in mezzo
             let a = NSAlert()
-            a.messageText = "Rilevamento non spento su «\(name)»"
-            a.informativeText = "Motivo: \(why).\nSulla telecamera restano accesi il rilevamento del movimento e della figura umanoide (con le notifiche dell'app Smart Life). Riprova dalla scheda della telecamera, sezione «Avvio dell'analisi», oppure spegnili dall'app Smart Life."
+            a.messageText = L("Rilevamento non spento su «%@»", name)
+            a.informativeText = L("Motivo: %@.", why) + "\n" + L("Sulla telecamera restano accesi il rilevamento del movimento e della figura umanoide (con le notifiche dell'app Smart Life). Riprova dalla scheda della telecamera, sezione «Avvio dell'analisi», oppure spegnili dall'app Smart Life.")
             a.runModal()
         }
     }
@@ -828,7 +828,7 @@ final class SettingsModel: ObservableObject {
 /// quelli del sistema con una frase e il dettaglio (prima compariva «Error Domain=NSCocoaErrorDomain…»).
 func saveErrorText(_ error: Error) -> String {
     if let e = error as? JSONError { return e.description }
-    return "Salvataggio non riuscito: le impostazioni non sono state scritte (spazio sul disco o permessi della cartella).\nDettagli: " + error.localizedDescription
+    return L("Salvataggio non riuscito: le impostazioni non sono state scritte (spazio sul disco o permessi della cartella).") + "\n" + L("Dettagli: %@", error.localizedDescription)
 }
 
 // ---------------------------------------------------------------- viste
@@ -970,7 +970,7 @@ struct SettingsView: View {
                 Label(alertsSummaryTitle, systemImage: "bell")
                 Spacer()
                 let s = alertReadinessSummary(model.root)
-                if s.level == "fermo" || s.level == "parziale" { StatusTag(text: "da sistemare", color: warningColor) }
+                if s.level == "fermo" || s.level == "parziale" { StatusTag(text: L("da sistemare"), color: warningColor) }
             }
             .tag("avvisi")
         } else if k == "prestazioni" {
@@ -985,7 +985,7 @@ struct SettingsView: View {
             HStack {
                 Label("Server MCP", systemImage: "point.3.connected.trianglepath.dotted")
                 Spacer()
-                if mcpEnabled(model.root) { StatusTag(text: "acceso", color: .secondary) }
+                if mcpEnabled(model.root) { StatusTag(text: L("acceso"), color: .secondary) }
             }
             .tag("mcp")
         } else if let n = model.root.child(k), n.kind == .object {
@@ -1082,8 +1082,8 @@ struct SettingsView: View {
             AlexaSection(node: s).navigationTitle("Notifiche Alexa")
         } else if sel.hasPrefix("sec:"), let s = model.root.child(String(sel.dropFirst(4))) {
             SectionForm(node: s, extra: s.key == "notifiche_telegram"
-                ? AnyView(scriptTest("telegram.py", "Invia messaggio di prova",
-                                     "Salva e invia un messaggio di prova a tutti gli utenti. Ogni utente deve prima aprire il bot in Telegram e premere Avvia."))
+                ? AnyView(scriptTest("telegram.py", L("Invia messaggio di prova"),
+                                     L("Salva e invia un messaggio di prova a tutti gli utenti. Ogni utente deve prima aprire il bot in Telegram e premere Avvia.")))
                 : s.key == "indagine"
                 ? AnyView(Section {
                     HStack {
@@ -1164,7 +1164,7 @@ struct SettingsView: View {
                             if !errText.isEmpty && (text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || p.terminationStatus != 0) {
                                 text += (text.isEmpty ? "" : "\n\n") + errText
                             }
-                        } catch { text = "Prova non avviata: il programma non è installato del tutto (va reinstallato).\nDettagli: " + error.localizedDescription }
+                        } catch { text = L("Prova non avviata: il programma non è installato del tutto (va reinstallato).") + "\n" + L("Dettagli: %@", error.localizedDescription) }
                         DispatchQueue.main.async {
                             testing = false
                             message = text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -1233,7 +1233,7 @@ struct SettingsView: View {
     func save() {
         do {
             try model.save()
-            message = "Impostazioni salvate. Il programma le mette in uso da solo."
+            message = L("Impostazioni salvate. Il programma le mette in uso da solo.")
         } catch {
             message = saveErrorText(error)
         }
@@ -1247,7 +1247,7 @@ struct CameraRow: View {
         let active = cam.child("attiva")?.flag ?? cam.child("enabled")?.flag ?? true
         Label {
             HStack {
-                Text(cam.child("nome")?.text ?? cam.child("name")?.text ?? "Telecamera")
+                Text(cam.child("nome")?.text ?? cam.child("name")?.text ?? L("Telecamera"))
                 Spacer()
                 if let b = cameraBadge(cam, root: model.root) { StatusTag(text: b.text, color: b.color) }
             }
@@ -1278,7 +1278,7 @@ struct LensGroupRow: View {
                     // «non avvisa» / «mancano le aree» (cameraBadge): prima «non avvisa» se un obiettivo lo dice
                     let tags = todo || !active ? [] : members.compactMap { cameraBadge($0, root: model.root)?.text }
                     let mute = tags.first { $0 == "non avvisa" } ?? tags.first { $0 == "mancano le aree" }
-                    StatusTag(text: "\(members.count) obiettivi" + (todo ? " · da completare" : !active ? " · spenta" : mute.map { " · " + $0 } ?? ""),
+                    StatusTag(text: L("%lld obiettivi", members.count) + (todo ? " · " + L("da completare") : !active ? " · " + L("spenta") : mute.map { " · " + StatusTag.shown($0) } ?? ""),
                               color: todo || mute != nil ? warningColor : Color.secondary)
                 }
             } icon: {
@@ -1303,9 +1303,9 @@ struct LensRow: View {
         Label {
             HStack {
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(lens?.name ?? cam.child("nome")?.text ?? "Obiettivo")
+                    Text(lens?.name ?? cam.child("nome")?.text ?? L("Obiettivo"))
                     // prima il compito (distingue i due obiettivi), poi la descrizione: se la riga si taglia, si perde questa
-                    let role = lensRole(cam)
+                    let role = lensRole(cam) == "principale" ? L("principale") : lensRole(cam) == "dettaglio" ? L("dettaglio") : ""
                     let d = [role, (lens?.detail ?? "").components(separatedBy: ",").first ?? ""].filter { !$0.isEmpty }.joined(separator: " · ")
                     if !d.isEmpty { Text(d).font(.caption2).foregroundStyle(.secondary).lineLimit(1) }
                 }
@@ -1338,11 +1338,11 @@ struct LensNameField: View {
             }))
             .multilineTextAlignment(.trailing)
         } label: {
-            HStack(spacing: 6) { Text("Nome della telecamera"); InfoButton(text: "Vale per tutti gli obiettivi: ognuno prende il nome della telecamera seguito dall'obiettivo.", title: "Nome della telecamera") }
+            HStack(spacing: 6) { Text("Nome della telecamera"); InfoButton(text: L("Vale per tutti gli obiettivi: ognuno prende il nome della telecamera seguito dall'obiettivo."), title: L("Nome della telecamera")) }
         }
         if let l = cameraLens(cam) {
             LabeledContent("Obiettivo") {
-                Text(l.name.replacingOccurrences(of: "Obiettivo ", with: "").capitalized + " · " + l.detail).foregroundStyle(.secondary)
+                Text((l.word.isEmpty ? l.name.replacingOccurrences(of: "Obiettivo ", with: "") : l.word).capitalized + " · " + l.detail).foregroundStyle(.secondary)
             }
         }
     }
@@ -1418,21 +1418,21 @@ struct GettingStartedPage: View {
         let tgOK = steps.telegram
         Form {
             Section {
-                NoteView(text: "Tre passi per avere i primi avvisi. Ogni passo si può rifare quando vuoi.")
+                NoteView(text: L("Tre passi per avere i primi avvisi. Ogni passo si può rifare quando vuoi."))
             }
             Section {
-                step(1, "Aggiungi una telecamera", done: !ready.isEmpty,
-                     note: cams.isEmpty ? "Scegli marca e modello: la procedura chiede solo i dati che servono."
-                         : ready.isEmpty ? "Le telecamere che ci sono hanno ancora dati da completare (indirizzo o codice)." : nil) {
+                step(1, L("Aggiungi una telecamera"), done: !ready.isEmpty,
+                     note: cams.isEmpty ? L("Scegli marca e modello: la procedura chiede solo i dati che servono.")
+                         : ready.isEmpty ? L("Le telecamere che ci sono hanno ancora dati da completare (indirizzo o codice).") : nil) {
                     Button("Aggiungi telecamera…") { addCamera() }
                 }
-                step(2, "Disegna le aree «dentro» la proprietà", done: areas,
-                     note: ready.isEmpty ? "Prima aggiungi una telecamera." : "Senza aree «dentro» l'avviso «Estraneo nella proprietà» non può scattare.") {
+                step(2, L("Disegna le aree «dentro» la proprietà"), done: areas,
+                     note: ready.isEmpty ? L("Prima aggiungi una telecamera.") : L("Senza aree «dentro» l'avviso «Estraneo nella proprietà» non può scattare.")) {
                     Button("Vai alla telecamera") { if let c = ready.first { model.selection = "cam:" + c.id.uuidString } }
                         .disabled(ready.isEmpty)
                 }
-                step(3, "Collega Telegram e invia un messaggio di prova", done: tgOK,
-                     note: tg == nil ? "La sezione «Notifiche Telegram» manca nelle impostazioni." : "Serve il codice del bot e almeno una persona che lo riceva.") {
+                step(3, L("Collega Telegram e invia un messaggio di prova"), done: tgOK,
+                     note: tg == nil ? L("La sezione «Notifiche Telegram» manca nelle impostazioni.") : L("Serve il codice del bot e almeno una persona che lo riceva.")) {
                     Button("Vai a Notifiche Telegram") { model.selection = "sec:notifiche_telegram" }.disabled(tg == nil)
                 }
             }
@@ -1486,13 +1486,13 @@ struct SectionForm: View {
                                                      && !(hiddenKeys[node.key] ?? []).contains($0.key)
                                                      && !(node.key == "simulazione_presenza" && ["dispositivi", "localita", "latitudine", "longitudine", "programmazione"].contains($0.key)) }) { FieldView(node: $0, context: node.key) } }
             if node.key == "eventi", let a = node.child("fotogrammi_conferma"), let b = node.child("finestra_conferma_secondi") {
-                Section { SentenceRow(parts: ["Apri un evento dopo", a, "rilevamenti in", b, "secondi"],
+                Section { SentenceRow(parts: [L("Apri un evento dopo"), a, L("rilevamenti in"), b, L("secondi")],
                                       info: [helpText("eventi", "fotogrammi_conferma"), helpText("eventi", "finestra_conferma_secondi")]
                                           .compactMap { $0 }.joined(separator: "\n\n")) }
             }
             if node.key == "verifica_vlm", let a = node.child("fotogrammi_max"), let b = node.child("voti_persona_minimi") {
                 Section {
-                    SentenceRow(parts: ["Guarda fino a", a, "immagini dell'evento; è una persona se lo dice in almeno", b],
+                    SentenceRow(parts: [L("Guarda fino a"), a, L("immagini dell'evento; è una persona se lo dice in almeno"), b],
                                 info: [helpText("verifica_vlm", "fotogrammi_max"), helpText("verifica_vlm", "voti_persona_minimi")]
                                     .compactMap { $0 }.joined(separator: "\n\n"))
                         .disabled(!(node.child("attiva")?.flag ?? true))
@@ -1553,13 +1553,15 @@ struct CameraForm: View {
     func techSummary(_ detail: Bool) -> String {
         var parts: [String] = []
         if !detail {
-            parts.append("Filtro nebbia: " + (cam.child("filtro_nebbia")?.child("modalita")?.text ?? "automatico"))
+            let fog = cam.child("filtro_nebbia")?.child("modalita")?.text ?? "automatico"
+            let fogShown = fog == "automatico" ? L("automatico") : fog == "acceso" ? L("acceso") : fog == "spento" ? L("spento") : fog
+            parts.append(L("Filtro nebbia: %@", fogShown))
             if cam.child("avvio_analisi") != nil {
-                parts.append("Quando analizzare: " + (cam.child("avvio_analisi")?.child("solo_su_evento")?.flag == true ? "solo su evento" : "sempre"))
+                parts.append(L("Quando analizzare: %@", cam.child("avvio_analisi")?.child("solo_su_evento")?.flag == true ? L("solo su evento") : L("sempre")))
             }
-            if showsTracking { parts.append("Inseguimento: " + ((cam.child("inseguimento")?.flag ?? false) ? "acceso" : "spento")) }
+            if showsTracking { parts.append(L("Inseguimento: %@", (cam.child("inseguimento")?.flag ?? false) ? L("acceso") : L("spento"))) }
         }
-        if showsMotion { parts.append(cam.child("onvif") != nil ? "Movimento della telecamera" : "Account Tuya") }
+        if showsMotion { parts.append(cam.child("onvif") != nil ? L("Movimento della telecamera") : L("Account Tuya")) }
         return parts.joined(separator: " · ")
     }
 
@@ -1624,7 +1626,7 @@ struct CameraForm: View {
                             Image(systemName: open ? "chevron.down" : "chevron.right").foregroundStyle(.secondary).frame(width: 12)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("Altre regolazioni").foregroundStyle(.primary)
-                                Text(open ? "Regolazioni tecniche: di solito non serve cambiarle." : techSummary(principal != nil))
+                                Text(open ? L("Regolazioni tecniche: di solito non serve cambiarle.") : techSummary(principal != nil))
                                     .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                             }
                             Spacer()
@@ -1632,7 +1634,7 @@ struct CameraForm: View {
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel(open ? "Chiudi altre regolazioni" : "Apri altre regolazioni")
+                    .accessibilityLabel(open ? L("Chiudi altre regolazioni") : L("Apri altre regolazioni"))
                     .id(cameraPartAnchors["avvio_analisi"]!)
                 }
                 if open {
@@ -1673,7 +1675,7 @@ struct CameraForm: View {
             focus(p, proxy)
         }
         }
-        .navigationTitle(cameraLens(cam).map { cameraBaseName(cam.child("nome")?.text ?? "") + " · " + $0.name } ?? cam.child("nome")?.text ?? "Telecamera")
+        .navigationTitle(cameraLens(cam).map { cameraBaseName(cam.child("nome")?.text ?? "") + " · " + $0.name } ?? cam.child("nome")?.text ?? L("Telecamera"))
         .onReceive(NotificationCenter.default.publisher(for: .cameraProfileUpdated)) { _ in profileVersion += 1 }
     }
 }
@@ -1775,7 +1777,7 @@ struct FieldView: View {
                     }
                     if m.hasSecret || reveal {
                         Button { reveal.toggle() } label: { Image(systemName: reveal ? "eye.slash" : "eye") }
-                            .buttonStyle(.borderless).help(reveal ? "Nascondi la password" : "Mostra e modifica")
+                            .buttonStyle(.borderless).help(reveal ? L("Nascondi la password") : L("Mostra e modifica"))
                     }
                 }
             }
@@ -1790,7 +1792,7 @@ struct FieldView: View {
                     }
                     if secretKeys.contains(node.key) {
                         Button { reveal.toggle() } label: { Image(systemName: reveal ? "eye.slash" : "eye") }
-                            .buttonStyle(.borderless).help(reveal ? "Nascondi" : "Mostra")
+                            .buttonStyle(.borderless).help(reveal ? L("Nascondi") : L("Mostra"))
                     }
                 }
                 .frame(minWidth: 220)
@@ -1831,10 +1833,10 @@ struct FieldView: View {
         let t = node.text.trimmingCharacters(in: .whitespaces)
         if t.isEmpty || t.contains("INSERISCI") { return nil }
         if node.key == "bot_token", t.range(of: #"^\d{6,}:[A-Za-z0-9_-]{30,}$"#, options: .regularExpression) == nil {
-            return "Non sembra un codice di bot: copialo intero dal messaggio di BotFather."
+            return L("Non sembra un codice di bot: copialo intero dal messaggio di BotFather.")
         }
         if context == "indagine" && node.key == "ora_elaborazione" && t.range(of: hhmmPattern, options: .regularExpression) == nil {
-            return "Scrivi l'ora come 09:30."
+            return L("Scrivi l'ora come 09:30.")
         }
         return nil
     }
@@ -1874,7 +1876,7 @@ struct BlockedBadge: View {
         return out
     }
     var summary: String {
-        "Senza effetto perché " + rules.map(\.short).joined(separator: " e ") + "."
+        L("Senza effetto perché %@.", rules.map(\.short).joined(separator: " " + L("e", contesto: "congiunzione") + " "))
     }
     var body: some View {
         if !rules.isEmpty {
@@ -1890,8 +1892,8 @@ struct BlockedBadge: View {
                     Text(summary).font(.callout.bold())
                     ForEach(rules.map(\.reason), id: \.self) { Text($0).font(.callout) }
                     Text(dependencyLocks(rules)
-                         ? "Il valore resta quello impostato e torna valido da solo quando cambia la voce che la blocca."
-                         : "Puoi cambiarla già ora: il valore resta salvato e vale quando cambia la voce che la blocca.")
+                         ? L("Il valore resta quello impostato e torna valido da solo quando cambia la voce che la blocca.")
+                         : L("Puoi cambiarla già ora: il valore resta salvato e vale quando cambia la voce che la blocca."))
                         .font(.caption).foregroundStyle(.secondary)
                     ForEach(places, id: \.selection) { p in
                         Button("Vai a «\(p.title)»") {
@@ -1920,8 +1922,8 @@ struct InfoButton: View {
                 Image(systemName: "info.circle").foregroundStyle(.secondary)
             }
             .buttonStyle(.borderless)
-            .help(title.map { "Cosa fa «\($0)»" } ?? "Cosa fa questa voce")
-            .accessibilityLabel(title.map { "Spiegazione: \($0)" } ?? "Spiegazione della voce")
+            .help(title.map { L("Cosa fa «%@»", $0) } ?? L("Cosa fa questa voce"))
+            .accessibilityLabel(title.map { L("Spiegazione: %@", $0) } ?? L("Spiegazione della voce"))
             .popover(isPresented: $show, arrowEdge: .trailing) {
                 Text(text)
                     .font(.callout)
@@ -2029,13 +2031,14 @@ final class SettingsPageController {
             }()
             let a = NSAlert()
             let exists = fm.fileExists(atPath: configPath.path)
-            a.messageText = exists ? "Il file delle impostazioni è danneggiato" : "Il file delle impostazioni non c'è"
-            a.informativeText = (exists ? "Forse è stato modificato a mano." : "Forse è stato spostato o cancellato.")
-                + (bakOK ? " Puoi tornare all'ultima copia salvata dal programma" + (exists ? ": il file danneggiato resta conservato a parte." : ".") : "")
-                + "\n\nDettagli: \(error)"
-            if bakOK { a.addButton(withTitle: "Ripristina l'ultima copia salvata") }
-            if exists { a.addButton(withTitle: "Apri il file (per esperti)") }
-            a.addButton(withTitle: "Annulla")
+            a.messageText = exists ? L("Il file delle impostazioni è danneggiato") : L("Il file delle impostazioni non c'è")
+            a.informativeText = (exists ? L("Forse è stato modificato a mano.") : L("Forse è stato spostato o cancellato."))
+                + (bakOK ? " " + (exists ? L("Puoi tornare all'ultima copia salvata dal programma: il file danneggiato resta conservato a parte.")
+                                         : L("Puoi tornare all'ultima copia salvata dal programma.")) : "")
+                + "\n\n" + L("Dettagli: %@", "\(error)")
+            if bakOK { a.addButton(withTitle: L("Ripristina l'ultima copia salvata")) }
+            if exists { a.addButton(withTitle: L("Apri il file (per esperti)")) }
+            a.addButton(withTitle: L("Annulla"))
             let r = a.runModal()
             let restore = bakOK && r == .alertFirstButtonReturn
             let openFile = exists && (bakOK ? r == .alertSecondButtonReturn : r == .alertFirstButtonReturn)
@@ -2058,8 +2061,8 @@ final class SettingsPageController {
                     try? fm.setAttributes([.posixPermissions: 0o600], ofItemAtPath: kept.path)
                 } catch {
                     let e = NSAlert()
-                    e.messageText = "Ripristino non riuscito"
-                    e.informativeText = "La copia salvata non si è potuta rimettere al suo posto.\nDettagli: " + error.localizedDescription
+                    e.messageText = L("Ripristino non riuscito")
+                    e.informativeText = L("La copia salvata non si è potuta rimettere al suo posto.") + "\n" + L("Dettagli: %@", error.localizedDescription)
                     e.runModal()
                     updateActivationPolicy()
                     return false
@@ -2116,16 +2119,16 @@ final class SettingsPageController {
     func confirmLeave(closing: Bool) -> Bool {
         guard let m = model, m.dirty else { return true }
         let a = NSAlert()
-        a.messageText = "Hai modifiche non salvate in «\(m.pageTitle(m.selection))»"
-        a.informativeText = closing ? "Vuoi salvarle prima di chiudere?" : "Vuoi salvarle prima di cambiare pagina?"
-        a.addButton(withTitle: "Salva")
-        a.addButton(withTitle: "Non salvare")
-        a.addButton(withTitle: closing ? "Annulla" : "Resta qui")
+        a.messageText = L("Hai modifiche non salvate in «%@»", m.pageTitle(m.selection))
+        a.informativeText = closing ? L("Vuoi salvarle prima di chiudere?") : L("Vuoi salvarle prima di cambiare pagina?")
+        a.addButton(withTitle: L("Salva"))
+        a.addButton(withTitle: L("Non salvare"))
+        a.addButton(withTitle: closing ? L("Annulla") : L("Resta qui"))
         NSApp.activate(ignoringOtherApps: true)
         switch a.runModal() {
         case .alertFirstButtonReturn:
             do { try m.save() } catch {
-                let e = NSAlert(); e.messageText = "Salvataggio non riuscito"; e.informativeText = saveErrorText(error); e.runModal()
+                let e = NSAlert(); e.messageText = L("Salvataggio non riuscito"); e.informativeText = saveErrorText(error); e.runModal()
                 return false
             }
         case .alertSecondButtonReturn:
@@ -2174,9 +2177,9 @@ struct PlacePicker: View {
             .labelsHidden().fixedSize()
         } label: {
             VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 6) { Text("Posizione"); InfoButton(text: "Interna o esterna. Non cambia come lavora la telecamera: serve solo a comandarle a gruppi, per esempio spegnere le interne quando sei in casa e lasciare accese le esterne.", title: "Posizione") }
-                Text((cam.child("posizione")?.text ?? "").isEmpty ? "Indica se è interna o esterna per comandarla insieme alle altre."
-                     : "Serve per accendere o spegnere insieme le telecamere interne o esterne, dal menu e da Telegram.")
+                HStack(spacing: 6) { Text("Posizione"); InfoButton(text: L("Interna o esterna. Non cambia come lavora la telecamera: serve solo a comandarle a gruppi, per esempio spegnere le interne quando sei in casa e lasciare accese le esterne."), title: L("Posizione")) }
+                Text((cam.child("posizione")?.text ?? "").isEmpty ? L("Indica se è interna o esterna per comandarla insieme alle altre.")
+                     : L("Serve per accendere o spegnere insieme le telecamere interne o esterne, dal menu e da Telegram."))
                     .font(.caption).foregroundStyle((cam.child("posizione")?.text ?? "").isEmpty ? warningColor : Color.secondary)
             }
         }

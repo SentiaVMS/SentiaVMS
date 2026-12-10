@@ -9,6 +9,7 @@
 import AppKit
 import SwiftUI
 
+applyLanguageSetting()      // lingua dell'interfaccia, prima di qualsiasi testo e prova (Language.swift)
 let label = "local.sentiavms.servizio"
 let uid = getuid()
 let domain = "gui/\(uid)"
@@ -164,12 +165,13 @@ func launchdLastExit(_ out: String) -> Int? {
 
 /// «A», «A e B», «A, B e C» (righe di stato del menu).
 func namesJoin(_ items: [String]) -> String {
-    items.count <= 1 ? items.joined() : items.dropLast().joined(separator: ", ") + " e " + items.last!
+    items.count <= 1 ? items.joined() : L("%@ e %@", items.dropLast().joined(separator: ", "), items.last!)
 }
 
 /// «12 GB», «4,5 GB» (riga del disco quasi pieno).
 func gbText(_ gb: Double) -> String {
-    (gb < 10 ? String(format: "%.1f", gb).replacingOccurrences(of: ".", with: ",") : String(format: "%.0f", gb)) + " GB"
+    (gb < 10 ? String(format: "%.1f", gb).replacingOccurrences(of: ".", with: currentInterfaceLanguage == "it" ? "," : ".")
+             : String(format: "%.0f", gb)) + " GB"
 }
 
 /// Telecamere che il servizio deve analizzare di continuo (nomi del config): accese, indirizzo completo (versione 2:
@@ -191,7 +193,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     let menu = NSMenu()
     let statusLine = NSMenuItem(title: "", action: nil, keyEquivalent: "")
     // sottomenu «Telecamere» (Surveillance.swift, al posto di Avvia/Ferma dal 26/11): si ricostruisce a ogni apertura del menu
-    let camerasItem = NSMenuItem(title: "Telecamere", action: nil, keyEquivalent: "")
+    let camerasItem = NSMenuItem(title: L("Telecamere"), action: nil, keyEquivalent: "")
     /// righe di stato lette dal config (analisi UX A6)
     let camsLine = NSMenuItem(title: "", action: nil, keyEquivalent: "")
     /// telecamere accese che non mandano video (da /carico «collegate» del servizio): cadute / mai viste
@@ -206,7 +208,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     let notifyLine = NSMenuItem(title: "", action: nil, keyEquivalent: "")
     let presenceLine = NSMenuItem(title: "", action: nil, keyEquivalent: "")
     /// promemoria: rilevazioni ancora da classificare nell'analisi forense (elementi.py --da-fare)
-    let forensicItem = NSMenuItem(title: "Analisi forense…", action: #selector(openForensic), keyEquivalent: "")
+    let forensicItem = NSMenuItem(title: L("Analisi forense…"), action: #selector(openForensic), keyEquivalent: "")
     var todo = 0
     var lastTodo = Date.distantPast
     func updateTodo(force: Bool = false) {
@@ -284,25 +286,25 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(camerasItem)
         menu.addItem(.separator())
         // finestre insieme, in quest'ordine (decisione dell'autore 26/11); la pulizia sta in «Spazio su disco» (DISCO.md)
-        menu.addItem(entry("Live view…", #selector(openLive)))
-        menu.addItem(entry("Eventi e registrazioni…", #selector(openBrowser)))
+        menu.addItem(entry(L("Live view…"), #selector(openLive)))
+        menu.addItem(entry(L("Eventi e registrazioni…"), #selector(openBrowser)))
         menu.addItem(forensicItem)
-        menu.addItem(entry("Spazio su disco…", #selector(openDisk)))
-        menu.addItem(entry("Impostazioni…", #selector(openSettings)))
+        menu.addItem(entry(L("Spazio su disco…"), #selector(openDisk)))
+        menu.addItem(entry(L("Impostazioni…"), #selector(openSettings)))
         menu.addItem(.separator())
         let adv = NSMenu()
-        adv.addItem(entry("Apri la cartella delle registrazioni nel Finder", #selector(openRecordings)))
-        adv.addItem(entry("Apri il file delle impostazioni (per esperti)", #selector(openConfig)))
-        adv.addItem(entry("Apri il registro del programma", #selector(openLog)))
-        adv.addItem(entry("Modelli di riconoscimento…", #selector(openInstall)))
+        adv.addItem(entry(L("Apri la cartella delle registrazioni nel Finder"), #selector(openRecordings)))
+        adv.addItem(entry(L("Apri il file delle impostazioni (per esperti)"), #selector(openConfig)))
+        adv.addItem(entry(L("Apri il registro del programma"), #selector(openLog)))
+        adv.addItem(entry(L("Modelli di riconoscimento…"), #selector(openInstall)))
         adv.addItem(.separator())
-        adv.addItem(entry("Manuale utente", #selector(openManual)))
-        adv.addItem(entry("Segnala un problema…", #selector(openReport)))
-        let advItem = NSMenuItem(title: "Avanzate", action: nil, keyEquivalent: "")
+        adv.addItem(entry(L("Manuale utente"), #selector(openManual)))
+        adv.addItem(entry(L("Segnala un problema…"), #selector(openReport)))
+        let advItem = NSMenuItem(title: L("Avanzate"), action: nil, keyEquivalent: "")
         advItem.submenu = adv
         menu.addItem(advItem)
         menu.addItem(.separator())
-        menu.addItem(entry("Esci da SentiaVMS…", #selector(askQuit)))
+        menu.addItem(entry(L("Esci da SentiaVMS…"), #selector(askQuit)))
         menu.delegate = self
         item.menu = menu
     }
@@ -445,21 +447,21 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
             main.addItem(holder)
             return m
         }
-        let appMenu = sub("SentiaVMS", [("Impostazioni…", #selector(openSettings), ",", .command, self),
-                                     ("Chiudi la finestra (la sorveglianza continua)", #selector(closeUIRequested), "q", .command, self)])
+        let appMenu = sub("SentiaVMS", [(L("Impostazioni…"), #selector(openSettings), ",", .command, self),
+                                     (L("Chiudi la finestra (la sorveglianza continua)"), #selector(closeUIRequested), "q", .command, self)])
         appMenu.delegate = self      // titolo di ⌘Q secondo la voce salvata (menuWillOpen)
         quitKeyItem = appMenu.items.last
         updateQuitKeyTitle()
-        _ = sub("Modifica", [("Annulla", Selector(("undo:")), "z", .command, nil),
-                             ("Ripeti", Selector(("redo:")), "z", [.command, .shift], nil),
-                             ("Taglia", #selector(NSText.cut(_:)), "x", .command, nil),
-                             ("Copia", #selector(NSText.copy(_:)), "c", .command, nil),
-                             ("Incolla", #selector(NSText.paste(_:)), "v", .command, nil),
-                             ("Seleziona tutto", #selector(NSText.selectAll(_:)), "a", .command, nil)])
-        _ = sub("Aiuto", [("Manuale utente", #selector(openManual), "?", .command, self),
-                          ("Segnala un problema…", #selector(openReport), "", [], self)])
-        let win = sub("Finestra", [("Chiudi", #selector(NSWindow.performClose(_:)), "w", .command, nil),
-                                   ("Riduci", #selector(NSWindow.performMiniaturize(_:)), "m", .command, nil)])
+        _ = sub(L("Modifica"), [(L("Annulla", contesto: "menu Modifica"), Selector(("undo:")), "z", .command, nil),
+                             (L("Ripeti"), Selector(("redo:")), "z", [.command, .shift], nil),
+                             (L("Taglia"), #selector(NSText.cut(_:)), "x", .command, nil),
+                             (L("Copia"), #selector(NSText.copy(_:)), "c", .command, nil),
+                             (L("Incolla"), #selector(NSText.paste(_:)), "v", .command, nil),
+                             (L("Seleziona tutto"), #selector(NSText.selectAll(_:)), "a", .command, nil)])
+        _ = sub(L("Aiuto"), [(L("Manuale utente"), #selector(openManual), "?", .command, self),
+                          (L("Segnala un problema…"), #selector(openReport), "", [], self)])
+        let win = sub(L("Finestra"), [(L("Chiudi"), #selector(NSWindow.performClose(_:)), "w", .command, nil),
+                                   (L("Riduci"), #selector(NSWindow.performMiniaturize(_:)), "m", .command, nil)])
         NSApp.mainMenu = main
         NSApp.windowsMenu = win
     }
@@ -474,7 +476,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     var quitKeyItem: NSMenuItem?
 
     func updateQuitKeyTitle() {
-        quitKeyItem?.title = savedAppSetting(.background) ? "Chiudi la finestra (la sorveglianza continua)" : "Esci da SentiaVMS…"
+        quitKeyItem?.title = savedAppSetting(.background) ? L("Chiudi la finestra (la sorveglianza continua)") : L("Esci da SentiaVMS…")
     }
 
     func menuWillOpen(_ menu: NSMenu) {
@@ -547,45 +549,45 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let configMissing = root == nil && FileManager.default.fileExists(atPath: Paths.data("config.json").path)
         // stati particolari, in ordine: accensione, impostazioni illeggibili, guasto all'avvio, servizio non caricato
         if starting {
-            st = ("◌ Accensione della sorveglianza in corso…", "   Attendi: può volerci fino a 30 secondi")
+            st = (L("◌ Accensione della sorveglianza in corso…"), "   " + L("Attendi: può volerci fino a 30 secondi"))
             camsAction = nil
         } else if configMissing {
-            st = ("⚠️ Impostazioni illeggibili", "   Apri Impostazioni… per ripararle")
+            st = (L("⚠️ Impostazioni illeggibili"), "   " + L("Apri Impostazioni… per ripararle"))
             camsAction = #selector(openSettings)
         } else if crashing {
-            st = ("⚠️ Il programma si interrompe da solo all'avvio", "   Apri il registro degli errori per vedere perché")
+            st = (L("⚠️ Il programma si interrompe da solo all'avvio"), "   " + L("Apri il registro degli errori per vedere perché"))
             camsAction = #selector(openStartupLog)
         } else if !loaded && folderMoveInProgress() {
-            st = ("◌ Spostamento delle cartelle in corso", "   La sorveglianza riparte da sola appena finito")
+            st = (L("◌ Spostamento delle cartelle in corso"), "   " + L("La sorveglianza riparte da sola appena finito"))
         } else if !loaded {
             // non dovrebbe succedere (l'app la carica all'avvio): caricamento non riuscito o fermata da fuori
-            st = ("⚠️ La sorveglianza non è in funzione", startFailed == nil ? "   Clic qui per farla ripartire"
-                                                                                : "   Non sono riuscito ad avviarla: clic qui per riprovare")
+            st = (L("⚠️ La sorveglianza non è in funzione"), startFailed == nil ? "   " + L("Clic qui per farla ripartire")
+                                                                                : "   " + L("Non sono riuscito ad avviarla: clic qui per riprovare"))
             camsAction = #selector(retryService)
         }
         statusLine.title = st.0
         camsLine.title = st.1
         camsLine.action = camsAction
         streamLine.isHidden = notResponding.isEmpty
-        streamLine.title = notResponding.count == 1 ? "   ⚠️ \(notResponding[0]) non risponde: nessun video da oltre un minuto"
-            : "   ⚠️ Non rispondono: " + notResponding.joined(separator: ", ")
+        streamLine.title = notResponding.count == 1 ? "   ⚠️ " + L("%@ non risponde: nessun video da oltre un minuto", notResponding[0])
+            : "   ⚠️ " + L("Non rispondono: %@", notResponding.joined(separator: ", "))
         // mai viste collegate: righe informative (2/12): il programma si ricollega da solo entro 30 s
         neverLine.isHidden = neverSeen.isEmpty
         neverLine.title = neverSeen.count == 1
-            ? "   ⚠️ \(neverSeen[0]) non manda video da quando è accesa: il programma continua a riprovare da solo"
-            : "   ⚠️ Non mandano video da quando sono accese: " + neverSeen.joined(separator: ", ")
-                + " (il programma continua a riprovare da solo)"
+            ? "   ⚠️ " + L("%@ non manda video da quando è accesa: il programma continua a riprovare da solo", neverSeen[0])
+            : "   ⚠️ " + L("Non mandano video da quando sono accese: %@ (il programma continua a riprovare da solo)",
+                         neverSeen.joined(separator: ", "))
         // riconoscimento delle persone non partito (modello non caricato): niente avvisi da quella telecamera
         analysisLine.isHidden = notAnalyzing.isEmpty || !running
         analysisLine.title = notAnalyzing.count == 1
-            ? "   ⚠️ \(notAnalyzing[0]): riconoscimento delle persone non partito, nessun avviso"
-            : "   ⚠️ Riconoscimento delle persone non partito su " + namesJoin(notAnalyzing) + ": nessun avviso"
+            ? "   ⚠️ " + L("%@: riconoscimento delle persone non partito, nessun avviso", notAnalyzing[0])
+            : "   ⚠️ " + L("Riconoscimento delle persone non partito su %@: nessun avviso", namesJoin(notAnalyzing))
         // disco quasi pieno: la pulizia automatica potrebbe non bastare e le registrazioni fermarsi
         checkDiskSpace()
         diskLine.isHidden = diskLow == nil
         diskLine.action = #selector(openDisk)
         if let d = diskLow {
-            diskLine.title = "   ⚠️ Disco quasi pieno: \(gbText(d.free)) liberi (riserva \(gbText(d.min))) · Spazio su disco…"
+            diskLine.title = "   ⚠️ " + L("Disco quasi pieno: %@ liberi (riserva %@) · Spazio su disco…", gbText(d.free), gbText(d.min))
         }
         // contano le accese che registrano o riconoscono (come surveillanceStatus)
         let watching = running && (cams.contains { $0.on && $0.ready && $0.works } || !runningSchedules.isEmpty)
@@ -598,27 +600,29 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
             ?? NSImage(systemSymbolName: watching ? "video.fill" : "video.slash", accessibilityDescription: st.0)
         img?.isTemplate = true
         item.button?.image = img
-        item.button?.toolTip = "SentiaVMS: " + (configMissing ? "impostazioni illeggibili" : crashing ? "il programma si interrompe all'avvio"
-                                             : !loaded && !starting ? "sorveglianza non in funzione (anche Telegram non risponde)"
-                                             : watching ? "sorveglianza attiva" : running ? "sorveglianza ferma"
-                                             : "il programma sta ripartendo (per ora anche Telegram non risponde)")
-            + (notResponding.isEmpty ? "" : " · " + notResponding.joined(separator: ", ") + (notResponding.count == 1 ? " non risponde" : " non rispondono"))
-            + (neverSeen.isEmpty ? "" : " · " + neverSeen.joined(separator: ", ") + (neverSeen.count == 1 ? " non manda video" : " non mandano video"))
-            + (notAnalyzing.isEmpty || !running ? "" : " · riconoscimento non partito su " + namesJoin(notAnalyzing))
-            + (watching && alertsBlocked ? " · nessun avviso può partire" : "")
-            + (diskLow == nil ? "" : " · disco quasi pieno")
-            + (todo > 0 ? " · \(todo) da classificare nell'analisi forense" : "")
+        item.button?.toolTip = "SentiaVMS: " + (configMissing ? L("impostazioni illeggibili") : crashing ? L("il programma si interrompe all'avvio")
+                                             : !loaded && !starting ? L("sorveglianza non in funzione (anche Telegram non risponde)")
+                                             : watching ? L("sorveglianza attiva") : running ? L("sorveglianza ferma")
+                                             : L("il programma sta ripartendo (per ora anche Telegram non risponde)"))
+            + (notResponding.isEmpty ? "" : " · " + (notResponding.count == 1 ? L("%@ non risponde", notResponding[0])
+                                                                               : L("%@ non rispondono", notResponding.joined(separator: ", "))))
+            + (neverSeen.isEmpty ? "" : " · " + (neverSeen.count == 1 ? L("%@ non manda video", neverSeen[0])
+                                                                       : L("%@ non mandano video", neverSeen.joined(separator: ", "))))
+            + (notAnalyzing.isEmpty || !running ? "" : " · " + L("riconoscimento non partito su %@", namesJoin(notAnalyzing)))
+            + (watching && alertsBlocked ? " · " + L("nessun avviso può partire") : "")
+            + (diskLow == nil ? "" : " · " + L("disco quasi pieno"))
+            + (todo > 0 ? " · " + L("%lld da classificare nell'analisi forense", todo) : "")
         // promemoria: numero arancione accanto all'icona finche' ci sono rilevazioni da classificare
         if todo > 0 {
             item.button?.imagePosition = .imageLeft
             item.button?.attributedTitle = NSAttributedString(string: " \(todo)", attributes: [
                 .foregroundColor: NSColor.systemOrange, .font: NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .bold)])
-            forensicItem.attributedTitle = NSAttributedString(string: "Analisi forense… (\(todo) da classificare)",
+            forensicItem.attributedTitle = NSAttributedString(string: L("Analisi forense… (%lld da classificare)", todo),
                 attributes: [.foregroundColor: NSColor.systemOrange, .font: NSFont.menuFont(ofSize: 0)])
         } else {
             item.button?.attributedTitle = NSAttributedString(string: "")
             forensicItem.attributedTitle = nil
-            forensicItem.title = "Analisi forense…"
+            forensicItem.title = L("Analisi forense…")
         }
     }
 
@@ -647,7 +651,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
             notifyLine.title = "   ⚠️ " + s.text
             alertsBlocked = true
         default:
-            if s.text.hasPrefix("Nessuna telecamera accesa ha avvisi") { notifyLine.title = "   Avvisi: nessuno scelto sulle telecamere accese" }
+            if s.text == L("Nessuna telecamera accesa ha avvisi scelti") { notifyLine.title = "   " + L("Avvisi: nessuno scelto sulle telecamere accese") }
             else { notifyLine.isHidden = true; return }      // tutte spente o nessuna telecamera: lo dice gia' la prima riga
         }
         notifyLine.isHidden = false
@@ -685,12 +689,12 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         camerasItem.isEnabled = !cams.isEmpty
         if let root {
             let a = alarmSummary(root)
-            alarmLine.title = "   " + (a.level == 2 ? "Allarme vero" : a.level == 1 ? "Allarme in prova" : "Centrale d'allarme non configurata")
+            alarmLine.title = "   " + (a.level == 2 ? L("Allarme vero") : a.level == 1 ? L("Allarme in prova") : L("Centrale d'allarme non configurata"))
                 // come alarm.py: senza Telegram configurato la conferma da Telegram e' ignorata (conto alla rovescia)
                 + (a.level == 2 && (root.child("allarme_tuya")?.child("conferma_da_telegram")?.flag ?? false)
-                   && alertChannelConfigured("telegram", root) ? ": su conferma Telegram" : "")
+                   && alertChannelConfigured("telegram", root) ? L(": su conferma Telegram") : "")
             let pres = root.child("simulazione_presenza")?.child("attiva")?.flag ?? false
-            presenceLine.title = "   Simulazione presenza: " + (pres ? "attiva" : "spenta")
+            presenceLine.title = "   " + (pres ? L("Simulazione presenza: attiva") : L("Simulazione presenza: spenta"))
         }
         // un clic porta alla pagina delle Impostazioni; con il file illeggibile le righe sono vecchie: non cliccabili
         alarmLine.action = root == nil ? nil : #selector(openAlarmSettings)
@@ -839,7 +843,9 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc func openReport() { report.show() }
     /// manuale utente in PDF (Resources/manuale nell'app, manuale/ nei sorgenti), aperto con l'app predefinita
     @objc func openManual() {
-        let pdf = (Paths.inApp ? Paths.resources : Paths.code).appendingPathComponent("manuale/SentiaVMS_Manuale.pdf")
+        let dir = (Paths.inApp ? Paths.resources : Paths.code).appendingPathComponent("manuale")
+        let tradotto = dir.appendingPathComponent("\(currentInterfaceLanguage)/SentiaVMS_Manual.pdf")   // altre lingue
+        let pdf = FileManager.default.fileExists(atPath: tradotto.path) ? tradotto : dir.appendingPathComponent("SentiaVMS_Manuale.pdf")
         if FileManager.default.fileExists(atPath: pdf.path) { NSWorkspace.shared.open(pdf) } else { NSSound.beep() }
     }
     @objc func openInstall() { install.show { [weak self] in self?.ensureService() } }

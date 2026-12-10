@@ -20,13 +20,31 @@ from PIL import Image, ImageDraw, ImageFilter
 QUI = Path(__file__).resolve().parent
 CODE = QUI.parent.parent
 LAVORO = Path(os.environ.get("MANUALE_LAVORO") or "/tmp/SentiaVMS")      # percorso neutro: compare nelle schermate
-DATI, REG, LIVE = LAVORO / "dati", LAVORO / "Registrazioni", LAVORO / "live"
+DATI, LIVE = LAVORO / "dati", LAVORO / "live"
+REG = LAVORO / ("Recordings" if os.environ.get("MANUALE_LINGUA", "it") == "en" else "Registrazioni")
 FF = shutil.which("ffmpeg") or "/opt/homebrew/bin/ffmpeg"      # serve libx264 (ffmpeg di Homebrew)
 PORTA_RTSP = 48554
 random.seed(7)
 W, H = 1920, 1080
 
-CAMERE = [("Ingresso", "esterna"), ("Cortile", "esterna"), ("Vialetto", "esterna"), ("Soggiorno", "interna")]
+LINGUA = os.environ.get("MANUALE_LINGUA", "it")
+# nomi di fantasia nella lingua delle schermate (i valori interni del config, come «esterna», restano quelli del file)
+NOMI_EN = {"Ingresso": "Entrance", "Cortile": "Courtyard", "Vialetto": "Driveway", "Soggiorno": "Lounge",
+           "Borgo Esempio": "Exampleton", "Casa": "Home", "Echo Show cucina": "Kitchen Echo Show",
+           "Faro del cortile": "Courtyard floodlight", "Luci del portico": "Porch lights", "Esterno": "Outdoor",
+           "Lampada": "Lamp", "Lampada da tavolo": "Table lamp", "Applique dell'atrio": "Hall wall light",
+           "Abat-jour": "Bedside lamp", "Sala": "Dining room", "Atrio": "Hall", "Camera": "Bedroom",
+           "Di notte": "At night", "Vista principale": "Main view", "Proprietà": "Property", "Centrale": "Alarm panel",
+           "Accensione": "Power", "Anna": "Anna", "Dario": "Dario", "Marta": "Marta"}
+
+
+def N(testo: str) -> str:
+    """Nome di fantasia nella lingua delle schermate."""
+    return NOMI_EN.get(testo, testo) if LINGUA == "en" else testo
+
+
+CAMERE = [(N("Ingresso"), "esterna"), (N("Cortile"), "esterna"), (N("Vialetto"), "esterna"), (N("Soggiorno"), "interna")]
+INGRESSO, CORTILE, VIALETTO, SOGGIORNO = (c for c, _ in CAMERE)
 
 
 # ------------------------------------------------------------------------------------------------ scene disegnate
@@ -39,19 +57,19 @@ def scena(nome: str, notte: bool = False) -> Image.Image:
         d.line([(0, y), (W, y)], fill=tuple(int(top[i] + (bot[i] - top[i]) * t) for i in range(3)))
     g = (46, 58, 52) if notte else (96, 128, 84)
     d.polygon([(0, 620), (W, 560), (W, H), (0, H)], fill=g)
-    if nome == "Ingresso":
+    if nome == INGRESSO:
         d.rectangle((1180, 180, 1920, 760), fill=(120, 110, 100) if not notte else (60, 58, 56))     # muro di casa
         d.rectangle((1400, 360, 1560, 760), fill=(70, 52, 40))                                          # porta
         d.rectangle((0, 560, 1180, 640), fill=(150, 150, 150) if not notte else (70, 70, 72))           # vialetto
         for x in range(60, 1100, 90):
             d.rectangle((x, 470, x + 16, 640), fill=(60, 60, 64))                                         # recinzione
         d.rectangle((40, 480, 1120, 496), fill=(60, 60, 64))
-    elif nome == "Cortile":
+    elif nome == CORTILE:
         for cx, cy, r in ((300, 520, 160), (1600, 500, 190), (900, 560, 110)):
             d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=(54, 92, 58) if not notte else (30, 46, 36))
         d.rectangle((1080, 430, 1240, 640), fill=(140, 110, 80))                                       # casetta
         d.polygon([(1060, 430), (1160, 360), (1260, 430)], fill=(110, 70, 50))
-    elif nome == "Vialetto":
+    elif nome == VIALETTO:
         d.polygon([(700, H), (1250, H), (1060, 560), (920, 560)], fill=(140, 140, 140) if not notte else (66, 66, 70))
         d.rectangle((0, 300, 620, 700), fill=(130, 120, 110) if not notte else (62, 60, 58))
         d.rectangle((140, 430, 520, 700), fill=(90, 90, 96))                                            # garage
@@ -91,15 +109,15 @@ def evento(cam: str, quando: datetime, notte: bool, esito: str = "PERSONA", seco
     tmp = LAVORO / ".fotogrammi"
     shutil.rmtree(tmp, ignore_errors=True); tmp.mkdir()
     fps, n = 15, secondi * 15
-    x0, x1 = (200, 1300) if cam != "Vialetto" else (960, 1000)
-    y0, y1 = (720, 740) if cam != "Vialetto" else (620, 1000)
+    x0, x1 = (200, 1300) if cam != VIALETTO else (960, 1000)
+    y0, y1 = (720, 740) if cam != VIALETTO else (620, 1000)
     best = None
     for i in range(n):
         t = i / (n - 1)
         im = base.copy(); d = ImageDraw.Draw(im)
         x = x0 + (x1 - x0) * t + math.sin(t * 20) * 4
         y = y0 + (y1 - y0) * t
-        h = 330 if cam != "Vialetto" else 200 + 300 * t
+        h = 330 if cam != VIALETTO else 200 + 300 * t
         box = persona(d, int(x), int(y), int(h), (32, 34, 40) if not notte else (205, 210, 216))
         ora(im, quando + timedelta(seconds=i / fps), cam)
         im.save(tmp / f"{i:04d}.jpg", quality=88)
@@ -123,48 +141,51 @@ def riferimento(cam: str) -> str:
 def impostazioni():
     cfg = json.loads((CODE / "config.example.json").read_text())
     cfg["cartella_registrazioni"] = str(REG)
-    cfg["localita"], cfg["latitudine"], cfg["longitudine"] = "Borgo Esempio", 45.0, 9.0
+    if LINGUA != "it":
+        cfg.setdefault("generale", {})["lingua"] = LINGUA
+    cfg["localita"], cfg["latitudine"], cfg["longitudine"] = N("Borgo Esempio"), 45.0, 9.0
     tg = cfg.setdefault("notifiche_telegram", {})
     tg.update({"bot_token": "000000000:ESEMPIO-NON-VALIDO-ESEMPIO-NON-VALIDO1",
-               "utenti": ["@giulia_esempio", {"utente": "@marco_esempio", "classifica": True, "telecamere": ["Ingresso", "Vialetto"]}]})
+               "utenti": ["@giulia_esempio", {"utente": "@marco_esempio", "classifica": True, "telecamere": [INGRESSO, VIALETTO]}]})
     cfg.setdefault("eventi", {})["notifiche"] = {"estraneo": {"attivo": True, "pausa_minuti": 2}, "accecamento": {"attivo": True, "pausa_minuti": 10}}
-    cfg.setdefault("notifiche_alexa", {})["account"] = [{"nome": "Casa", "token": "esempio",
-                                                         "dispositivi": [{"id": "echo-1", "nome": "Echo Show cucina"}]}]
+    cfg.setdefault("notifiche_alexa", {})["account"] = [{"nome": N("Casa"), "token": "esempio",
+                                                         "dispositivi": [{"id": "echo-1", "nome": N("Echo Show cucina")}]}]
     cfg["shelly"] = {"auth_key": "chiave-esempio", "server_uri": "shelly-esempio.example"}
     def azione(nome, stanza, did, tipo, durata):          # come la crea la pagina Automazioni scegliendo uno Shelly
-        return {"attiva": True, "dispositivo": f"{nome} ({stanza})", "funzione": "Accensione", "stato": True,
+        nome, stanza = N(nome), N(stanza)
+        return {"attiva": True, "dispositivo": f"{nome} ({stanza})", "funzione": N("Accensione"), "stato": True,
                 "stato_finale": False, "ritardo_secondi": 0, "durata_secondi": durata, "durata_con_telegram_secondi": 0,
                 "avviso_dopo_secondi": 0, "testo_avviso": "", "resta_attiva_con_allarme": False, "device_id": did,
                 "fonte": "shelly", "canale": 0, "tipo": tipo}
     cfg.setdefault("azioni_tuya", {})["azioni"] = [azione("Faro del cortile", "Esterno", "demo-faro", "presa", 120),
                                                    azione("Luci del portico", "Esterno", "demo-portico", "luce", 300)]
     cfg.setdefault("allarme_tuya", {}).update({"device_id": "demo-centrale", "ip": "10.0.0.9", "local_key": "esempio",
-                                               "modalita_prova": False, "conferma_da_telegram": True, "nome_app": "Centrale"})
+                                               "modalita_prova": False, "conferma_da_telegram": True, "nome_app": N("Centrale")})
     cams = []
-    aree = {"Ingresso": [[0.02, 0.62], [0.60, 0.55], [0.62, 0.98], [0.02, 0.98]],
-            "Cortile": [[0.05, 0.58], [0.95, 0.52], [0.98, 0.98], [0.03, 0.98]],
-            "Vialetto": [[0.35, 0.55], [0.68, 0.55], [0.75, 0.98], [0.30, 0.98]]}
+    aree = {INGRESSO: [[0.02, 0.62], [0.60, 0.55], [0.62, 0.98], [0.02, 0.98]],
+            CORTILE: [[0.05, 0.58], [0.95, 0.52], [0.98, 0.98], [0.03, 0.98]],
+            VIALETTO: [[0.35, 0.55], [0.68, 0.55], [0.75, 0.98], [0.30, 0.98]]}
     for i, (nome, pos) in enumerate(CAMERE):
         c = {"nome": nome, "posizione": pos, "url": f"rtsp://127.0.0.1:{PORTA_RTSP}/{nome.lower()}",
              "_modello": ["tapo.ip", "hikvision.ip", "reolink.ip", "tuya.interna"][i], "attiva": pos == "esterna",
              "registrazione_continua": False, "giorni_conservazione": 7,
-             "notifiche": {"estraneo": {"attivo": pos == "esterna", "pausa_minuti": 2, "telegram": True, "alexa": nome == "Ingresso",
-                                        "allarme": nome == "Ingresso", "automazioni": nome != "Soggiorno"},
+             "notifiche": {"estraneo": {"attivo": pos == "esterna", "pausa_minuti": 2, "telegram": True, "alexa": nome == INGRESSO,
+                                        "allarme": nome == INGRESSO, "automazioni": nome != SOGGIORNO},
                            "accecamento": {"attivo": pos == "esterna", "pausa_minuti": 10, "telegram": True, "alexa": False,
                                            "allarme": False, "automazioni": False}}}
         if nome in aree:
-            c["aree"] = [{"nome": "Vista principale", "riferimenti": [riferimento(nome)],
-                          "zone": [{"nome": "Proprietà", "tipo": "dentro", "punti": aree[nome]}]}]
+            c["aree"] = [{"nome": N("Vista principale"), "riferimenti": [riferimento(nome)],
+                          "zone": [{"nome": N("Proprietà"), "tipo": "dentro", "punti": aree[nome]}]}]
         cams.append(c)
     cfg["telecamere"] = cams
     sp = cfg.setdefault("simulazione_presenza", {})
     sp.update({"attiva": True, "dispositivi": [
-        {"attivo": True, "nome": "Lampada", "stanza": "Soggiorno", "comportamento": "zona giorno", "device_id": "demo1", "canale": 0, "tipo": "luce"},
-        {"attivo": True, "nome": "Lampada da tavolo", "stanza": "Sala", "comportamento": "zona giorno", "device_id": "demo2", "canale": 0, "tipo": "luce"},
-        {"attivo": True, "nome": "Applique dell'atrio", "stanza": "Atrio", "comportamento": "passaggio", "device_id": "demo3", "canale": 0, "tipo": "luce"},
-        {"attivo": True, "nome": "Abat-jour", "stanza": "Camera", "comportamento": "camera da letto", "device_id": "demo4", "canale": 0, "tipo": "luce"}]})
-    cfg["programmazioni"] = [{"id": "demo-notte", "nome": "Di notte", "attiva": True,
-                              "quando": {"tipo": "ogni_giorno", "fascia": "notte"}, "telecamere": ["Ingresso", "Cortile", "Vialetto"],
+        {"attivo": True, "nome": N("Lampada"), "stanza": N("Soggiorno"), "comportamento": "zona giorno", "device_id": "demo1", "canale": 0, "tipo": "luce"},
+        {"attivo": True, "nome": N("Lampada da tavolo"), "stanza": N("Sala"), "comportamento": "zona giorno", "device_id": "demo2", "canale": 0, "tipo": "luce"},
+        {"attivo": True, "nome": N("Applique dell'atrio"), "stanza": N("Atrio"), "comportamento": "passaggio", "device_id": "demo3", "canale": 0, "tipo": "luce"},
+        {"attivo": True, "nome": N("Abat-jour"), "stanza": N("Camera"), "comportamento": "camera da letto", "device_id": "demo4", "canale": 0, "tipo": "luce"}]})
+    cfg["programmazioni"] = [{"id": "demo-notte", "nome": N("Di notte"), "attiva": True,
+                              "quando": {"tipo": "ogni_giorno", "fascia": "notte"}, "telecamere": [INGRESSO, CORTILE, VIALETTO],
                               "servizi": {"telegram": True, "alexa": True, "allarme": False, "automazioni": True}}]
     DATI.mkdir(parents=True, exist_ok=True)
     p = DATI / "config.json"; p.write_text(json.dumps(cfg, indent=2, ensure_ascii=False) + "\n"); p.chmod(0o600)
@@ -175,7 +196,7 @@ def impostazioni():
               ("Lampada", "Soggiorno", "demo1", "luce"), ("Lampada da tavolo", "Sala", "demo2", "luce"),
               ("Applique dell'atrio", "Atrio", "demo3", "luce"), ("Abat-jour", "Camera", "demo4", "luce")]
     (DATI / "shelly_dispositivi.json").write_text(json.dumps({"aggiornato": "2026-12-09 08:00", "dispositivi": [
-        {"nome": n, "stanza": st, "device_id": i, "canale": 0, "tipo": t, "modello": "esempio", "gen": 2}
+        {"nome": N(n), "stanza": N(st), "device_id": i, "canale": 0, "tipo": t, "modello": "esempio", "gen": 2}
         for n, st, i, t in shelly]}, indent=2, ensure_ascii=False))
 
 
@@ -214,7 +235,7 @@ def live(cam: str):
     for i in range(n):
         im = base.copy(); d = ImageDraw.Draw(im)
         t = i / (n - 1)
-        if cam != "Soggiorno" and 0.2 < t < 0.8:
+        if cam != SOGGIORNO and 0.2 < t < 0.8:
             tt = (t - 0.2) / 0.6
             persona(d, int(300 + 1100 * tt), 730, 320)
         ora(im, quando + timedelta(seconds=i / fps), cam)
@@ -229,18 +250,30 @@ def conversazione():
     """Una conversazione conclusa con l'assistente, da mostrare nella sua pagina."""
     d = DATI / "assistente" / "conversazioni"
     d.mkdir(parents=True, exist_ok=True)
+    if LINGUA == "en":
+        domanda = "Who walked past the entrance last night?"
+        risposta = ("Last night the **Entrance** camera recorded someone at **19:22**: a person came in through the gate "
+                    "and stopped at the front door for about 40 seconds.\n\n"
+                    "| Time | Camera | Who | Outcome |\n|---|---|---|---|\n"
+                    "| 19:22 | Entrance | Courier | Person passing by, no alert |\n\n"
+                    "No alert was sent: the person stayed outside the property's “inside” area.")
+        sintesi = "3 events"
+    else:
+        domanda = "Chi è passato ieri sera davanti all'ingresso?"
+        risposta = ("Ieri sera la telecamera **Ingresso** ha registrato un passaggio alle **19:22**: una persona è "
+                    "arrivata dal cancello e si è fermata davanti alla porta per circa 40 secondi.\n\n"
+                    "| Ora | Telecamera | Chi | Esito |\n|---|---|---|---|\n"
+                    "| 19:22 | Ingresso | Corriere | Persona di passaggio, nessun avviso |\n\n"
+                    "Non è partito nessun avviso: la persona è rimasta fuori dall'area «dentro» della proprietà.")
+        sintesi = "3 eventi"
     voci = [
-        {"ruolo": "utente", "testo": "Chi è passato ieri sera davanti all'ingresso?", "ora": "2026-12-09T08:02:11"},
+        {"ruolo": "utente", "testo": domanda, "ora": "2026-12-09T08:02:11"},
         {"ruolo": "assistente", "pensiero": "", "immagini": [], "ora": "2026-12-09T08:02:40",
          "strumenti": [{"nome": "registro_eventi", "argomenti": {"periodo": "ieri"}, "stato": "ok", "secondi": 0.4,
-                        "immagini": [], "sintesi": "3 eventi"}],
-         "testo": "Ieri sera la telecamera **Ingresso** ha registrato un passaggio alle **19:22**: una persona è "
-                  "arrivata dal cancello e si è fermata davanti alla porta per circa 40 secondi.\n\n"
-                  "| Ora | Telecamera | Chi | Esito |\n|---|---|---|---|\n"
-                  "| 19:22 | Ingresso | Corriere | Persona di passaggio, nessun avviso |\n\n"
-                  "Non è partito nessun avviso: la persona è rimasta fuori dall'area «dentro» della proprietà."},
+                        "immagini": [], "sintesi": sintesi}],
+         "testo": risposta},
     ]
-    conv = {"id": "esempio", "titolo": "Chi è passato ieri sera davanti all'ingresso?", "creata": "2026-12-09T08:02:11",
+    conv = {"id": "esempio", "titolo": domanda, "creata": "2026-12-09T08:02:11",
             "aggiornata": "2026-12-09T08:02:40", "voci": voci, "chiusa": True}
     (d / "esempio.json").write_text(json.dumps(conv, ensure_ascii=False, indent=1))
 
@@ -256,27 +289,29 @@ def archivio():
     elementi.sync(cfg, full=True)
     c = elementi.connect(cfg)
     rows = c.execute("SELECT id, evento FROM rilevazioni WHERE da_classificare = 1 ORDER BY inizio").fetchall()
-    nomi = [("familiari", "Anna"), ("familiari", "Dario"), ("vicini", "Marta")]
+    nomi = [("familiari", N("Anna")), ("familiari", N("Dario")), ("vicini", N("Marta"))]
     scelte = [{"id": r[0], "gruppo": g, "nome": n} for r, (g, n) in zip(rows[:3], nomi)]
     if scelte:
         elementi.classify(cfg, scelte)
 
 
 if __name__ == "__main__":
-    shutil.rmtree(DATI, ignore_errors=True); shutil.rmtree(REG, ignore_errors=True)
+    for vecchia in (DATI, LAVORO / "Registrazioni", LAVORO / "Recordings"):
+        shutil.rmtree(vecchia, ignore_errors=True)
     impostazioni()
     oggi = datetime(2026, 12, 9)
-    eventi = [("Ingresso", 8, 14, False), ("Vialetto", 12, 41, False), ("Cortile", 17, 5, False),
-              ("Ingresso", 19, 22, True), ("Cortile", 22, 47, True), ("Vialetto", 23, 58, True)]
+    eventi = [(INGRESSO, 8, 14, False), (VIALETTO, 12, 41, False), (CORTILE, 17, 5, False),
+              (INGRESSO, 19, 22, True), (CORTILE, 22, 47, True), (VIALETTO, 23, 58, True)]
     for cam, h, m, notte in eventi:
         q = oggi.replace(hour=h, minute=m, second=random.randint(0, 59))
         evento(cam, q, notte)
         registro(cam, q, "PERSONA", 8)
     q = oggi.replace(hour=15, minute=30, second=12)
-    evento("Cortile", q, False, "NON_CONFERMATO", 5)
-    registro("Cortile", q, "NON_CONFERMATO", 5)
+    evento(CORTILE, q, False, "NON_CONFERMATO", 5)
+    registro(CORTILE, q, "NON_CONFERMATO", 5)
     for cam, _ in CAMERE:
         live(cam)
     conversazione()
     archivio()
+    (DATI / ".lingua_di_prova").write_text(LINGUA)
     print("fatto:", LAVORO)

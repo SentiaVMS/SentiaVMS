@@ -150,20 +150,20 @@ final class PerformanceModel: ObservableObject {
         let slowest = s.analysis.map(\.fps).min()
         fpsLow = (slowest ?? targetFPS) < targetFPS * 0.8 ? fpsLow + 1 : 0
         var a: [PerfAlert] = []
-        if !s.serviceRunning { a.append(PerfAlert(id: "servizio", level: .warn, text: "La sorveglianza è ferma: nessuna telecamera viene analizzata.")) }
+        if !s.serviceRunning { a.append(PerfAlert(id: "servizio", level: .warn, text: L("La sorveglianza è ferma: nessuna telecamera viene analizzata."))) }
         if let f = slowest, fpsLow >= 5 {
-            a.append(PerfAlert(id: "fps", level: .warn, text: String(format: "L'analisi è in ritardo: %.1f fotogrammi al secondo invece di %.0f. Le persone vengono viste più tardi.", f, targetFPS)))
+            a.append(PerfAlert(id: "fps", level: .warn, text: L("L'analisi è in ritardo: %.1f fotogrammi al secondo invece di %.0f. Le persone vengono viste più tardi.", f, targetFPS)))
         } else if gpuHigh >= 30 {
-            a.append(PerfAlert(id: "gpu", level: .warn, text: String(format: "Scheda grafica al %.0f%% da più di 30 secondi: l'analisi potrebbe rallentare.", (s.gpu?.utilization ?? 0) * 100)))
+            a.append(PerfAlert(id: "gpu", level: .warn, text: L("Scheda grafica al %.0f%% da più di 30 secondi: l'analisi potrebbe rallentare.", (s.gpu?.utilization ?? 0) * 100)))
         }
-        if s.mem.pressure >= 4 { a.append(PerfAlert(id: "ram", level: .crit, text: "Memoria quasi esaurita: il Mac sta rallentando. Chiudi qualche programma.")) }
-        else if s.mem.pressure >= 2 { a.append(PerfAlert(id: "ram", level: .warn, text: "Memoria sotto pressione: il Mac potrebbe rallentare.")) }
+        if s.mem.pressure >= 4 { a.append(PerfAlert(id: "ram", level: .crit, text: L("Memoria quasi esaurita: il Mac sta rallentando. Chiudi qualche programma."))) }
+        else if s.mem.pressure >= 2 { a.append(PerfAlert(id: "ram", level: .warn, text: L("Memoria sotto pressione: il Mac potrebbe rallentare."))) }
         if let d = s.disk {
             let gb = Double(d.free) / 1e9
-            if gb < minFreeGB { a.append(PerfAlert(id: "disco", level: .crit, text: String(format: "Disco quasi pieno (%.0f GB liberi). Sotto la riserva, con le telecamere accese, si cancellano i giorni più vecchi (mai oggi), ma solo se basta a tornare sopra la riserva; altrimenti non si cancella niente e devi liberare spazio tu (in Spazio su disco).", gb))) }
-            else if gb < minFreeGB + 10 { a.append(PerfAlert(id: "disco", level: .warn, text: String(format: "Poco spazio sul disco: %.0f GB liberi. Sotto %.0f GB, con le telecamere accese, si cancellano i giorni più vecchi (mai oggi), ma solo se basta a tornare sopra; altrimenti non si cancella niente e devi liberare spazio tu.", gb, minFreeGB))) }
+            if gb < minFreeGB { a.append(PerfAlert(id: "disco", level: .crit, text: L("Disco quasi pieno (%.0f GB liberi). Sotto la riserva, con le telecamere accese, si cancellano i giorni più vecchi (mai oggi), ma solo se basta a tornare sopra la riserva; altrimenti non si cancella niente e devi liberare spazio tu (in Spazio su disco).", gb))) }
+            else if gb < minFreeGB + 10 { a.append(PerfAlert(id: "disco", level: .warn, text: L("Poco spazio sul disco: %.0f GB liberi. Sotto %.0f GB, con le telecamere accese, si cancellano i giorni più vecchi (mai oggi), ma solo se basta a tornare sopra; altrimenti non si cancella niente e devi liberare spazio tu.", gb, minFreeGB))) }
         }
-        if s.thermal == .serious || s.thermal == .critical { a.append(PerfAlert(id: "caldo", level: s.thermal == .critical ? .crit : .warn, text: "Il Mac è molto caldo e sta riducendo la potenza: l'analisi può rallentare.")) }
+        if s.thermal == .serious || s.thermal == .critical { a.append(PerfAlert(id: "caldo", level: s.thermal == .critical ? .crit : .warn, text: L("Il Mac è molto caldo e sta riducendo la potenza: l'analisi può rallentare."))) }
 
         let snap = s, alerts = a
         DispatchQueue.main.async { [weak self] in self?.publish(snap, alerts) }

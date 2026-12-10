@@ -23,6 +23,7 @@ BASE = Path(__file__).resolve().parent
 if str(BASE) not in sys.path:   # l'app lancia gli script con python -I
     sys.path.insert(0, str(BASE))
 import percorsi  # noqa: E402
+from lingua import t  # noqa: E402
 CONFIG = percorsi.config()
 CATALOG = percorsi.dato("shelly_dispositivi.json")
 MIN_GAP_S = 1.05
@@ -30,7 +31,20 @@ log = logging.getLogger("sentiavms")
 
 
 class ShellyError(Exception):
-    pass
+    """Il messaggio (str) resta in italiano: va nel registro e altri moduli lo riconoscono («rifiutata», «non in
+    linea»). Per mostrarlo all'utente: testo(), nella lingua in uso."""
+
+    def __init__(self, msg: str, shown: str | None = None):
+        super().__init__(msg)
+        self.shown = shown           # lo stesso testo tradotto (t), deciso quando l'errore nasce
+
+    def testo(self) -> str:
+        return self.shown or str(self)
+
+
+def error_text(e: Exception) -> str:
+    """Errore in parole per l'utente (lingua in uso)."""
+    return e.testo() if isinstance(e, ShellyError) else str(e)
 
 
 def settings(cfg: dict) -> dict:
@@ -49,7 +63,8 @@ class Cloud:
     def __init__(self, cfg: dict):
         s = settings(cfg)
         if not configured(cfg):
-            raise ShellyError("chiave Shelly Cloud non compilata (Impostazioni -> Shelly Cloud)")
+            raise ShellyError("chiave Shelly Cloud non compilata (Impostazioni -> Shelly Cloud)",
+                              t("chiave Shelly Cloud non compilata (Impostazioni -> Shelly Cloud)"))
         host = str(s["server_uri"]).strip().rstrip("/")
         self.base = host if host.startswith("http") else "https://" + host
         self.key = str(s["auth_key"]).strip()
@@ -71,11 +86,14 @@ class Cloud:
                 except urllib.error.HTTPError as e:
                     raw = e.read()
                     if e.code == 401:
-                        raise ShellyError("chiave Shelly Cloud rifiutata (rigenerala nell'app)") from None
+                        raise ShellyError("chiave Shelly Cloud rifiutata (rigenerala nell'app)",
+                                          t("chiave Shelly Cloud rifiutata (rigenerala nell'app)")) from None
                     if not raw:
-                        raise ShellyError(f"errore HTTP {e.code}") from None
+                        raise ShellyError(f"errore HTTP {e.code}", t("errore HTTP {codice}", codice=e.code)) from None
                 except (urllib.error.URLError, OSError) as e:
-                    raise ShellyError(f"cloud Shelly non raggiungibile ({getattr(e, 'reason', e)})") from None
+                    why = getattr(e, 'reason', e)
+                    raise ShellyError(f"cloud Shelly non raggiungibile ({why})",
+                                      t("cloud Shelly non raggiungibile ({motivo})", motivo=why)) from None
             finally:
                 Cloud._last = time.monotonic()
         if not raw:
@@ -83,11 +101,12 @@ class Cloud:
         try:
             r = json.loads(raw)
         except ValueError:
-            raise ShellyError("risposta non valida dal cloud Shelly") from None
+            raise ShellyError("risposta non valida dal cloud Shelly", t("risposta non valida dal cloud Shelly")) from None
         if isinstance(r, dict) and r.get("error"):
             raise ShellyError(str(r.get("error")))
         if isinstance(r, dict) and r.get("isok") is False:
-            raise ShellyError(", ".join(str(e) for e in (r.get("errors") or {}).values()) or "richiesta rifiutata")
+            errs = ", ".join(str(e) for e in (r.get("errors") or {}).values())
+            raise ShellyError(errs or "richiesta rifiutata", errs or t("richiesta rifiutata"))
         return r
 
     # ------------------------------------------------------------ elenco e stato
@@ -115,7 +134,7 @@ class Cloud:
             self._request(f"/v2/devices/api/set/{kind}", body=body)
         except ShellyError as e:
             if "DEVICE_OFFLINE" in str(e):
-                raise ShellyError("dispositivo non in linea") from None
+                raise ShellyError("dispositivo non in linea", t("dispositivo non in linea")) from None
             # dispositivi vecchi non coperti dalla v2: interfaccia classica
             path = "/device/light/control" if kind == "light" else "/device/relay/control"
             self._request(path, {"id": dev["device_id"], "channel": body["channel"], "turn": "on" if on else "off"})
@@ -202,16 +221,17 @@ def main():
     try:
         cat = build(cfg)
     except ShellyError as e:
-        raise SystemExit(f"Shelly Cloud: {e}")
+        raise SystemExit(f"Shelly Cloud: {error_text(e)}")
     devs = cat["dispositivi"]
-    print(f"{len(devs)} uscite Shelly salvate in {CATALOG.name}")
+    print(t("{n} uscite Shelly salvate in {file}", n=len(devs), file=CATALOG.name))
     st = Cloud(cfg).all_status() if "--stato" in sys.argv else {}
+    kinds = {"luce": t("luce"), "presa": t("presa")}      # tipo salvato nel catalogo (italiano), mostrato tradotto
     for d in devs:
-        line = f"- {d['stanza'] or 'senza stanza'}: {d['nome']} ({d['tipo']}, {d['modello']})"
+        line = f"- {d['stanza'] or t('senza stanza')}: {d['nome']} ({kinds.get(d['tipo'], d['tipo'])}, {d['modello']})"
         if st:
             s = st.get(d["device_id"]) or {}
             v = output_state(s, d)
-            line += " - " + ("non in linea" if not online(s) else {True: "acceso", False: "spento", None: "?"}[v])
+            line += " - " + (t("non in linea") if not online(s) else {True: t("acceso"), False: t("spento"), None: "?"}[v])
         print(line)
 
 

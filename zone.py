@@ -35,6 +35,7 @@ BASE = Path(__file__).resolve().parent
 if str(BASE) not in sys.path:   # l'app lancia gli script con python -I
     sys.path.insert(0, str(BASE))
 import percorsi  # noqa: E402
+from lingua import t  # noqa: E402
 log = logging.getLogger("sentiavms")
 
 WORK_W, WORK_H = 640, 360
@@ -437,9 +438,9 @@ def camera_and_url(name: str, inp: dict) -> tuple[dict | None, str, str | None]:
     cam = next((c for c in cfg.get("telecamere", []) if c.get("nome") == name), None)
     url = str(inp.get("url") or "").strip() or (cam or {}).get("url", "")
     if not url and cam is None:
-        return None, "", "telecamera non ancora salvata: premi «Salva» e riprova"
+        return None, "", t("telecamera non ancora salvata: premi «Salva» e riprova")
     if not url or "INSERISCI" in url:
-        return cam, "", "indirizzo della telecamera da compilare"
+        return cam, "", t("indirizzo della telecamera da compilare")
     return cam, url, None
 
 
@@ -451,16 +452,17 @@ def main():
         if err:
             print(json.dumps({"ok": False, "errore": err}, ensure_ascii=False)); return
         b = reference(url)
-        print(json.dumps({"ok": bool(b), "immagine": b} if b else {"ok": False, "errore": "la telecamera non risponde"}))
+        print(json.dumps({"ok": bool(b), "immagine": b} if b else {"ok": False, "errore": t("la telecamera non risponde")},
+                         ensure_ascii=False))
         return
     if "--prova" in a:
         import cv2
         i = a.index("--prova")
         ref, cur = (_gray(cv2.cvtColor(cv2.imread(p), cv2.COLOR_BGR2RGB)) for p in a[i + 1:i + 3])
-        t = time.time()
+        t0 = time.time()
         m = match(ref, cur) or {}
         m.pop("M", None)
-        print(json.dumps(m | {"ms": int((time.time() - t) * 1000)}))
+        print(json.dumps(m | {"ms": int((time.time() - t0) * 1000)}))
         return
     if "--riconosci" in a:
         name = a[a.index("--riconosci") + 1]
@@ -475,7 +477,7 @@ def main():
         views, fixed = parse({key: inp["viste"]} if isinstance(inp.get("viste"), list) else (cam or {}), key)
         b = reference(url, 2.0)       # media di 2 s, come il servizio
         if not b:
-            print(json.dumps({"ok": False, "errore": "la telecamera non risponde"})); return
+            print(json.dumps({"ok": False, "errore": t("la telecamera non risponde")}, ensure_ascii=False)); return
         v, m = recognize(views, from_b64(b))
         print(json.dumps({"ok": True, "viste": len(views), "zone_fisse": len(fixed), "vista": v["nome"] if v else None,
                           "concordi": m["concordi"] if m else 0, "dx": m["dx"] if m else None, "dy": m["dy"] if m else None,

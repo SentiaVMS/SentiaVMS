@@ -31,6 +31,7 @@ BASE = Path(__file__).resolve().parent
 if str(BASE) not in sys.path:   # l'app lancia gli script con python -I
     sys.path.insert(0, str(BASE))
 import percorsi  # noqa: E402
+from lingua import t  # noqa: E402
 sys.path.insert(0, str(BASE))  # l'app lo lancia con python -I
 
 # codici prodotto Tuya delle telecamere conosciute -> modello del catalogo dell'app (tray/CameraCatalog.swift)
@@ -105,8 +106,8 @@ def tuya_account(lan: dict) -> tuple[str, dict]:
         cfg = json.loads(percorsi.config().read_text())
     except Exception:
         return "chiavi", {}
-    t = cfg.get("tuya", {})
-    if any("INSERISCI" in str(t.get(k, "INSERISCI")) for k in ("client_id", "secret")):
+    tu = cfg.get("tuya", {})
+    if any("INSERISCI" in str(tu.get(k, "INSERISCI")) for k in ("client_id", "secret")):
         return "chiavi", {}
     try:
         import tuya_dispositivi
@@ -214,7 +215,7 @@ def main():
     a = sys.argv[1:]
     brand = a[a.index("--marca") + 1] if "--marca" in a and len(a) > a.index("--marca") + 1 else "tutte"
     if brand not in ("tuya", "ezviz", "tutte"):
-        print(json.dumps({"ok": False, "errore": f"marca sconosciuta: {brand}"}))
+        print(json.dumps({"ok": False, "errore": t("marca sconosciuta: {marca}", marca=brand)}, ensure_ascii=False))
         return
     r = search(brand)
     if "--leggibile" in a:          # prova da terminale: senza chiavi locali

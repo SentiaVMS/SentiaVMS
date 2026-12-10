@@ -73,15 +73,15 @@ func refreshRunningSchedules(_ then: @escaping () -> Void) {
 
 /// "fino alle 06:30" / "fino a domani alle 06:30" / "fino al 24/12 alle 06:30" / "senza fine" (come programmazioni.until).
 func scheduleUntil(_ iso: String?, endless: Bool = false) -> String {
-    if endless { return "senza fine" }
+    if endless { return L("senza fine") }
     let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd'T'HH:mm"; f.locale = Locale(identifier: "en_US_POSIX")
     guard let iso, let d = f.date(from: iso) else { return "" }
     let t = DateFormatter(); t.dateFormat = "HH:mm"
     let cal = Calendar.current
-    if cal.isDateInToday(d) { return "fino alle " + t.string(from: d) }
-    if cal.isDateInTomorrow(d) { return "fino a domani alle " + t.string(from: d) }
+    if cal.isDateInToday(d) { return L("fino alle %@", t.string(from: d)) }
+    if cal.isDateInTomorrow(d) { return L("fino a domani alle %@", t.string(from: d)) }
     let g = DateFormatter(); g.dateFormat = "dd/MM"
-    return "fino al " + g.string(from: d) + " alle " + t.string(from: d)
+    return L("fino al %@ alle %@", g.string(from: d), t.string(from: d))
 }
 
 /// «Nome» seguito dalla fine, se si conosce ("«Notte» fino alle 06:30").
@@ -113,27 +113,27 @@ extension App {
     func surveillanceStatus(_ cams: [PhysCam], running: Bool) -> (String, String) {
         let usable = cams.filter(\.ready)
         // il servizio gira finche' gira l'app (fase 4): fermo solo per poco, mentre riparte da solo
-        if !running { return ("◌ Il programma sta ripartendo…", "   La sorveglianza e i comandi da Telegram riprendono da soli fra pochi secondi") }
-        if cams.isEmpty { return ("○ Nessuna telecamera", "   Aggiungine una dalle Impostazioni") }
+        if !running { return (L("◌ Il programma sta ripartendo…"), "   " + L("La sorveglianza e i comandi da Telegram riprendono da soli fra pochi secondi")) }
+        if cams.isEmpty { return (L("○ Nessuna telecamera"), "   " + L("Aggiungine una dalle Impostazioni")) }
         // contano solo le accese che registrano o riconoscono (il servizio ignora le altre: solo Live view)
         let on = usable.filter { $0.on && $0.works }.count
         let idle = usable.filter { $0.on && !$0.works }.map(\.name)
-        let idleText = idle.isEmpty ? "" : idle.count == 1 ? "\(idle[0]) accesa ma non registra e non riconosce"
-            : idle.joined(separator: ", ") + " accese ma non registrano e non riconoscono"
-        let prog = runningSchedules.isEmpty ? "" : "   Programmazione in corso: " + runningSchedules.map { "«\($0)»" }.joined(separator: ", ")
+        let idleText = idle.isEmpty ? "" : idle.count == 1 ? L("%@ accesa ma non registra e non riconosce", idle[0])
+            : L("%@ accese ma non registrano e non riconoscono", idle.joined(separator: ", "))
+        let prog = runningSchedules.isEmpty ? "" : "   " + L("Programmazione in corso: %@", runningSchedules.map { "«\($0)»" }.joined(separator: ", "))
         if on == 0 {
-            if !runningSchedules.isEmpty { return ("● Sorveglianza attiva per programmazione", prog) }
-            return ("○ Sorveglianza ferma", "   " + (idleText.isEmpty ? "Nessuna telecamera accesa" : idleText))
+            if !runningSchedules.isEmpty { return (L("● Sorveglianza attiva per programmazione"), prog) }
+            return (L("○ Sorveglianza ferma"), "   " + (idleText.isEmpty ? L("Nessuna telecamera accesa") : idleText))
         }
         var parts: [String] = []
-        for (p, t) in [("esterna", "Esterne"), ("interna", "Interne")] {
+        for (p, t) in [("esterna", L("Esterne")), ("interna", L("Interne"))] {
             let g = usable.filter { $0.place == p }
-            if !g.isEmpty { parts.append("\(t) \(g.filter { $0.on && $0.works }.count) di \(g.count)") }
+            if !g.isEmpty { parts.append(L("%@ %lld di %lld", t, g.filter { $0.on && $0.works }.count, g.count)) }
         }
         let other = usable.filter { $0.place != "interna" && $0.place != "esterna" }
-        if !other.isEmpty { parts.append("Altre \(other.filter { $0.on && $0.works }.count) di \(other.count)") }
+        if !other.isEmpty { parts.append(L("Altre %lld di %lld", other.filter { $0.on && $0.works }.count, other.count)) }
         if !idleText.isEmpty { parts.append(idleText) }
-        return ("● Sorveglianza attiva su \(on) " + (on == 1 ? "telecamera" : "telecamere"), "   " + parts.joined(separator: " · "))
+        return (on == 1 ? L("● Sorveglianza attiva su 1 telecamera") : L("● Sorveglianza attiva su %lld telecamere", on), "   " + parts.joined(separator: " · "))
     }
 
     /// Sottomenu «Telecamere» (decisione dell'autore 26/11, al posto dei due Avvia/Ferma): in cima «Accendi …» e
@@ -148,9 +148,9 @@ extension App {
         let usable = cams.filter(\.ready)
         let est = usable.filter { $0.place == "esterna" }, int = usable.filter { $0.place == "interna" }
         var groups: [(String, [PhysCam])] = []
-        if !usable.isEmpty { groups.append(("tutte", usable)) }
-        if !est.isEmpty && est.count != usable.count { groups.append(("le esterne", est)) }
-        if !int.isEmpty && int.count != usable.count { groups.append(("le interne", int)) }
+        if !usable.isEmpty { groups.append((L("tutte"), usable)) }
+        if !est.isEmpty && est.count != usable.count { groups.append((L("le esterne"), est)) }
+        if !int.isEmpty && int.count != usable.count { groups.append((L("le interne"), int)) }
         var top = 0
         for start in [true, false] where start || running {
             for (title, list) in groups {
@@ -158,9 +158,9 @@ extension App {
                 if changes.isEmpty { continue }           // solo le voci che cambiano qualcosa
                 // il numero dice quante cambiano davvero (se non cambiano tutte)
                 let n = changes.count
-                let suffix = n == list.count ? "(\(n))" : "(\(n) da " + (start ? "accendere" : "spegnere") + " su \(list.count))"
+                let suffix = n == list.count ? "(\(n))" : (start ? L("(%lld da accendere su %lld)", n, list.count) : L("(%lld da spegnere su %lld)", n, list.count))
                 // spegnimento sempre con conferma (applySurveillance)
-                let i = NSMenuItem(title: (start ? "Accendi " : "Spegni ") + "\(title) \(suffix)",
+                let i = NSMenuItem(title: start ? L("Accendi %@ %@", title, suffix) : L("Spegni %@ %@", title, suffix),
                                    action: #selector(surveillanceGroup(_:)), keyEquivalent: "")
                 i.target = self
                 i.representedObject = ["start": start, "names": list.map(\.name)] as [String: Any]
@@ -169,7 +169,7 @@ extension App {
             }
         }
         if top > 0 { m.addItem(.separator()) }
-        for (place, title) in [("esterna", "ESTERNE"), ("interna", "INTERNE"), ("", "SENZA POSIZIONE")] {
+        for (place, title) in [("esterna", L("ESTERNE")), ("interna", L("INTERNE")), ("", L("SENZA POSIZIONE"))] {
             let list = cams.filter { place.isEmpty ? ($0.place != "interna" && $0.place != "esterna") : $0.place == place }
             if list.isEmpty { continue }
             let h = NSMenuItem(title: title, action: nil, keyEquivalent: "")
@@ -179,7 +179,7 @@ extension App {
             m.addItem(h)
             for c in list {
                 if !c.ready {
-                    let i = NSMenuItem(title: "\(c.name) — da completare…", action: #selector(openCameraCard(_:)), keyEquivalent: "")
+                    let i = NSMenuItem(title: L("%@ — da completare…", c.name), action: #selector(openCameraCard(_:)), keyEquivalent: "")
                     i.target = self; i.representedObject = c.name
                     m.addItem(i)
                     continue
@@ -187,7 +187,7 @@ extension App {
                 // spenta nel file ma accesa da una programmazione in corso: spuntata; il clic interrompe la programmazione
                 if !c.on, let kept = scheduleKeeping(c.name, root) {
                     let can = running && !kept.id.isEmpty
-                    let i = NSMenuItem(title: "\(c.name) — accesa dalla programmazione \(scheduleLabel(kept))" + (can ? "…" : ""),
+                    let i = NSMenuItem(title: L("%@ — accesa dalla programmazione %@", c.name, scheduleLabel(kept)) + (can ? "…" : ""),
                                        action: can ? #selector(interruptSchedule(_:)) : nil, keyEquivalent: "")
                     i.target = self
                     i.state = .on
@@ -200,13 +200,13 @@ extension App {
                 i.target = self
                 i.state = c.on ? .on : .off                 // spunta = accesa adesso
                 i.isEnabled = !c.on || running              // clic = accende o spegne quella (da spento: solo accendere)
-                i.toolTip = c.on ? "Clic per spegnerla (chiede conferma)" : "Clic per accenderla"
+                i.toolTip = c.on ? L("Clic per spegnerla (chiede conferma)") : L("Clic per accenderla")
                 i.representedObject = ["start": !c.on, "names": [c.name]] as [String: Any]
                 m.addItem(i)
             }
         }
         m.addItem(.separator())
-        let ch = NSMenuItem(title: "Scegli le telecamere…", action: #selector(openCameraChooser), keyEquivalent: "")
+        let ch = NSMenuItem(title: L("Scegli le telecamere…"), action: #selector(openCameraChooser), keyEquivalent: "")
         ch.target = self
         ch.isEnabled = !usable.isEmpty
         m.addItem(ch)
@@ -214,7 +214,7 @@ extension App {
         if running && !runningScheduleInfo.isEmpty {
             m.addItem(.separator())
             for s in runningScheduleInfo {
-                let i = NSMenuItem(title: "Interrompi la programmazione «\(s.name)»…", action: #selector(interruptSchedule(_:)), keyEquivalent: "")
+                let i = NSMenuItem(title: L("Interrompi la programmazione «%@»…", s.name), action: #selector(interruptSchedule(_:)), keyEquivalent: "")
                 i.target = self
                 i.representedObject = ["id": s.id, "name": s.name, "end": s.end ?? ""]
                 i.isEnabled = !s.id.isEmpty
@@ -233,19 +233,19 @@ extension App {
         let endless = runningScheduleInfo.first { $0.id == id }?.endless ?? false
         let midnight = endless && scheduleStopsAtMidnight(readConfigRoot()?.child("programmazioni")?.children.first { $0.child("id")?.text == id })
         let a = NSAlert()
-        a.messageText = "Interrompere la programmazione «\(name)»?"
-        a.informativeText = "Le sue telecamere tornano alle loro impostazioni normali entro 30 secondi circa: quelle spente non registrano e non fanno scattare notifiche, allarme o automazioni. "
-            + (midnight ? "La programmazione non ha una fine: l'interruzione vale fino a mezzanotte, poi riparte da sola."
-                        : "La programmazione ripartirà la prossima volta.")
-        a.addButton(withTitle: "Interrompi")
-        a.addButton(withTitle: "Annulla")
+        a.messageText = L("Interrompere la programmazione «%@»?", name)
+        a.informativeText = L("Le sue telecamere tornano alle loro impostazioni normali entro 30 secondi circa: quelle spente non registrano e non fanno scattare notifiche, allarme o automazioni.") + " "
+            + (midnight ? L("La programmazione non ha una fine: l'interruzione vale fino a mezzanotte, poi riparte da sola.")
+                        : L("La programmazione ripartirà la prossima volta."))
+        a.addButton(withTitle: L("Interrompi"))
+        a.addButton(withTitle: L("Annulla"))
         NSApp.activate(ignoringOtherApps: true)
         guard a.runModal() == .alertFirstButtonReturn else { return }
         runAppScript("programmazioni.py", ["--interrompi", id]) { [weak self] obj in
             let d = obj as? [String: Any]
             if (d?["ok"] as? Bool) != true {
-                self?.alert("Programmazione non interrotta",
-                            (d?["errore"] as? String).map { $0 + "." } ?? scriptErrorText("programmazioni.py") ?? "Riprova.")
+                self?.alert(L("Programmazione non interrotta"),
+                            (d?["errore"] as? String).map { $0 + "." } ?? scriptErrorText("programmazioni.py") ?? L("Riprova."))
             }
             schedulesFetched = .distantPast      // rilegge subito lo stato delle programmazioni
             self?.refresh()
@@ -263,7 +263,7 @@ extension App {
         let h = min(max(460, CGFloat(230 + 44 * cams.count + 40 * groups)), NSScreen.main.map { $0.visibleFrame.height * 0.8 } ?? 700)
         let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 420, height: h), styleMask: [.titled, .closable, .resizable],
                          backing: .buffered, defer: false)
-        w.title = "Scegli le telecamere"
+        w.title = L("Scegli le telecamere")
         w.isReleasedWhenClosed = false
         let hc = NSHostingController(rootView: CameraChooserView(cams: cams, height: h, apply: { [weak self, weak w] change in
             w?.close()
@@ -302,10 +302,10 @@ extension App {
         // Impostazioni aperte con modifiche non salvate: un Salva dopo cancellerebbe il cambio
         if settings.model?.dirty == true {
             let a = NSAlert()
-            a.messageText = "Hai modifiche non salvate nelle Impostazioni"
-            a.informativeText = "Salvale o annullale prima di cambiare le telecamere da qui."
-            a.addButton(withTitle: "Apri Impostazioni")
-            a.addButton(withTitle: "Annulla")
+            a.messageText = L("Hai modifiche non salvate nelle Impostazioni")
+            a.informativeText = L("Salvale o annullale prima di cambiare le telecamere da qui.")
+            a.addButton(withTitle: L("Apri Impostazioni"))
+            a.addButton(withTitle: L("Annulla"))
             NSApp.activate(ignoringOtherApps: true)
             if a.runModal() == .alertFirstButtonReturn { settings.show() }
             return
@@ -320,10 +320,10 @@ extension App {
         guard !applyingSurveillance else { return }
         if settings.model?.dirty == true {
             let a = NSAlert()
-            a.messageText = "Hai modifiche non salvate nelle Impostazioni"
-            a.informativeText = "Salvale o annullale prima di cambiare le telecamere da qui."
-            a.addButton(withTitle: "Apri Impostazioni")
-            a.addButton(withTitle: "Annulla")
+            a.messageText = L("Hai modifiche non salvate nelle Impostazioni")
+            a.informativeText = L("Salvale o annullale prima di cambiare le telecamere da qui.")
+            a.addButton(withTitle: L("Apri Impostazioni"))
+            a.addButton(withTitle: L("Annulla"))
             NSApp.activate(ignoringOtherApps: true)
             if a.runModal() == .alertFirstButtonReturn { settings.show() }
             return
@@ -344,43 +344,44 @@ extension App {
         // spente qui ma tenute accese da una programmazione in corso (programmazioni.overlay nel servizio)
         let kept = off.compactMap { n in scheduleKeeping(n, root).map { (n, $0) } }
         let keptText = kept.isEmpty ? "" : "\n" + kept.map { n, s in
-            "\(n) resta accesa per la programmazione \(scheduleLabel(s)) (per fermarla usa «Interrompi la programmazione» nel menu «Telecamere»)."
+            L("%@ resta accesa per la programmazione %@ (per fermarla usa «Interrompi la programmazione» nel menu «Telecamere»).", n, scheduleLabel(s))
         }.joined(separator: "\n")
         if !off.isEmpty {            // ogni spegnimento si conferma (scelta dell'autore)
             let a = NSAlert()
             if cams.contains(where: \.on) && !after.contains(true) {
-                a.messageText = "Fermare tutta la sorveglianza?"
+                a.messageText = L("Fermare tutta la sorveglianza?")
                 let tg = telegramCommandsOn(root)
-                    ? "I comandi da Telegram e la simulazione di presenza continuano a funzionare."
-                    : "Telegram è spento: potrai riaccenderla solo dal Mac. La simulazione di presenza continua a funzionare."
+                    ? L("I comandi da Telegram e la simulazione di presenza continuano a funzionare.")
+                    : L("Telegram è spento: potrai riaccenderla solo dal Mac. La simulazione di presenza continua a funzionare.")
                 if runningScheduleInfo.isEmpty {
-                    a.informativeText = "Si spengono: \(off.joined(separator: ", ")).\nNon resterà accesa nessuna telecamera: niente notifiche, allarme né automazioni finché non la riavvii. " + tg
+                    a.informativeText = L("Si spengono: %@.\nNon resterà accesa nessuna telecamera: niente notifiche, allarme né automazioni finché non la riavvii.", off.joined(separator: ", ")) + " " + tg
                 } else {
                     let progs = runningScheduleInfo.map(scheduleLabel).joined(separator: ", ")
-                    a.informativeText = "Si spengono: \(off.joined(separator: ", ")).\nRestano accese le telecamere della programmazione \(progs): per fermarle usa «Interrompi la programmazione» nel menu «Telecamere». " + tg
+                    a.informativeText = L("Si spengono: %@.\nRestano accese le telecamere della programmazione %@: per fermarle usa «Interrompi la programmazione» nel menu «Telecamere».", off.joined(separator: ", "), progs) + " " + tg
                 }
-                a.addButton(withTitle: "Ferma tutto")
+                a.addButton(withTitle: L("Ferma tutto"))
             } else {
-                a.messageText = off.count == 1 ? "Spegnere \(off[0])?" : "Spegnere queste telecamere?"
+                a.messageText = off.count == 1 ? L("Spegnere %@?", off[0]) : L("Spegnere queste telecamere?")
                 a.informativeText = (off.count == 1 ? "" : off.joined(separator: ", ") + ".\n")
-                    + (off.count == 1 ? "Non registrerà e non farà scattare notifiche, allarme o automazioni finché non la riaccendi."
-                                      : "Non registreranno e non faranno scattare notifiche, allarme o automazioni finché non le riaccendi.")
+                    + (off.count == 1 ? L("Non registrerà e non farà scattare notifiche, allarme o automazioni finché non la riaccendi.")
+                                      : L("Non registreranno e non faranno scattare notifiche, allarme o automazioni finché non le riaccendi."))
                     + keptText
-                a.addButton(withTitle: "Spegni")
+                a.addButton(withTitle: L("Spegni"))
             }
-            a.addButton(withTitle: "Annulla")
+            a.addButton(withTitle: L("Annulla"))
             NSApp.activate(ignoringOtherApps: true)
             guard a.runModal() == .alertFirstButtonReturn else { return }
         }
         runAppScript("sorveglianza.py", ["--imposta", String(data: try! JSONSerialization.data(withJSONObject: real), encoding: .utf8)!,
                                          "--da", "dal Mac"]) { [weak self] obj in
             let d = obj as? [String: Any]
-            if d == nil { self?.alert("Non sono riuscito a salvare la scelta", (scriptErrorText("sorveglianza.py").map { $0 + "\n" } ?? "") + "Riprova.") }
+            if d == nil { self?.alert(L("Non sono riuscito a salvare la scelta"), (scriptErrorText("sorveglianza.py").map { $0 + "\n" } ?? "") + L("Riprova.")) }
             if (d?["cambiato"] as? Bool) == true {
                 // l'esito completo va su Telegram; sul Mac solo gli avvisi («Attenzione: …»), che altrimenti
                 // arriverebbero solo a chi ha Telegram
-                let warn = ((d?["testo"] as? String) ?? "").components(separatedBy: "\n").filter { $0.hasPrefix("Attenzione:") }
-                if !warn.isEmpty { self?.alert("Sorveglianza cambiata", warn.joined(separator: "\n")) }
+                let warn = (d?["avvisi"] as? [String])
+                    ?? ((d?["testo"] as? String) ?? "").components(separatedBy: "\n").filter { $0.hasPrefix("Attenzione:") }
+                if !warn.isEmpty { self?.alert(L("Sorveglianza cambiata"), warn.joined(separator: "\n")) }
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + 2) { self?.refresh() }
         }
@@ -412,8 +413,8 @@ struct CameraChooserView: View {
     }
 
     func groups() -> [(String, [PhysCam])] {
-        [("Esterne", cams.filter { $0.place == "esterna" }), ("Interne", cams.filter { $0.place == "interna" }),
-         ("Senza posizione", cams.filter { $0.place != "esterna" && $0.place != "interna" })].filter { !$0.1.isEmpty }
+        [(L("Esterne"), cams.filter { $0.place == "esterna" }), (L("Interne"), cams.filter { $0.place == "interna" }),
+         (L("Senza posizione"), cams.filter { $0.place != "esterna" && $0.place != "interna" })].filter { !$0.1.isEmpty }
     }
 
     var body: some View {
@@ -446,16 +447,16 @@ struct CameraChooserView: View {
             if !todo.isEmpty {
                 // come il bot («Da completare nelle Impostazioni: …»): non si possono accendere finche' manca l'indirizzo
                 HStack(spacing: 8) {
-                    Text("Da completare nelle Impostazioni: " + todo.joined(separator: ", "))
+                    Text(L("Da completare nelle Impostazioni: %@", todo.joined(separator: ", ")))
                         .font(.caption).foregroundStyle(.secondary)
                     Spacer()
                     Button("Apri…") { openTodo(todo[0]) }.controlSize(.small)
                 }
             }
             let on = change.filter { $0.value }.keys.sorted(), off = change.filter { !$0.value }.keys.sorted()
-            Text(change.isEmpty ? "Nessun cambio." :
-                    [on.isEmpty ? nil : "Si accendono: " + on.joined(separator: ", ") + ".",
-                     off.isEmpty ? nil : "Si spengono: " + off.joined(separator: ", ") + "."].compactMap { $0 }.joined(separator: " "))
+            Text(change.isEmpty ? L("Nessun cambio.") :
+                    [on.isEmpty ? nil : L("Si accendono: %@.", on.joined(separator: ", ")),
+                     off.isEmpty ? nil : L("Si spengono: %@.", off.joined(separator: ", "))].compactMap { $0 }.joined(separator: " "))
                 .font(.caption).foregroundStyle(.secondary)
             HStack {
                 Spacer()

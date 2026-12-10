@@ -36,6 +36,7 @@ BASE = Path(__file__).resolve().parent
 if str(BASE) not in sys.path:   # l'app lancia gli script con python -I
     sys.path.insert(0, str(BASE))
 import percorsi  # noqa: E402
+from lingua import t  # noqa: E402
 CONFIG = percorsi.config()
 STATE = percorsi.dato(".programmazioni_stato.json")
 SERVICE = "local.sentiavms.servizio"
@@ -233,15 +234,14 @@ def watch(stop_event: threading.Event):
             for i in now_ids - at_start:
                 msg.append(_start_text(cfg, by_id.get(i), names.get(i, "?"), now))
             if interrupted:
-                msg.append("Interrotta la programmazione " + ", ".join(f"«{n}»" for n in interrupted)
-                           + ": tornano le impostazioni normali delle telecamere fino alla prossima volta.")
+                msg.append(t("Interrotta la programmazione {nomi}: tornano le impostazioni normali delle telecamere fino alla prossima volta.",
+                             nomi=", ".join(t("«{nome}»", nome=n) for n in interrupted)))
             if midnight:
-                msg.append("Interrotta la programmazione " + ", ".join(f"«{n}»" for n in midnight)
-                           + ": tornano le impostazioni normali delle telecamere fino a mezzanotte (la programmazione "
-                           "non ha fine: poi riparte da sola).")
+                msg.append(t("Interrotta la programmazione {nomi}: tornano le impostazioni normali delle telecamere fino a mezzanotte (la programmazione non ha fine: poi riparte da sola).",
+                             nomi=", ".join(t("«{nome}»", nome=n) for n in midnight)))
             if ended:
-                msg.append("Finita la programmazione " + ", ".join(f"«{n}»" for n in ended)
-                           + ": tornano le impostazioni normali delle telecamere.")
+                msg.append(t("Finita la programmazione {nomi}: tornano le impostazioni normali delle telecamere.",
+                             nomi=", ".join(t("«{nome}»", nome=n) for n in ended)))
             log.warning("programmazioni: %s", " ".join(msg))
             try:
                 import telegram
@@ -259,11 +259,14 @@ def _start_text(cfg: dict, p: dict | None, name: str, now: datetime) -> str:
     vale anche senza Telegram). Un dato strano non deve bloccare il messaggio: si ripiega sul solo nome."""
     try:
         w = _current(cfg, p, now)
-        cams = ", ".join(str(c) for c in p.get("telecamere") or []) or "nessuna"
-        return (f"🗓 Iniziata la programmazione «{name}»" + (f" {until(w[1], now, endless=bool(w[2]))}" if w else "")
-                + f": telecamere in analisi {cams} (gli avvisi sono quelli scelti su ogni telecamera).")
+        cams = ", ".join(str(c) for c in p.get("telecamere") or []) or t("nessuna")
+        if w:
+            return t("🗓 Iniziata la programmazione «{nome}» {fino}: telecamere in analisi {telecamere} (gli avvisi sono quelli scelti su ogni telecamera).",
+                     nome=name, fino=until(w[1], now, endless=bool(w[2])), telecamere=cams)
+        return t("🗓 Iniziata la programmazione «{nome}»: telecamere in analisi {telecamere} (gli avvisi sono quelli scelti su ogni telecamera).",
+                 nome=name, telecamere=cams)
     except Exception:
-        return f"🗓 Iniziata la programmazione «{name}»."
+        return t("🗓 Iniziata la programmazione «{nome}».", nome=name)
 
 
 def interrupt(pid: str) -> dict:
@@ -271,10 +274,10 @@ def interrupt(pid: str) -> dict:
     cfg = json.loads(CONFIG.read_text())
     p = next((x for x in schedules(cfg) if str(x.get("id")) == pid), None)
     if not p:
-        return {"ok": False, "errore": "programmazione non trovata"}
+        return {"ok": False, "errore": t("programmazione non trovata")}
     w = _current(cfg, p, datetime.now())
     if not w:
-        return {"ok": False, "errore": "non è in corso"}
+        return {"ok": False, "errore": t("non è in corso")}
     st = _state()
     st.setdefault("interrotte", {})[pid] = w[0].isoformat(timespec="minutes")
     # tiene solo le interruzioni delle programmazioni esistenti
@@ -289,13 +292,13 @@ def until(end: datetime, now: datetime | None = None, endless: bool = False) -> 
     """"fino alle 06:30" / "fino a domani alle 06:30" / "fino al 24/12 alle 06:30" / "senza fine" (ogni giorno,
     tutto il giorno: nessuna fine da mostrare)."""
     if endless:
-        return "senza fine"
+        return t("senza fine")
     now = now or datetime.now()
     if end.date() == now.date():
-        return f"fino alle {end:%H:%M}"
+        return t("fino alle {ora}", ora=f"{end:%H:%M}")
     if end.date() == now.date() + timedelta(days=1):
-        return f"fino a domani alle {end:%H:%M}"
-    return f"fino al {end:%d/%m} alle {end:%H:%M}"
+        return t("fino a domani alle {ora}", ora=f"{end:%H:%M}")
+    return t("fino al {data} alle {ora}", data=f"{end:%d/%m}", ora=f"{end:%H:%M}")
 
 
 def status(cfg: dict, now: datetime | None = None) -> list[dict]:

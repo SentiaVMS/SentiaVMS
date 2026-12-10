@@ -41,7 +41,7 @@ struct FogSection: View {
                 }
                 .pickerStyle(.segmented).labelsHidden().fixedSize()
             } label: {
-                HStack(spacing: 6) { Text("Quando usarlo"); InfoButton(text: helpText("filtro_nebbia", "modalita"), title: "Filtro nebbia") }
+                HStack(spacing: 6) { Text("Quando usarlo"); InfoButton(text: helpText("filtro_nebbia", "modalita"), title: L("Filtro nebbia")) }
             }
             if mode.wrappedValue != "spento" {
                 if let s = block?.child("sensibilita") {
@@ -61,9 +61,9 @@ struct FogSection: View {
             Text("Filtro nebbia")
         } footer: {
             Text(mode.wrappedValue == "automatico"
-                 ? "Si accende da solo quando c'è nebbia e si spegne quando l'immagine torna limpida."
-                 : mode.wrappedValue == "acceso" ? "Sempre attivo: utile in una serata di nebbia fitta."
-                 : "Mai attivo: la nebbia può causare falsi allarmi.")
+                 ? L("Si accende da solo quando c'è nebbia e si spegne quando l'immagine torna limpida.")
+                 : mode.wrappedValue == "acceso" ? L("Sempre attivo: utile in una serata di nebbia fitta.")
+                 : L("Mai attivo: la nebbia può causare falsi allarmi."))
                 .font(.caption).foregroundStyle(.secondary)
         }
     }

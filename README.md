@@ -1,3 +1,5 @@
+[English](README.en.md) | **Italiano**
+
 # SentiaVMS
 
 **Videosorveglianza di casa che gira tutta sul tuo Mac.** SentiaVMS legge le telecamere dalla rete di casa,
@@ -5,10 +7,10 @@ riconosce persone, veicoli e animali con modelli di intelligenza artificiale ese
 quando serve: un estraneo dentro la proprietà, o una telecamera accecata. Nessun video lascia casa tua, nessun
 abbonamento, nessun cloud del produttore.
 
-*SentiaVMS is a free home video-surveillance app for Apple Silicon Macs. Everything runs locally: camera streams are
-read from the LAN and analysed on the Mac by on-device AI models. The interface and the manual are in Italian only.*
+L'app e il manuale sono in italiano e in inglese: la lingua si sceglie in Impostazioni › Generale › Lingua.
 
-📘 **[Manuale utente (PDF)](manuale/SentiaVMS_Manuale.pdf)** · ⬇️ **[Scarica SentiaVMS](../../releases)** ·
+📘 **[Manuale utente (PDF)](manuale/SentiaVMS_Manuale.pdf)** ([English](manuale/en/SentiaVMS_Manual.pdf)) ·
+⬇️ **[Scarica SentiaVMS](../../releases)** ·
 🐞 [Segnala un problema](#problemi-e-segnalazioni) · 💛 [Sostieni il progetto](#sostenere-il-progetto)
 
 ![Come funziona SentiaVMS: dalle telecamere agli avvisi, tutto sul Mac](manuale/illustrazioni/come_funziona.png)
@@ -54,7 +56,8 @@ read from the LAN and analysed on the Mac by on-device AI models. The interface 
 ## Installazione
 
 1. Scarica `SentiaVMS.dmg` dalla pagina [Releases](../../releases), aprilo e trascina SentiaVMS nella cartella
-   Applicazioni (dentro c'è anche «Inizia da qui», la guida illustrata di questi passi). Aspetta che la copia finisca.
+   Applicazioni (dentro c'è anche «Inizia da qui», la guida illustrata di questi passi, in italiano e in inglese).
+   Aspetta che la copia finisca.
 2. Apri SentiaVMS. **La prima volta macOS la blocca**: SentiaVMS è gratuita e non ha la firma a pagamento di Apple.
    Premi «Fine», poi Impostazioni di Sistema › Privacy e sicurezza › **Apri comunque**. Riapri SentiaVMS e premi
    «Apri». Si fa una volta sola.
@@ -74,16 +77,16 @@ registrazioni, analisi e modelli restano dove sono.
 
 ## Manuale utente
 
-Il **[manuale utente](manuale/SentiaVMS_Manuale.pdf)** (PDF, in italiano, con le schermate dell'app) spiega tutto
-passo per passo:
+Il **[manuale utente](manuale/SentiaVMS_Manuale.pdf)** (PDF con le schermate dell'app; in inglese:
+[SentiaVMS_Manual.pdf](manuale/en/SentiaVMS_Manual.pdf)) spiega tutto passo per passo:
 
 1. Benvenuto e come funziona · 2. Installazione · 3. Primi passi · 4. Telecamere (aggiungere, marche, aree «dentro» e
    «fuori», obiettivi) · 5. Avvisi e canali (Telegram, Alexa, centrale, automazioni, programmazioni) · 6. Live view ·
    7. Eventi e registrazioni · 8. Analisi forense · 9. Assistente · 10. Simulazione di presenza · 11. Impostazioni di
    sistema · 12. Il bot di Telegram · 13. Server MCP · 14. Problemi e segnalazioni · 15. Glossario
 
-Nell'app lo apri da **Aiuto › Manuale utente** (⌘?), e l'assistente lo consulta da solo quando gli chiedi come si fa
-qualcosa.
+Nell'app lo apri da **Aiuto › Manuale utente** (⌘?), nella lingua dell'app, e l'assistente lo consulta da
+solo quando gli chiedi come si fa qualcosa.
 
 ## Privacy
 

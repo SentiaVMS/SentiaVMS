@@ -595,10 +595,15 @@ _MANUALE: dict = {}
 
 
 def _manuale() -> list[dict]:
-    f = percorsi.manuale() / "indice.json"
+    # manuale nella lingua dell'app (manuale/<lingua>/indice.json), altrimenti l'italiano; le immagini hanno percorsi
+    # relativi alla cartella del manuale in tutte le lingue
+    from lingua import attuale
+    f = percorsi.manuale() / attuale() / "indice.json"
+    if attuale() == "it" or not f.is_file():
+        f = percorsi.manuale() / "indice.json"
     if not f.is_file():
         raise ToolError("manuale non disponibile in questa installazione")
-    m = f.stat().st_mtime
+    m = (str(f), f.stat().st_mtime)
     if _MANUALE.get("m") != m:
         _MANUALE.update(m=m, sezioni=json.loads(f.read_text())["sezioni"])
     return _MANUALE["sezioni"]
@@ -611,7 +616,8 @@ def _norm(t: str) -> str:
 
 
 _VUOTE = set("come cosa dove quando per con una uno del della delle dei degli che non nel nella sul sulla alla "
-             "alle gli le lo la il di da in si mi ti ci fa fare faccio posso devo serve sono".split())
+             "alle gli le lo la il di da in si mi ti ci fa fare faccio posso devo serve sono "
+             "the and for with how what where when does can you your are this that from into".split())
 
 
 @tool("manuale", "lettura",

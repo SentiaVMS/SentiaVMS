@@ -15,8 +15,8 @@ Python, le librerie e ffmpeg sono già dentro l'app: non serve installare altro.
 ## 1. Copia l'app in Applicazioni
 
 Apri `SentiaVMS.dmg`. Nella finestra del disco trovi i passi a vista: trascina l'icona di SentiaVMS sulla cartella
-Applicazioni e aspetta che la copia finisca (circa mezzo minuto). Accanto c'è anche «Inizia da qui», una guida
-illustrata degli stessi passi da aprire nel browser.
+Applicazioni e aspetta che la copia finisca (circa mezzo minuto). Accanto c'è anche una guida illustrata degli stessi
+passi da aprire nel browser, in due copie: «Inizia da qui» e «Start here» (stessa guida, in italiano e inglese).
 
 ![La finestra del disco: trascina SentiaVMS nella cartella Applicazioni](finestra_disco.png){media}
 

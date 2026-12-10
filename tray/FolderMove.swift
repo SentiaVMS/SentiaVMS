@@ -88,7 +88,7 @@ final class FolderMover: ObservableObject {
     private func next() {
         guard kind == nil, !queued.isEmpty else { return }
         let m = queued.removeFirst()
-        kind = m.kind; destination = m.path; text = "Controllo la cartella nuova…"
+        kind = m.kind; destination = m.path; text = L("Controllo la cartella nuova…")
         // 1. controllo (spazio, scrittura, cartelle annidate): niente si tocca se non va
         runAppScript(Self.script, ["--" + m.kind, m.path, "--controlla"]) { [weak self] obj in
             guard let self else { return }
@@ -96,9 +96,9 @@ final class FolderMover: ObservableObject {
             if o?["ok"] as? Bool == true {
                 self.start(m.kind, m.path)
             } else {
-                let why = (o?["errore"] as? String).map { "Spostamento non fatto: \($0). La cartella resta quella di prima." }
-                    ?? (scriptErrorText(Self.script) ?? "Spostamento non fatto: il controllo della cartella nuova non è riuscito.")
-                    + " La cartella resta quella di prima."
+                let why = (o?["errore"] as? String).map { L("Spostamento non fatto: %@. La cartella resta quella di prima.", $0) }
+                    ?? (scriptErrorText(Self.script) ?? L("Spostamento non fatto: il controllo della cartella nuova non è riuscito."))
+                    + " " + L("La cartella resta quella di prima.")
                 self.finish(error: why)
             }
         }
@@ -110,7 +110,7 @@ final class FolderMover: ObservableObject {
         try? fm.removeItem(at: log)
         fm.createFile(atPath: log.path, contents: Data(), attributes: [.posixPermissions: 0o600])
         guard let h = try? FileHandle(forWritingTo: log) else {
-            finish(error: "Spostamento non avviato: non riesco a scrivere nella cartella dei dati dell'app.")
+            finish(error: L("Spostamento non avviato: non riesco a scrivere nella cartella dei dati dell'app."))
             return
         }
         let p = Process()
@@ -124,11 +124,11 @@ final class FolderMover: ObservableObject {
         }
         do { try p.run() } catch {
             try? h.close()
-            finish(error: "Spostamento non avviato: il programma non è installato del tutto (va reinstallato). Dettagli: " + error.localizedDescription)
+            finish(error: L("Spostamento non avviato: il programma non è installato del tutto (va reinstallato). Dettagli: %@", error.localizedDescription))
             return
         }
         process = p
-        text = "Inizio…"
+        text = L("Inizio…")
         startTimer()
     }
 
@@ -162,11 +162,11 @@ final class FolderMover: ObservableObject {
             finish(error: nil)
         } else {
             let r = lines.last(where: { $0["ok"] != nil })
-            var why = (r?["errore"] as? String) ?? lastErrorLine() ?? "lo spostamento si è interrotto"
+            var why = (r?["errore"] as? String) ?? lastErrorLine() ?? L("lo spostamento si è interrotto")
             if why.hasSuffix(".") { why.removeLast() }
             let same = r?["cartella_invariata"] as? Bool ?? true
-            finish(error: "Spostamento non riuscito: \(why). " + (same ? "La cartella resta quella di prima, con tutti i dati."
-                : "La cartella nuova è già in uso: controlla la cartella di prima prima di cancellarla."))
+            finish(error: L("Spostamento non riuscito: %@.", why) + " " + (same ? L("La cartella resta quella di prima, con tutti i dati.")
+                : L("La cartella nuova è già in uso: controlla la cartella di prima prima di cancellarla.")))
         }
     }
 
@@ -194,7 +194,7 @@ final class FolderMover: ObservableObject {
         guard (try? pg.run()) != nil else { return }
         pg.waitUntilExit()
         guard pg.terminationStatus == 0 else { return }          // segno rimasto da uno script fermato a forza
-        kind = k; destination = to; text = "Spostamento in corso"; adopted = true
+        kind = k; destination = to; text = L("Spostamento in corso"); adopted = true
         startTimer()
     }
 }
@@ -208,7 +208,7 @@ struct FolderField: View {
     @EnvironmentObject var model: SettingsModel
     @ObservedObject var mover = FolderMover.shared
 
-    var title: String { kind == "analisi" ? "Cartella dell'analisi" : "Cartella delle registrazioni" }
+    var title: String { kind == "analisi" ? L("Cartella dell'analisi") : L("Cartella delle registrazioni") }
     var helpKey: String { kind == "analisi" ? "cartella_analisi" : "cartella_registrazioni" }
     var saved: (recordings: String, analysis: String?) { configuredFolders(model.root) }
     var pending: String? { model.pendingFolders[kind] }
@@ -227,21 +227,21 @@ struct FolderField: View {
         while !FileManager.default.fileExists(atPath: u.path) && u.path != "/" { u = u.deletingLastPathComponent() }
         guard let v = try? u.resourceValues(forKeys: [.volumeAvailableCapacityKey, .volumeLocalizedNameKey]),
               let b = v.volumeAvailableCapacity else { return "" }
-        var t = ByteCountFormatter.string(fromByteCount: Int64(b), countStyle: .file) + " liberi su questo disco"
+        var t = L("%@ liberi su questo disco", ByteCountFormatter.string(fromByteCount: Int64(b), countStyle: .file))
         if kind == "analisi", volumeID(url) != volumeID(URL(fileURLWithPath: model.pendingFolders["registrazioni"] ?? saved.recordings)),
-           let n = v.volumeLocalizedName { t += " («\(n)», diverso da quello delle registrazioni)" }
+           let n = v.volumeLocalizedName { t += " " + L("(«%@», diverso da quello delle registrazioni)", n) }
         return t + "."
     }
     var crumbs: String {
         let home = FileManager.default.homeDirectoryForCurrentUser.path
         var p = shown
         if p.hasPrefix(home) { p = String(p.dropFirst(home.count)) }
-        return p.split(separator: "/").map { $0 == "Desktop" ? "Scrivania" : String($0) }.joined(separator: " › ")
+        return p.split(separator: "/").map { $0 == "Desktop" ? L("Scrivania") : String($0) }.joined(separator: " › ")
     }
     /// perche' la cartella ora non si puo' cambiare (nil = si puo')
     var lockReason: String? {
         guard mover.busy || !mover.queued.isEmpty else { return nil }
-        return mover.kind == kind ? nil : "Si può cambiare quando è finito lo spostamento dell'altra cartella."
+        return mover.kind == kind ? nil : L("Si può cambiare quando è finito lo spostamento dell'altra cartella.")
     }
     var moving: Bool { mover.kind == kind }
     var waiting: Bool { mover.queued.contains { $0.kind == kind } }
@@ -250,7 +250,7 @@ struct FolderField: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) { Text(title); InfoButton(text: helpText("", helpKey), title: title) }
             HStack {
-                Label(inside ? "Dentro la cartella delle registrazioni" : (crumbs.isEmpty ? shown : crumbs), systemImage: "folder")
+                Label(inside ? L("Dentro la cartella delle registrazioni") : (crumbs.isEmpty ? shown : crumbs), systemImage: "folder")
                     .lineLimit(1).truncationMode(.middle)
                     .help(shown)
                 Spacer()
@@ -265,10 +265,10 @@ struct FolderField: View {
             if moving {
                 HStack(spacing: 6) {
                     ProgressView().controlSize(.small)
-                    Text("Spostamento in corso verso «\(URL(fileURLWithPath: mover.destination).lastPathComponent)»… " + mover.text).font(.caption).foregroundStyle(.secondary)
+                    Text(L("Spostamento in corso verso «%@»… %@", URL(fileURLWithPath: mover.destination).lastPathComponent, mover.text)).font(.caption).foregroundStyle(.secondary)
                         .lineLimit(2).truncationMode(.middle)
                 }
-                .help("Verso " + mover.destination + ". La sorveglianza continua; si ferma solo per un momento alla fine.")
+                .help(L("Verso %@. La sorveglianza continua; si ferma solo per un momento alla fine.", mover.destination))
             } else if waiting {
                 Label("Si sposta appena finisce l'altra cartella.", systemImage: "clock").font(.caption).foregroundStyle(.secondary)
             } else if let r = lockReason {
@@ -304,8 +304,8 @@ struct FolderField: View {
         p.canChooseDirectories = true; p.canChooseFiles = false; p.canCreateDirectories = true
         var start = url
         while !FileManager.default.fileExists(atPath: start.path) && start.path != "/" { start = start.deletingLastPathComponent() }
-        p.directoryURL = start; p.prompt = "Scegli"
-        p.message = kind == "analisi" ? "Scegli la cartella per l'archivio dell'analisi" : "Scegli la cartella per le registrazioni"
+        p.directoryURL = start; p.prompt = L("Scegli")
+        p.message = kind == "analisi" ? L("Scegli la cartella per l'archivio dell'analisi") : L("Scegli la cartella per le registrazioni")
         if p.runModal() == .OK, let u = p.url { model.chooseFolder(kind, u.path) }
     }
 }

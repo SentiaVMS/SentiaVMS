@@ -43,8 +43,8 @@ func loadShellyActionDevices() -> [TuyaDevice] {
     guard let data = try? Data(contentsOf: shellyCatalogPath),
           let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
           let list = obj["dispositivi"] as? [[String: Any]] else { return [] }
-    let onOff = TuyaFunction(dp: 0, name: "Accensione", values: [TuyaValue(tag: "b:true", name: "acceso", json: true),
-                                                                 TuyaValue(tag: "b:false", name: "spento", json: false)])
+    let onOff = TuyaFunction(dp: 0, name: "Accensione", values: [TuyaValue(tag: "b:true", name: L("acceso"), json: true),
+                                                                 TuyaValue(tag: "b:false", name: L("spento"), json: false)])
     return list.map { d in
         let id = d["device_id"] as? String ?? "", ch = d["canale"] as? Int ?? 0
         let name = d["nome"] as? String ?? id
@@ -158,8 +158,8 @@ struct ActionsEditor: View {
             }
             .buttonStyle(.borderless)
         } footer: {
-            Text(catalog.isEmpty ? "Elenco dei dispositivi vuoto: premi \"Aggiorna l'elenco dei dispositivi\"."
-                 : "Dispositivi Tuya (comandati in rete locale) e Shelly (comandati dal cloud Shelly). I dispositivi esclusi per sicurezza (con «sparo» nel nome) non sono selezionabili.")
+            Text(catalog.isEmpty ? L("Elenco dei dispositivi vuoto: premi \"Aggiorna l'elenco dei dispositivi\".")
+                 : L("Dispositivi Tuya (comandati in rete locale) e Shelly (comandati dal cloud Shelly). I dispositivi esclusi per sicurezza (con «sparo» nel nome) non sono selezionabili."))
                 .font(.caption).foregroundStyle(.secondary)
         }
         .alert("Automazioni", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
@@ -232,8 +232,8 @@ struct ActionsEditor: View {
                 let stale = list.children.filter { a in fresh.first { $0.id == actionKey(a) }.map { ActionRow.stale(a, $0) } ?? false }.count
                 if stale > 0 {
                     msg += "\n\n" + (stale == 1
-                        ? "1 automazione usa ancora l'indirizzo o la chiave vecchi del dispositivo: premi «Aggiorna questa azione» sull'azione segnata in arancione, poi salva."
-                        : "\(stale) automazioni usano ancora l'indirizzo o la chiave vecchi dei dispositivi: premi «Aggiorna questa azione» su ognuna di quelle segnate in arancione, poi salva.")
+                        ? L("1 automazione usa ancora l'indirizzo o la chiave vecchi del dispositivo: premi «Aggiorna questa azione» sull'azione segnata in arancione, poi salva.")
+                        : L("%lld automazioni usano ancora l'indirizzo o la chiave vecchi dei dispositivi: premi «Aggiorna questa azione» su ognuna di quelle segnate in arancione, poi salva.", stale))
                 }
                 message = msg
             }
@@ -317,26 +317,26 @@ struct ActionRow: View {
     func stateName(_ key: String) -> String {
         guard let n = action.child(key) else { return "?" }
         switch n.kind {
-        case .bool: return n.flag ? "acceso" : "spento"
+        case .bool: return n.flag ? L("acceso") : L("spento")
         case .null: return "?"
         default: return n.text
         }
     }
     /// Riga-frase sempre visibile (M5): cosa fa l'azione, quando e quando rientra.
     var summary: String {
-        if (action.child("device_id")?.text ?? "").isEmpty { return "Nuova azione: scegli il dispositivo nei dettagli qui sotto." }
-        let name = action.child("dispositivo")?.text.isEmpty == false ? action.child("dispositivo")!.text : "Dispositivo da scegliere"
+        if (action.child("device_id")?.text ?? "").isEmpty { return L("Nuova azione: scegli il dispositivo nei dettagli qui sotto.") }
+        let name = action.child("dispositivo")?.text.isEmpty == false ? action.child("dispositivo")!.text : L("Dispositivo da scegliere")
         let delay = Double(action.child("ritardo_secondi")?.text ?? "0") ?? 0
-        var s = "\(name): \(stateName("stato")) " + (delay > 0 ? "dopo \(ActionRow.fmt(delay))" : "subito")
+        var s = delay > 0 ? L("%@: %@ dopo %@", name, stateName("stato"), ActionRow.fmt(delay)) : L("%@: %@ subito", name, stateName("stato"))
         if telegram {
-            s += tgDuration == 0 ? ", \(stateName("stato_finale")) solo con «Annulla e ripristina»"
-                                 : ", \(stateName("stato_finale")) \(ActionRow.fmt(tgDuration)) dopo l'ultimo rilevamento"
+            s += tgDuration == 0 ? L(", %@ solo con «Annulla e ripristina»", stateName("stato_finale"))
+                                 : L(", %@ %@ dopo l'ultimo rilevamento", stateName("stato_finale"), ActionRow.fmt(tgDuration))
         } else {
-            s += ", \(stateName("stato_finale")) \(ActionRow.fmt(Double(action.child("durata_secondi")?.text ?? "60") ?? 60)) dopo l'ultimo rilevamento"
+            s += L(", %@ %@ dopo l'ultimo rilevamento", stateName("stato_finale"), ActionRow.fmt(Double(action.child("durata_secondi")?.text ?? "60") ?? 60))
         }
         let warn = Double(action.child("avviso_dopo_secondi")?.text ?? "0") ?? 0
-        if warn > 0 { s += "; avviso dopo \(ActionRow.fmt(warn))" }
-        if action.child("resta_attiva_con_allarme")?.flag == true { s += "; resta se confermi l'allarme" }
+        if warn > 0 { s += L("; avviso dopo %@", ActionRow.fmt(warn)) }
+        if action.child("resta_attiva_con_allarme")?.flag == true { s += L("; resta se confermi l'allarme") }
         return s + "."
     }
 
@@ -368,18 +368,18 @@ struct ActionRow: View {
                 Picker("", selection: Binding(get: { actionKey(action) }, set: { id in
                     if let d = catalog.first(where: { $0.id == id }) { ActionRow.choose(device: d, in: action); action.objectWillChange.send() }
                 })) {
-                    if device == nil { Text(action.child("dispositivo")?.text.isEmpty == false ? action.child("dispositivo")!.text + " (non in elenco)" : "Scegli…").tag(actionKey(action)) }
+                    if device == nil { Text(action.child("dispositivo")?.text.isEmpty == false ? L("%@ (non in elenco)", action.child("dispositivo")!.text) : L("Scegli…")).tag(actionKey(action)) }
                     let tuya = catalog.filter { !$0.forbidden && $0.source == "tuya" }
                     let sh = catalog.filter { !$0.forbidden && $0.source == "shelly" }
                     if !tuya.isEmpty {
-                        Section("Tuya") { ForEach(tuya) { d in Text(d.name + (d.ip.isEmpty ? " (non trovato in rete)" : "")).tag(d.id) } }
+                        Section("Tuya") { ForEach(tuya) { d in Text(d.ip.isEmpty ? L("%@ (non trovato in rete)", d.name) : d.name).tag(d.id) } }
                     }
                     if !sh.isEmpty {
                         Section("Shelly") { ForEach(sh) { d in Text(d.room.isEmpty ? d.name : "\(d.name) · \(d.room)").tag(d.id) } }
                     }
                 }
                 .labelsHidden().fixedSize()
-            } label: { row("Dispositivo", "dispositivo") }
+            } label: { row(L("Dispositivo"), "dispositivo") }
             if let d = device {
                 LabeledContent {
                     Picker("", selection: Binding(get: { function?.dp ?? -1 }, set: { dp in
@@ -388,46 +388,46 @@ struct ActionRow: View {
                         ForEach(d.functions, id: \.dp) { f in Text(f.name).tag(f.dp) }
                     }
                     .labelsHidden().fixedSize()
-                } label: { row("Funzione", "funzione") }
+                } label: { row(L("Funzione"), "funzione") }
                 if let f = function {
-                    valuePicker("Stato da impostare", "stato", f)
-                    valuePicker("Stato finale (al rientro)", "stato_finale", f)
+                    valuePicker(L("Stato da impostare"), "stato", f)
+                    valuePicker(L("Stato finale (al rientro)"), "stato_finale", f)
                 }
             }
-            numberField("Ritardo prima del comando (s)", "ritardo_secondi")
-            numberField("Durata senza Telegram (s)", "durata_secondi")
-            numberField("Durata con Telegram (s, 0 = finché non annulli)", "durata_con_telegram_secondi")
+            numberField(L("Ritardo prima del comando (s)"), "ritardo_secondi")
+            numberField(L("Durata senza Telegram (s)"), "durata_secondi")
+            numberField(L("Durata con Telegram (s, 0 = finché non annulli)"), "durata_con_telegram_secondi")
                 .disabled(!telegram).opacity(telegram ? 1 : 0.5)
             Text(telegram
-                 ? (tgDuration == 0 ? "Con Telegram: nessun rientro automatico, resta così finché non premi \"Annulla e ripristina\"."
-                                    : "Con Telegram: rientra \(Int(tgDuration)) s dopo l'ultimo rilevamento, o prima con \"Annulla e ripristina\".")
-                 : "Telegram non configurato o \"Annulla da Telegram\" spento: vale la durata senza Telegram.")
+                 ? (tgDuration == 0 ? L("Con Telegram: nessun rientro automatico, resta così finché non premi \"Annulla e ripristina\".")
+                                    : L("Con Telegram: rientra %lld s dopo l'ultimo rilevamento, o prima con \"Annulla e ripristina\".", Int(tgDuration)))
+                 : L("Telegram non configurato o \"Annulla da Telegram\" spento: vale la durata senza Telegram."))
                 .font(.caption).foregroundStyle(.secondary)
             LabeledContent {
                 Toggle("", isOn: flag("resta_attiva_con_allarme")).labelsHidden().toggleStyle(.switch)
                     .disabled(!telegramOn)
-            } label: { row("Resta attiva se confermi l'allarme", "resta_attiva_con_allarme") }
+            } label: { row(L("Resta attiva se confermi l'allarme"), "resta_attiva_con_allarme") }
                 .opacity(telegramOn ? 1 : 0.5)
             if action.child("resta_attiva_con_allarme")?.flag == true {
                 Text(telegramOn
-                     ? "Se premi \"Suona allarme\" (o \"Suona subito\") su Telegram, resta così ignorando la durata, finché non premi \"Annulla e ripristina\"."
-                     : "Telegram non è configurato: senza Telegram non c'è conferma dell'allarme, vale la durata.")
+                     ? L("Se premi \"Suona allarme\" (o \"Suona subito\") su Telegram, resta così ignorando la durata, finché non premi \"Annulla e ripristina\".")
+                     : L("Telegram non è configurato: senza Telegram non c'è conferma dell'allarme, vale la durata."))
                     .font(.caption).foregroundStyle(.secondary)
             }
             LabeledContent {
                 HStack {
                     if let n = action.child("avviso_dopo_secondi"), (Double(n.text) ?? 0) > 0 {
-                        UnitNumberField(node: n, spec: UnitSpec(label: "Avviso dopo", unit: "minuti", range: 1...120, factor: 60))
+                        UnitNumberField(node: n, spec: UnitSpec(label: L("Avviso dopo"), unit: L("minuti"), range: 1...120, factor: 60))
                     }
                     Toggle("", isOn: Binding(get: { (Double(action.child("avviso_dopo_secondi")?.text ?? "0") ?? 0) > 0 },
                                              set: { v in setField(action, "avviso_dopo_secondi", v ? 480 : 0); action.objectWillChange.send() }))
                         .labelsHidden().toggleStyle(.switch)
                 }
-            } label: { row("Avvisami su Telegram quando è acceso da", "avviso_dopo_secondi") }
+            } label: { row(L("Avvisami su Telegram quando è acceso da"), "avviso_dopo_secondi") }
             if Double(action.child("avviso_dopo_secondi")?.text ?? "0") ?? 0 > 0 {
                 LabeledContent {
                     if let n = action.child("testo_avviso") { TextLine(node: n) }
-                } label: { row("Testo dell'avviso", "testo_avviso") }
+                } label: { row(L("Testo dell'avviso"), "testo_avviso") }
                 if effectiveDuration > 0 && effectiveDuration < (Double(action.child("avviso_dopo_secondi")?.text ?? "0") ?? 0) {
                     Label("Con questa durata il dispositivo può rientrare prima dell'avviso: l'avviso arriva solo se qualcuno resta in vista abbastanza a lungo.", systemImage: "exclamationmark.triangle")
                         .font(.caption).foregroundStyle(.orange)
@@ -439,10 +439,12 @@ struct ActionRow: View {
             } else if let d = device {
                 // il servizio usa ip / local_key / protocollo copiati nell'azione alla scelta, non l'elenco
                 let ip = action.child("ip")?.text ?? ""
-                Text("\(d.ip.isEmpty ? "Non trovato in rete" : d.ip == ip ? "Trovato in rete" : "Trovato in rete a un altro indirizzo") · spegnimento di sicurezza anche a Mac fermo: \(d.timerDP != nil ? "sì" : "no")")
+                let usa = L("Usa l'IP %@ · protocollo %@", ip.isEmpty ? L("nessuno") : ip, action.child("versione_protocollo")?.text ?? d.version)
+                Text(L("%@ · spegnimento di sicurezza anche a Mac fermo: %@",
+                       d.ip.isEmpty ? L("Non trovato in rete") : d.ip == ip ? L("Trovato in rete") : L("Trovato in rete a un altro indirizzo"),
+                       d.timerDP != nil ? L("sì") : L("no")))
                     .font(.caption).foregroundStyle(.secondary)
-                    .help("Usa l'IP \(ip.isEmpty ? "nessuno" : ip) · protocollo \(action.child("versione_protocollo")?.text ?? d.version)"
-                          + (d.ip.isEmpty || d.ip == ip ? "" : " · nell'elenco: \(d.ip)"))
+                    .help(d.ip.isEmpty || d.ip == ip ? usa : L("%@ · nell'elenco: %@", usa, d.ip))
             }
     }
 
@@ -451,7 +453,7 @@ struct ActionRow: View {
         if let d = device, ActionRow.stale(action, d) {
             let ip = action.child("ip")?.text ?? ""
             HStack(alignment: .firstTextBaseline) {
-                Label("Indirizzo o chiave del dispositivo cambiati: l'automazione usa ancora \(ip.isEmpty ? "un indirizzo vuoto" : ip) e potrebbe non funzionare.",
+                Label(L("Indirizzo o chiave del dispositivo cambiati: l'automazione usa ancora %@ e potrebbe non funzionare.", ip.isEmpty ? L("un indirizzo vuoto") : ip),
                       systemImage: "exclamationmark.triangle")
                     .font(.caption).foregroundStyle(.orange)
                 Spacer()

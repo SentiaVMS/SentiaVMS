@@ -18,7 +18,7 @@
 #   SENTIAVMS_MODELLI    cartella da cui copiare i file piccoli «inclusi» (predefinita: modelli_inclusi/ dei sorgenti)
 set -euo pipefail
 QUI="$(cd "$(dirname "$0")" && pwd)"
-SRC="$(dirname "$QUI")"; VERSIONE="2.0"; FIRMA="-"; NOTAR=""; USCITA="$QUI/costruito"
+SRC="$(dirname "$QUI")"; VERSIONE="2.1"; FIRMA="-"; NOTAR=""; USCITA="$QUI/costruito"
 while [ $# -gt 0 ]; do
     case "$1" in
         --sorgenti) SRC="$(cd "$2" && pwd)"; shift 2 ;;
@@ -67,7 +67,20 @@ mkdir -p "$RES/manuale/immagini" "$RES/manuale/illustrazioni"
 cp -p "$SRC/manuale/SentiaVMS_Manuale.pdf" "$SRC/manuale/indice.json" "$RES/manuale/"
 cp -p "$SRC"/manuale/immagini/*.png "$RES/manuale/immagini/"
 cp -p "$SRC"/manuale/illustrazioni/*.png "$RES/manuale/illustrazioni/"
+for d in "$SRC"/manuale/*/indice.json; do       # altre lingue: manuale/<lingua>/ con la stessa forma
+    lg=$(basename "$(dirname "$d")"); mkdir -p "$RES/manuale/$lg"
+    cp -p "$SRC/manuale/$lg"/*.pdf "$d" "$RES/manuale/$lg/"
+    for sub in immagini illustrazioni; do
+        if ls "$SRC/manuale/$lg/$sub"/*.png >/dev/null 2>&1; then
+            mkdir -p "$RES/manuale/$lg/$sub"; cp -p "$SRC/manuale/$lg/$sub"/*.png "$RES/manuale/$lg/$sub/"
+        fi
+    done
+done
 xattr -cr "$RES/manuale"      # il PDF stampato da Chrome porta la quarantena: la firma lo rifiuterebbe
+# lingue dell'interfaccia: catalogo per il programma (lingua.py) e file di traduzione per l'app (<lingua>.lproj)
+mkdir -p "$RES/codice/lingue"; cp -p "$SRC"/lingue/*.json "$RES/codice/lingue/"
+/usr/bin/python3 "$SRC/lingue/genera.py" "$RES" >/dev/null || die "file di traduzione"
+LINGUE=$(cd "$RES" && ls -d *.lproj | sed 's/.lproj//' | sed 's#.*#<string>&</string>#' | tr -d '\n')
 for f in LICENSE MODELLI.md; do [ -f "$SRC/$f" ] && cp -p "$SRC/$f" "$RES/"; done
 NUMERO=$(cd "$SRC" && git rev-list --count HEAD 2>/dev/null || echo 1)
 cat > "$APP/Contents/Info.plist" <<PL
@@ -82,7 +95,8 @@ cat > "$APP/Contents/Info.plist" <<PL
   <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
   <key>CFBundleShortVersionString</key><string>$VERSIONE</string>
   <key>CFBundleVersion</key><string>$NUMERO</string>
-  <key>CFBundleDevelopmentRegion</key><string>it</string>
+  <key>CFBundleDevelopmentRegion</key><string>en</string>
+  <key>CFBundleLocalizations</key><array>$LINGUE</array>
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>LSArchitecturePriority</key><array><string>arm64</string></array>
   <key>NSHighResolutionCapable</key><true/>
@@ -207,6 +221,8 @@ fi
 codesign --verify --deep --strict "$APP" || die "firma dell'app non valida"
 
 say "Creo SentiaVMS.dmg…"
+# guida illustrata, un solo file bilingue (lingua del browser, selettore in alto) in due copie con il nome nelle due lingue
+cp "$QUI/GUIDA_INSTALLAZIONE.html" "$W/Start here.html"
 cp "$QUI/GUIDA_INSTALLAZIONE.html" "$W/Inizia da qui.html"
 # finestra del disco: sfondo con i passi a vista (sfondo_dmg.py, normale + Retina in un .tiff) e icone al loro posto,
 # scritte con dmgbuild (senza comandare il Finder: nessun permesso da chiedere)
@@ -218,7 +234,7 @@ sys.path.insert(0, "$QUI")
 from sfondo_dmg import POSIZIONI, W, H, ICONA
 volume_name = "SentiaVMS"
 format = "ULFO"
-files = ["$APP", "$W/Inizia da qui.html"]
+files = ["$APP", "$W/Start here.html", "$W/Inizia da qui.html"]
 symlinks = {"Applications": "/Applications"}
 background = "$W/sfondo/sfondo.tiff"
 icon_locations = POSIZIONI
@@ -251,5 +267,5 @@ if [ "$FIRMA" != "-" ]; then
 fi
 shasum -a 256 "$USCITA/SentiaVMS.dmg" | sed "s|$USCITA/||" > "$USCITA/SentiaVMS.dmg.sha256"
 say "Fatto: $USCITA/SentiaVMS.dmg ($(du -h "$USCITA/SentiaVMS.dmg" | cut -f1)), app $(du -sh "$APP" | cut -f1)"
-[ "$FIRMA" = "-" ] && say "Firma senza certificato Apple: su un altro Mac il primo avvio va abilitato da Impostazioni di Sistema › Privacy e sicurezza (spiegato in «Inizia da qui» dentro il pacchetto)."
+[ "$FIRMA" = "-" ] && say "Firma senza certificato Apple: su un altro Mac il primo avvio va abilitato da Impostazioni di Sistema › Privacy e sicurezza (spiegato in «Start here» / «Inizia da qui» dentro il pacchetto)."
 exit 0

@@ -27,6 +27,7 @@ BASE = Path(__file__).resolve().parent
 if str(BASE) not in sys.path:   # l'app lancia gli script con python -I
     sys.path.insert(0, str(BASE))
 import percorsi  # noqa: E402
+from lingua import attuale, t  # noqa: E402
 PORT = 47811
 LEASE_S = 6.0
 PREVIEW_FPS = 5
@@ -51,6 +52,52 @@ LABELS = {  # nomi delle 80 classi COCO del modello (come in id2label di D-FINE)
     "toaster": "tostapane", "sink": "lavandino", "refrigerator": "frigorifero", "book": "libro",
     "clock": "orologio", "vase": "vaso", "scissors": "forbici", "teddy bear": "peluche",
     "hair drier": "asciugacapelli", "toothbrush": "spazzolino"}
+
+_SHOWN_LABELS: dict = {}
+
+
+def _shown_labels(lg: str) -> dict:
+    """Nomi delle classi COCO da mostrare nella Live view, nella lingua del programma (una tabella per lingua)."""
+    if lg not in _SHOWN_LABELS:
+        _SHOWN_LABELS[lg] = _label_table(lg)
+    return _SHOWN_LABELS[lg]
+
+
+def _label_table(lg: str) -> dict:
+    return {"person": t("persona", lingua=lg), "bicycle": t("bicicletta", lingua=lg), "car": t("auto", lingua=lg),
+            "motorbike": t("moto", lingua=lg), "aeroplane": t("aereo", lingua=lg), "bus": t("autobus", lingua=lg),
+            "train": t("treno", lingua=lg), "truck": t("camion", lingua=lg), "boat": t("barca", lingua=lg),
+            "traffic light": t("semaforo", lingua=lg), "fire hydrant": t("idrante", lingua=lg),
+            "stop sign": t("cartello di stop", lingua=lg), "parking meter": t("parchimetro", lingua=lg),
+            "bench": t("panchina", lingua=lg), "bird": t("uccello", lingua=lg), "cat": t("gatto", lingua=lg),
+            "dog": t("cane", lingua=lg), "horse": t("cavallo", lingua=lg), "sheep": t("pecora", lingua=lg),
+            "cow": t("mucca", lingua=lg), "elephant": t("elefante", lingua=lg), "bear": t("orso", lingua=lg),
+            "zebra": t("zebra", lingua=lg), "giraffe": t("giraffa", lingua=lg), "backpack": t("zaino", lingua=lg),
+            "umbrella": t("ombrello", lingua=lg), "handbag": t("borsa", lingua=lg), "tie": t("cravatta", lingua=lg),
+            "suitcase": t("valigia", lingua=lg), "frisbee": t("frisbee", lingua=lg), "skis": t("sci", lingua=lg),
+            "snowboard": t("snowboard", lingua=lg), "sports ball": t("pallone", lingua=lg),
+            "kite": t("aquilone", lingua=lg), "baseball bat": t("mazza", lingua=lg),
+            "baseball glove": t("guantone", lingua=lg), "skateboard": t("skateboard", lingua=lg),
+            "surfboard": t("tavola da surf", lingua=lg), "tennis racket": t("racchetta", lingua=lg),
+            "bottle": t("bottiglia", lingua=lg), "wine glass": t("bicchiere", lingua=lg),
+            "cup": t("tazza", lingua=lg), "fork": t("forchetta", lingua=lg), "knife": t("coltello", lingua=lg),
+            "spoon": t("cucchiaio", lingua=lg), "bowl": t("ciotola", lingua=lg), "banana": t("banana", lingua=lg),
+            "apple": t("mela", lingua=lg), "sandwich": t("panino", lingua=lg), "orange": t("arancia", lingua=lg),
+            "broccoli": t("broccoli", lingua=lg), "carrot": t("carota", lingua=lg),
+            "hot dog": t("hot dog", lingua=lg), "pizza": t("pizza", lingua=lg), "donut": t("ciambella", lingua=lg),
+            "cake": t("torta", lingua=lg), "chair": t("sedia", lingua=lg), "sofa": t("divano", lingua=lg),
+            "pottedplant": t("pianta in vaso", lingua=lg), "bed": t("letto", lingua=lg),
+            "diningtable": t("tavolo", lingua=lg), "toilet": t("WC", lingua=lg),
+            "tvmonitor": t("televisore", lingua=lg), "laptop": t("portatile", lingua=lg),
+            "mouse": t("mouse", lingua=lg), "remote": t("telecomando", lingua=lg),
+            "keyboard": t("tastiera", lingua=lg), "cell phone": t("telefono", lingua=lg),
+            "microwave": t("microonde", lingua=lg), "oven": t("forno", lingua=lg),
+            "toaster": t("tostapane", lingua=lg), "sink": t("lavandino", lingua=lg),
+            "refrigerator": t("frigorifero", lingua=lg), "book": t("libro", lingua=lg),
+            "clock": t("orologio", lingua=lg), "vase": t("vaso", lingua=lg), "scissors": t("forbici", lingua=lg),
+            "teddy bear": t("peluche", lingua=lg), "hair drier": t("asciugacapelli", lingua=lg),
+            "toothbrush": t("spazzolino", lingua=lg)}
+
 
 _lock = threading.Lock()
 _viewers: dict[str, float] = {}    # camera -> ultima richiesta della Live view (monotonic)
@@ -149,7 +196,7 @@ def service_load() -> dict:
         try:
             out["occupato"] = main.service_busy()
         except Exception:
-            out["occupato"] = ["stato non letto"]
+            out["occupato"] = [t("stato non letto")]
     return out
 
 
@@ -167,12 +214,15 @@ def _norm(b, w, h):
 def publish(cam: str, source: str, w: int, h: int, persons, small, blurred, objects, event: bool = False, zoned=(),
             scene=()):
     """persons/small/blurred: [(punteggio, riquadro)]; objects: [(etichetta inglese, punteggio, riquadro)]."""
-    items = [dict(tipo="persona", nome="persona", p=round(s, 2), **_norm(b, w, h)) for s, b in persons]
-    items += [dict(tipo="persona_piccola", nome="persona", p=round(s, 2), **_norm(b, w, h)) for s, b in small]
-    items += [dict(tipo="persona_sfocata", nome="persona", p=round(s, 2), **_norm(b, w, h)) for s, b in blurred]
-    items += [dict(tipo="persona_zona", nome="persona", p=round(s, 2), **_norm(b, w, h)) for s, b in zoned]
-    items += [dict(tipo="persona_scena", nome="persona", p=round(s, 2), **_norm(b, w, h)) for s, b in scene]
-    items += [dict(tipo="oggetto", nome=LABELS.get(l, l), p=round(s, 2), **_norm(b, w, h)) for l, s, b in objects]
+    names = _shown_labels(attuale())          # nomi mostrati nella lingua del programma («tipo» resta il codice)
+    person = names["person"]
+    items = [dict(tipo="persona", nome=person, p=round(s, 2), **_norm(b, w, h)) for s, b in persons]
+    items += [dict(tipo="persona_piccola", nome=person, p=round(s, 2), **_norm(b, w, h)) for s, b in small]
+    items += [dict(tipo="persona_sfocata", nome=person, p=round(s, 2), **_norm(b, w, h)) for s, b in blurred]
+    items += [dict(tipo="persona_zona", nome=person, p=round(s, 2), **_norm(b, w, h)) for s, b in zoned]
+    items += [dict(tipo="persona_scena", nome=person, p=round(s, 2), **_norm(b, w, h)) for s, b in scene]
+    items += [dict(tipo="oggetto", nome=names.get(l, LABELS.get(l, l)), p=round(s, 2), **_norm(b, w, h))
+              for l, s, b in objects]
     with _lock:
         _latest[cam] = {"fonte": source, "t": time.monotonic(), "evento": event, "oggetti": items}
 
@@ -195,7 +245,7 @@ class Worker(threading.Thread):
         super().__init__(daemon=True)
         self.cam = cam or {}
         self.name_, self.url, self.cfg = name, url, cfg
-        self.state = "caricamento del modello"
+        self.state = t("caricamento del modello")
         self.stop_ev = threading.Event()
         self.proc = None
 
@@ -226,7 +276,7 @@ class Worker(threading.Thread):
             n = 0
             while not self._done():
                 if self._real():   # la sorveglianza analizza gia' questa camera: niente seconda decodifica
-                    self.state = "analisi della sorveglianza"
+                    self.state = t("analisi della sorveglianza")
                     self.stop_ev.wait(1)
                     continue
                 latest = {"frame": None}
@@ -236,7 +286,7 @@ class Worker(threading.Thread):
                      "-hwaccel", "videotoolbox", "-i", self.url, "-an", "-map", "0:v:0",
                      "-vf", f"fps={PREVIEW_FPS},scale={W}:{H}", "-pix_fmt", "rgb24", "-f", "rawvideo", "pipe:1"],
                     stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL, bufsize=0)
-                self.state = "collegamento alla telecamera"
+                self.state = t("collegamento alla telecamera")
 
                 def reader(p=self.proc):
                     size = W * H * 3
@@ -263,7 +313,7 @@ class Worker(threading.Thread):
                             break
                         continue
                     if self._real():   # subentra l'analisi della sorveglianza: si mostrano i suoi riquadri e
-                        self.state = "analisi della sorveglianza"   # ffmpeg si ferma (riparte quando finisce)
+                        self.state = t("analisi della sorveglianza")   # ffmpeg si ferma (riparte quando finisce)
                         break
                     self.state = "pronto"
                     img = Image.frombuffer("RGB", (W, H), frame)
@@ -284,11 +334,11 @@ class Worker(threading.Thread):
                     publish(self.name_, "anteprima", W, H, kept, small, blurred, objs, zoned=zoned)
                 self._kill()
                 if not self._done() and not self._real():
-                    self.state = "nessun segnale, riprovo…"
+                    self.state = t("nessun segnale, riprovo…")
                     self.stop_ev.wait(3)
         except Exception as e:
             log.exception("[%s] analisi per l'anteprima interrotta: %s", self.name_, e)
-            self.state = "errore: " + str(e)[:160]
+            self.state = t("errore: {dettaglio}", dettaglio=str(e)[:160])
             self.stop_ev.wait(LEASE_S)   # la Live view legge l'errore
         finally:
             self._kill()
@@ -344,11 +394,11 @@ def start_preview(cam: str) -> dict:
     try:
         cfg = _config()
     except Exception as e:
-        return {"errore": f"impostazioni non leggibili: {e}"}
+        return {"errore": t("impostazioni non leggibili: {dettaglio}", dettaglio=e)}
     c = _camera(cfg, cam)
     url = (c or {}).get("url", "")
     if not c or not url.startswith("rtsp://") or "INSERISCI" in url:
-        return {"errore": "telecamera senza indirizzo completo"}
+        return {"errore": t("telecamera senza indirizzo completo")}
     with _lock:
         _viewers[cam] = time.monotonic()
         w = _workers.get(cam)
@@ -391,7 +441,7 @@ class _Handler(BaseHTTPRequestHandler):
             return self._reply(local_network())
         if path == "/stato" and cam:
             return self._reply(status(cam, renew=False))
-        self._reply({"errore": "richiesta non valida"}, 404)
+        self._reply({"errore": t("richiesta non valida")}, 404)
 
     def do_POST(self):
         path, cam, action = self._cam()
@@ -412,7 +462,7 @@ class _Handler(BaseHTTPRequestHandler):
                 return self._reply({"camera": cam, "evento": ev, "riquadro": box, "tolto": bool(done)})
             except Exception as e:
                 return self._reply({"errore": str(e)}, 400)
-        self._reply({"errore": "richiesta non valida"}, 404)
+        self._reply({"errore": t("richiesta non valida")}, 404)
 
     def log_message(self, *a):
         pass

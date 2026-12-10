@@ -38,6 +38,7 @@ BIN = BIN_DIR / "SentiaVMS"
 fails: list = []
 CAM = "Telecamera esterna 2"
 ONLY_PY = os.environ.get("SENTIAVMS_PROVA_SOLO_PYTHON") == "1"
+os.environ["SENTIAVMS_LINGUA"] = "it"      # i testi attesi sono quelli italiani, qualunque sia la lingua del Mac
 
 
 def check(label, ok, extra=""):
@@ -465,7 +466,7 @@ def run_py(path: Path) -> dict:
 
 
 def run_swift(path: Path) -> dict:
-    r = subprocess.run([str(BIN), "--prontezza", str(path)], capture_output=True, text=True, timeout=60)
+    r = subprocess.run([str(BIN), "--prontezza", str(path), "-AppleLanguages", "(it)"], capture_output=True, text=True, timeout=60)
     if r.returncode != 0:
         raise RuntimeError(r.stderr or r.stdout)
     return json.loads(r.stdout)

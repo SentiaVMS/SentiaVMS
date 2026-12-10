@@ -11,16 +11,16 @@ struct SidebarGroup { let title: String; let keys: [String] }
 /// Ordine fisso dei gruppi; le sezioni non elencate vanno in fondo, nel gruppo «Avanzate».
 let sidebarGroups: [SidebarGroup] = [
     // «avvisi» = pagina di riepilogo «Cosa ti avvisa» (NotificationsUI.swift), non una sezione del file
-    SidebarGroup(title: "Notifiche e reazioni", keys: ["avvisi", "programmazioni", "notifiche_telegram", "notifiche_alexa", "allarme_tuya", "azioni_tuya", "simulazione_presenza"]),
+    SidebarGroup(title: L("Notifiche e reazioni"), keys: ["avvisi", "programmazioni", "notifiche_telegram", "notifiche_alexa", "allarme_tuya", "azioni_tuya", "simulazione_presenza"]),
     // 26/11 (l'autore): il vecchio gruppo «Riconoscimento» diviso in due; Smart Life (non usato) in fondo, in «Avanzate»
-    SidebarGroup(title: "Analisi forense", keys: ["indagine", "veicoli", "eventi", "persone_note"]),
-    SidebarGroup(title: "Precisione (per esperti)", keys: ["riconoscimento", "verifica_vlm", "oggetto_fisso", "filtro_sfocati"]),
-    SidebarGroup(title: "Collegamenti", keys: ["tuya", "shelly"]),
-    SidebarGroup(title: "Sistema", keys: ["prestazioni", "spazio", "generale", "mcp", "log"]),
+    SidebarGroup(title: L("Analisi forense"), keys: ["indagine", "veicoli", "eventi", "persone_note"]),
+    SidebarGroup(title: L("Precisione (per esperti)"), keys: ["riconoscimento", "verifica_vlm", "oggetto_fisso", "filtro_sfocati"]),
+    SidebarGroup(title: L("Collegamenti"), keys: ["tuya", "shelly"]),
+    SidebarGroup(title: L("Sistema"), keys: ["prestazioni", "spazio", "generale", "mcp", "log"]),
     SidebarGroup(title: sidebarAdvancedGroup, keys: ["smart_life"]),
 ]
 /// Ultimo gruppo della barra laterale: vi finiscono anche le sezioni del file non elencate (prima «Altro»).
-let sidebarAdvancedGroup = "Avanzate"
+let sidebarAdvancedGroup = L("Avanzate")
 
 /// Un valore (anche annidato) ancora da compilare: contiene «INSERISCI».
 func hasPlaceholder(_ n: JNode) -> Bool { (n.kind == .string && n.text.contains("INSERISCI")) || n.children.contains(where: hasPlaceholder) }
@@ -28,15 +28,15 @@ func hasPlaceholder(_ n: JNode) -> Bool { (n.kind == .string && n.text.contains(
 /// Etichetta di stato a destra nella barra laterale: "spento", "prova", "da completare" (nil = niente da segnalare).
 /// «da completare» e' la stessa parola della barra dei menu, delle Programmazioni e della Live view.
 func sectionBadge(_ node: JNode) -> (text: String, color: Color)? {
-    if node.key == "smart_life" { return ("non usato", .secondary) }
-    if node.key == "notifiche_alexa", node.child("account")?.children.isEmpty ?? true { return ("da configurare", .secondary) }
+    if node.key == "smart_life" { return (L("non usato"), .secondary) }
+    if node.key == "notifiche_alexa", node.child("account")?.children.isEmpty ?? true { return (L("da configurare"), .secondary) }
     // versione 2 (2/12): canali senza interruttore; «da configurare» finche' mancano i dati (quelli con INSERISCI: sotto)
     if node.key == "notifiche_telegram", !hasPlaceholder(node), !telegramCommandsOn(JNode(kind: .object, children: [node])) {
-        return ("da configurare", .secondary)
+        return (L("da configurare"), .secondary)
     }
-    if let on = node.child("attivo") ?? node.child("attiva"), !on.flag { return ("spento", .secondary) }
-    if node.key == "allarme_tuya", node.child("modalita_prova")?.flag == true { return ("prova", warningColor) }
-    if hasPlaceholder(node) { return ("da completare", warningColor) }
+    if let on = node.child("attivo") ?? node.child("attiva"), !on.flag { return (L("spento"), .secondary) }
+    if node.key == "allarme_tuya", node.child("modalita_prova")?.flag == true { return (L("prova"), warningColor) }
+    if hasPlaceholder(node) { return (L("da completare"), warningColor) }
     return nil
 }
 
@@ -76,7 +76,18 @@ struct SidebarRow: View {
 struct StatusTag: View {
     let text: String
     let color: Color
+    /// le parole di cameraBadge restano in italiano (Settings.swift le confronta): si traducono solo qui, dove si mostrano
+    static func shown(_ t: String) -> String {
+        switch t {
+        case "da completare": return L("da completare")
+        case "spenta": return L("spenta")
+        case "non avvisa": return L("non avvisa")
+        case "mancano le aree": return L("mancano le aree")
+        default: return t
+        }
+    }
     var body: some View {
+        let text = StatusTag.shown(self.text)
         if color == warningColor {
             Label(text, systemImage: "exclamationmark.triangle.fill").labelStyle(.titleAndIcon)
                 .font(.caption2.weight(.medium)).foregroundStyle(color)
@@ -92,38 +103,39 @@ struct StatusTag: View {
 /// Versione 2 (2/12): nessun interruttore generale; la centrale si comanda dalle telecamere con «Allarme» scelto.
 func alarmSummary(_ root: JNode) -> (text: String, level: Int) {   // level: 0 non configurato, 1 prova, 2 vero
     guard let a = root.child("allarme_tuya"), alertChannelConfigured("allarme", root) else {
-        return ("Centrale d'allarme non configurata: non viene mai comandata.", 0)
+        return (L("Centrale d'allarme non configurata: non viene mai comandata."), 0)
     }
     var how: String
     if (a.child("conferma_da_telegram")?.flag ?? false) && alertChannelConfigured("telegram", root) {
-        how = "suona solo se qualcuno preme «Suona allarme» su Telegram"
+        how = L("suona solo se qualcuno preme «Suona allarme» su Telegram")
     } else {
         let d = a.child("ritardo_secondi")?.text ?? "45"
-        how = "SOS dopo \(d) s se nessuno annulla" + ((a.child("solo_se_centrale_armata")?.flag ?? true) ? ", solo con la centrale armata" : "")
+        how = (a.child("solo_se_centrale_armata")?.flag ?? true) ? L("SOS dopo %@ s se nessuno annulla, solo con la centrale armata", d)
+            : L("SOS dopo %@ s se nessuno annulla", d)
     }
     if a.child("modalita_prova")?.flag ?? true {
-        return ("IN PROVA: la sirena non suona (" + how + ", ma senza SOS).", 1)
+        return (L("IN PROVA: la sirena non suona (%@, ma senza SOS).", how), 1)
     }
-    return ("Allarme VERO: " + how + ".", 2)
+    return (L("Allarme VERO: %@.", how), 2)
 }
 
 func telegramSummary(_ root: JNode) -> String {
-    guard let t = root.child("notifiche_telegram"), alertChannelConfigured("telegram", root) else { return "Telegram non è configurato." }
+    guard let t = root.child("notifiche_telegram"), alertChannelConfigured("telegram", root) else { return L("Telegram non è configurato.") }
     let n = t.child("utenti")?.children.filter { !TelegramUsersField.userName($0).isEmpty }.count ?? 0
-    return "Avvisi degli eventi a \(n) \(n == 1 ? "persona" : "persone")."
+    return n == 1 ? L("Avvisi degli eventi a 1 persona.") : L("Avvisi degli eventi a %lld persone.", n)
 }
 
 func alexaSummary(_ root: JNode) -> String {
-    guard let a = root.child("notifiche_alexa"), alertChannelConfigured("alexa", root) else { return "Nessun account Alexa con un Echo collegato." }
+    guard let a = root.child("notifiche_alexa"), alertChannelConfigured("alexa", root) else { return L("Nessun account Alexa con un Echo collegato.") }
     let n = (a.child("account")?.children ?? []).reduce(0) { $0 + ($1.child("dispositivi")?.children.count ?? 0) }
     let photo = a.child("mostra_foto")?.flag ?? true
-    return "Annuncio su \(n) Echo" + (photo ? ", con la foto sugli Echo Show." : ", solo a voce.")
+    return photo ? L("Annuncio su %lld Echo, con la foto sugli Echo Show.", n) : L("Annuncio su %lld Echo, solo a voce.", n)
 }
 
 func actionsSummary(_ root: JNode) -> String {
     let a = root.child("azioni_tuya")
     let names = (a?.child("azioni")?.children ?? []).filter { $0.child("attiva")?.flag ?? true }.compactMap { $0.child("dispositivo")?.text }
-    return names.isEmpty ? "Nessun dispositivo scelto." : "Comanda: " + names.joined(separator: ", ") + "."
+    return names.isEmpty ? L("Nessun dispositivo scelto.") : L("Comanda: %@.", names.joined(separator: ", "))
 }
 
 // ---------------------------------------------------------------- dove agisce un canale (pagine dei canali)
@@ -151,7 +163,7 @@ func channelUsageData(_ root: JNode, _ channel: String) -> (used: [(cam: JNode, 
             if e.channels.contains(channel) { return short }
             // motivo dell'evento (non del canale, che la pagina dice gia')
             let why = e.issues.first { !channelOwnIssues.contains($0.code) }
-            return why.map { "\(short): non scatta, \($0.text)" } ?? short
+            return why.map { L("%@: non scatta, %@", short, $0.text) } ?? short
         }
         used.append((cam, parts.joined(separator: ", ")))
     }
@@ -164,11 +176,11 @@ func channelUsage(_ root: JNode, _ channel: String) -> String {
     let title = readinessChannelTitle[channel] ?? channel
     var out: [String] = []
     if d.used.isEmpty {
-        out.append("Nessuna telecamera accesa ha la casella «\(title)» in un evento attivo: non partirà niente. Si sceglie nella scheda di ogni telecamera, sezione «Notifiche».")
+        out.append(L("Nessuna telecamera accesa ha la casella «%@» in un evento attivo: non partirà niente. Si sceglie nella scheda di ogni telecamera, sezione «Notifiche».", title))
     } else {
-        out.append("Telecamere con la casella «\(title)»: " + d.used.map { "\(cameraName($0.cam)) (\($0.text))" }.joined(separator: "; ") + ".")
+        out.append(L("Telecamere con la casella «%@»: %@.", title, d.used.map { "\(cameraName($0.cam)) (\($0.text))" }.joined(separator: "; ")))
     }
-    if !d.idle.isEmpty { out.append("Scelta anche su telecamere spente o da completare: " + d.idle.joined(separator: ", ") + ".") }
+    if !d.idle.isEmpty { out.append(L("Scelta anche su telecamere spente o da completare: %@.", d.idle.joined(separator: ", "))) }
     return out.joined(separator: " ")
 }
 
@@ -197,7 +209,7 @@ struct ChannelUsageView: View {
                 }
             }
             if !d.idle.isEmpty {
-                Text("Scelta anche su telecamere spente o da completare: " + d.idle.joined(separator: ", ") + ".")
+                Text(L("Scelta anche su telecamere spente o da completare: %@.", d.idle.joined(separator: ", ")))
                     .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -231,8 +243,8 @@ struct CameraOffBanner: View {
         if !active.flag {
             Section {
                 HStack(alignment: .firstTextBaseline) {
-                    Label(principal.map { "Obiettivo spento: niente registrazione continua da questo obiettivo. Gli spezzoni di dettaglio a ogni evento dell'obiettivo \(lensShortName($0)) si registrano lo stesso." }
-                          ?? "Telecamera spenta: non registra, non analizza e non avvisa. Puoi preparare le impostazioni qui sotto: valgono quando la accendi. Resta visibile nella Live view.",
+                    Label(principal.map { L("Obiettivo spento: niente registrazione continua da questo obiettivo. Gli spezzoni di dettaglio a ogni evento dell'obiettivo %@ si registrano lo stesso.", lensShortName($0)) }
+                          ?? L("Telecamera spenta: non registra, non analizza e non avvisa. Puoi preparare le impostazioni qui sotto: valgono quando la accendi. Resta visibile nella Live view."),
                           systemImage: "video.slash")
                         .font(.callout).foregroundStyle(.secondary)
                     Spacer()
@@ -264,15 +276,15 @@ struct CameraAlertSummary: View {
     @ViewBuilder func content(_ r: CameraReadiness) -> some View {
         let chosen = r.events.filter { $0.level != .nonScelto }
         let works = chosen.filter { !$0.channels.isEmpty }.map {
-            "\(readinessEventShort[$0.event] ?? $0.event) su \(joinedWithAnd($0.channels.map { readinessChannelTitle[$0] ?? $0 }))"
+            L("%@ su %@", readinessEventShort[$0.event] ?? $0.event, joinedWithAnd($0.channels.map { readinessChannelTitle[$0] ?? $0 }))
         }
         let codes = Set(chosen.flatMap { $0.issues.map(\.code) }).subtracting(["telecamera_spenta"])
-        let n = codes.count == 1 ? "1 cosa da sistemare, indicata" : "\(codes.count) cose da sistemare, indicate"
+        let n = codes.count == 1 ? L("1 cosa da sistemare, indicata") : L("%lld cose da sistemare, indicate", codes.count)
         let (text, icon, color): (String, String, Color) =
-            chosen.isEmpty ? ("Nessun avviso scelto: questa telecamera non ti avvisa. Gli eventi si attivano qui sotto, in «Notifiche», con dove inviarli.", "bell.slash", .secondary)
-            : r.level == .pronto ? ("Pronta: ti avvisa per " + works.joined(separator: "; ") + ".", "checkmark.circle.fill", .green)
-            : works.isEmpty ? ("Non ti avvisa ancora: \(n) qui sotto in «Notifiche».", "exclamationmark.triangle.fill", warningColor)
-            : ("Avvisa in parte (\(works.joined(separator: "; "))): \(n) qui sotto in «Notifiche».", "exclamationmark.triangle.fill", warningColor)
+            chosen.isEmpty ? (L("Nessun avviso scelto: questa telecamera non ti avvisa. Gli eventi si attivano qui sotto, in «Notifiche», con dove inviarli."), "bell.slash", .secondary)
+            : r.level == .pronto ? (L("Pronta: ti avvisa per %@.", works.joined(separator: "; ")), "checkmark.circle.fill", .green)
+            : works.isEmpty ? (L("Non ti avvisa ancora: %@ qui sotto in «Notifiche».", n), "exclamationmark.triangle.fill", warningColor)
+            : (L("Avvisa in parte (%@): %@ qui sotto in «Notifiche».", works.joined(separator: "; "), n), "exclamationmark.triangle.fill", warningColor)
         Section {
             Label { Text(text).foregroundStyle(color == .green ? Color.primary : color).fixedSize(horizontal: false, vertical: true) }
                 icon: { Image(systemName: icon).foregroundStyle(color) }
@@ -314,7 +326,7 @@ struct CameraTestRow: View {
             HStack {
                 Button { test() } label: { Label("Prova collegamento", systemImage: "play.rectangle") }
                     .disabled(testing || incomplete)
-                    .help(incomplete ? "Completa indirizzo IP e codice (o password) per provare" : "Prende un fotogramma dalla telecamera")
+                    .help(incomplete ? L("Completa indirizzo IP e codice (o password) per provare") : L("Prende un fotogramma dalla telecamera"))
                 if testing { ProgressView().controlSize(.small); Text("Collegamento alla telecamera…").font(.caption).foregroundStyle(.secondary) }
                 Spacer()
             }
@@ -377,23 +389,23 @@ func testCameraURL(_ u: String, model: CameraModel?, completion: @escaping (NSIm
             let others = (model.flatMap { m in cameraBrands.first { $0.id == m.brand }?.models.count } ?? 1) > 1
             let steps = model.map { $0.fromCatalog && !$0.setupSteps.isEmpty } ?? false
             if low.contains("401") || low.contains("unauthorized") {
-                error = model?.isEzviz == true ? "La telecamera ha rifiutato il codice di verifica."
-                    : { if case .userAndPassword = model?.auth { return "La telecamera ha rifiutato utente o password: controlla di usare quelli della telecamera (non quelli dell'account dell'app)." } else { return "La telecamera ha rifiutato la password." } }()
+                error = model?.isEzviz == true ? L("La telecamera ha rifiutato il codice di verifica.")
+                    : { if case .userAndPassword = model?.auth { return L("La telecamera ha rifiutato utente o password: controlla di usare quelli della telecamera (non quelli dell'account dell'app).") } else { return L("La telecamera ha rifiutato la password.") } }()
             } else if low.contains("connection refused") {
-                error = model?.id == "tuya.interna" ? "La telecamera risponde ma il video è chiuso: accendi ONVIF nell'app Smart Life."
-                    : model?.isEzviz == true ? "La telecamera risponde ma il video è chiuso: accendi RTSP nell'app EZVIZ (Impostazioni servizio locale)."
-                    : steps ? "La telecamera risponde ma il video è chiuso su questa porta: accendi il video in rete (RTSP) nell'app o nella pagina web della telecamera."
-                    : "La telecamera rifiuta il collegamento su questa porta."
+                error = model?.id == "tuya.interna" ? L("La telecamera risponde ma il video è chiuso: accendi ONVIF nell'app Smart Life.")
+                    : model?.isEzviz == true ? L("La telecamera risponde ma il video è chiuso: accendi RTSP nell'app EZVIZ (Impostazioni servizio locale).")
+                    : steps ? L("La telecamera risponde ma il video è chiuso su questa porta: accendi il video in rete (RTSP) nell'app o nella pagina web della telecamera.")
+                    : L("La telecamera rifiuta il collegamento su questa porta.")
             } else if low.contains("404") || low.contains("not found") || low.contains("invalid data") {
-                error = "La telecamera risponde ma non a questo indirizzo: "
-                    + (others ? "prova un altro modello della stessa marca." : "il modello potrebbe essere diverso da quello scelto.")
+                error = others ? L("La telecamera risponde ma non a questo indirizzo: prova un altro modello della stessa marca.")
+                    : L("La telecamera risponde ma non a questo indirizzo: il modello potrebbe essere diverso da quello scelto.")
             } else if low.contains("no route") {
                 // «No route to host» e' anche il permesso «Rete locale» di macOS negato (successo al primo avvio)
-                error = "Il Mac non raggiunge \(host.isEmpty ? "questo indirizzo" : host). Controlla che la telecamera sia accesa e in rete e che l'indirizzo IP sia giusto; se lo è, in Impostazioni di Sistema › Privacy e sicurezza › Rete locale controlla che SentiaVMS sia permesso."
+                error = L("Il Mac non raggiunge %@. Controlla che la telecamera sia accesa e in rete e che l'indirizzo IP sia giusto; se lo è, in Impostazioni di Sistema › Privacy e sicurezza › Rete locale controlla che SentiaVMS sia permesso.", host.isEmpty ? L("questo indirizzo") : host)
             } else if low.contains("timed out") || p.terminationReason == .uncaughtSignal || last.isEmpty {
-                error = "Nessuna risposta da \(host.isEmpty ? "questo indirizzo" : host): controlla che la telecamera sia accesa e collegata alla stessa rete del Mac."
+                error = L("Nessuna risposta da %@: controlla che la telecamera sia accesa e collegata alla stessa rete del Mac.", host.isEmpty ? L("questo indirizzo") : host)
             } else {
-                error = "Collegamento non riuscito: " + last
+                error = L("Collegamento non riuscito: %@", last)
             }
         }
         DispatchQueue.main.async { completion(img, error, res) }
@@ -433,7 +445,7 @@ struct ConnectionStatusRow: View {
                 Button("Verifica") { check() }.disabled(busy)
             }
             if let central { CentralePicker(section: central) }
-        } header: { Text(kind == "centrale" ? "Centrale" : "Collegamento") }
+        } header: { kind == "centrale" ? Text("Centrale") : Text("Collegamento") }
         .onAppear {
             guard text == nil && !busy else { return }
             if let c = connectionChecks[kind], Date().timeIntervalSince(c.date) < 300 { ok = c.ok; text = c.text }
@@ -516,10 +528,10 @@ struct TelegramVerifyRow: View {
             lines = (o?["righe"] as? [String]) ?? []
             if let o {
                 let bot = (o["bot"] as? String).map { $0.hasPrefix("@") ? $0 : "@" + $0 }
-                text = ok ? (bot.map { "Bot \($0) raggiungibile" } ?? "Bot raggiungibile")
-                    : (o["errore"] as? String) ?? "Bot non raggiungibile."
+                text = ok ? (bot.map { L("Bot %@ raggiungibile", $0) } ?? L("Bot raggiungibile"))
+                    : (o["errore"] as? String) ?? L("Bot non raggiungibile.")
             } else {
-                text = scriptErrorText("telegram.py") ?? "Nessuna risposta."
+                text = scriptErrorText("telegram.py") ?? L("Nessuna risposta.")
             }
             telegramCheck = (Date(), ok, text ?? "", lines)
         }
@@ -532,22 +544,22 @@ private var telegramCheck: (date: Date, ok: Bool, text: String, lines: [String])
 func friendlyScriptError(_ stderr: String) -> String {
     let last = stderr.components(separatedBy: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
         .last { !$0.isEmpty && !$0.hasPrefix("File \"") && !$0.hasPrefix("Traceback") } ?? ""
-    if last.isEmpty { return "Nessuna risposta." }
+    if last.isEmpty { return L("Nessuna risposta.") }
     let low = last.lowercased()
     let what: String
     if low.contains("modulenotfounderror") || low.contains("no module named") {
-        what = "Il programma non è installato del tutto: va reinstallato."
+        what = L("Il programma non è installato del tutto: va reinstallato.")
     } else if low.contains("database is locked") {
-        what = "L'archivio è occupato da un'altra operazione: riprova fra qualche secondo."
+        what = L("L'archivio è occupato da un'altra operazione: riprova fra qualche secondo.")
     } else if low.contains("timed out") || low.contains("timeout") || low.contains("tempo scaduto") {
-        what = "L'operazione ci ha messo troppo: riprova."
+        what = L("L'operazione ci ha messo troppo: riprova.")
     } else if low.contains("urlerror") || low.contains("connection") || low.contains("name or service not known")
                 || low.contains("nodename nor servname") || low.contains("network is unreachable") {
-        what = "Nessuna connessione: controlla Internet o la rete di casa, poi riprova."
+        what = L("Nessuna connessione: controlla Internet o la rete di casa, poi riprova.")
     } else {
-        what = "Controllo non riuscito."
+        what = L("Controllo non riuscito.")
     }
-    return what + "\nDettagli: " + last
+    return what + "\n" + L("Dettagli: %@", last)
 }
 
 // ---------------------------------------------------------------- campi a scelta (M6)
@@ -585,7 +597,7 @@ struct CameraChecklist: View {
             }
             let shown = entries
             ForEach(shown, id: \.title) { e in
-                Toggle(e.names.count > 1 ? "\(e.title) (\(e.names.count) obiettivi)" : e.title,
+                Toggle(e.names.count > 1 ? L("%@ (%lld obiettivi)", e.title, e.names.count) : e.title,
                        isOn: Binding(get: { e.names.allSatisfy { chosen.contains($0) } }, set: { on in
                     if on { for n in e.names where !chosen.contains(n) { node.children.append(JNode(kind: .string, text: n)) } }
                     else { node.children.removeAll { e.names.contains($0.text) } }
@@ -594,14 +606,14 @@ struct CameraChecklist: View {
                 .toggleStyle(.checkbox)
             }
             if onlyOutdoor {
-                Text(hasOutdoor ? "Compaiono solo le telecamere indicate come «Esterna» nella loro scheda (Posizione)."
-                     : "Nessuna telecamera è indicata come esterna: scegli «Esterna» nella scheda della telecamera (Posizione).")
+                Text(hasOutdoor ? L("Compaiono solo le telecamere indicate come «Esterna» nella loro scheda (Posizione).")
+                     : L("Nessuna telecamera è indicata come esterna: scegli «Esterna» nella scheda della telecamera (Posizione)."))
                     .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
             let known = Set(shown.flatMap(\.names))
             let unknown = chosen.filter { !known.contains($0) }
             if !unknown.isEmpty {
-                Label("Nomi non più presenti: " + unknown.joined(separator: ", "), systemImage: "exclamationmark.triangle.fill")
+                Label(L("Nomi non più presenti: %@", unknown.joined(separator: ", ")), systemImage: "exclamationmark.triangle.fill")
                     .font(.caption).foregroundStyle(warningColor)
             }
         }

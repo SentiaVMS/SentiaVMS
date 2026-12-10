@@ -46,6 +46,7 @@ if str(BASE) not in sys.path:   # l'app lancia gli script con python -I
     sys.path.insert(0, str(BASE))
 import percorsi  # noqa: E402
 sys.path.insert(0, str(BASE))
+from lingua import t  # noqa: E402
 log = logging.getLogger("sentiavms")
 
 GRUPPI = ("familiari", "vicini", "sconosciuti", "animali", "oggetti", "disturbi")
@@ -367,7 +368,34 @@ def _numbers_safe(c) -> None:
         log.warning("elementi: numeri delle identita' senza nome: %s", e)
 
 
-def display_name(n, number: int | None = None) -> str:
+def _shown_unnamed(w: str, k, vehicle: bool, lg: str | None = None) -> str:
+    """Nome mostrato di un'identita' senza nome, nella lingua del programma (la parola salvata in `numeri` resta
+    quella italiana di _number_word: qui si traduce solo il testo da mostrare). Frasi intere per gruppo. `lg`: lingua
+    voluta (None = quella del programma; "it" per i testi che finiscono salvati)."""
+    if vehicle:
+        if k:
+            return {"Veicolo di casa": t("Veicolo di casa n. {k}", lingua=lg, k=k),
+                    "Veicolo di un vicino": t("Veicolo di un vicino n. {k}", lingua=lg, k=k),
+                    "Veicolo sconosciuto": t("Veicolo sconosciuto n. {k}", lingua=lg, k=k)}.get(w, f"{w} n. {k}")
+        return {"Veicolo di casa": t("Veicolo di casa", lingua=lg), "Veicolo di un vicino": t("Veicolo di un vicino", lingua=lg),
+                "Veicolo sconosciuto": t("Veicolo sconosciuto", lingua=lg)}.get(w, w)
+    if k:
+        return {"Familiare": t("Familiare senza nome {k}", lingua=lg, k=k), "Vicino": t("Vicino senza nome {k}", lingua=lg, k=k),
+                "Sconosciuto": t("Sconosciuto senza nome {k}", lingua=lg, k=k), "Animale": t("Animale senza nome {k}", lingua=lg, k=k),
+                "Oggetto": t("Oggetto senza nome {k}", lingua=lg, k=k),
+                "Disturbo": t("Disturbo senza nome {k}", lingua=lg, k=k)}.get(w, f"{w} senza nome {k}")
+    return {"Familiare": t("Familiare senza nome", lingua=lg), "Vicino": t("Vicino senza nome", lingua=lg),
+            "Sconosciuto": t("Sconosciuto senza nome", lingua=lg), "Animale": t("Animale senza nome", lingua=lg),
+            "Oggetto": t("Oggetto senza nome", lingua=lg), "Disturbo": t("Disturbo senza nome", lingua=lg)}.get(w, f"{w} senza nome")
+
+
+def _group_word(g: str | None, default: str) -> str:
+    """Gruppo al singolare da mostrare (nella lingua del programma)."""
+    return {"familiari": t("Familiare"), "vicini": t("Vicino"), "sconosciuti": t("Sconosciuto"),
+            "animali": t("Animale"), "oggetti": t("Oggetto"), "disturbi": t("Disturbo")}.get(g or "", default)
+
+
+def display_name(n, number: int | None = None, lingua: str | None = None) -> str:
     """Nome mostrato (stesse parole dell'app, elementName): il nome, altrimenti il gruppo al singolare con il numero
     stabile («Vicino senza nome 3», veicoli «Veicolo di un vicino n. 2»). Il codice A-…/R-… solo nel dettaglio.
     Solo da mostrare: mai da salvare come nome ne' da usare come chiave. Numero da ensure_numbers."""
@@ -375,12 +403,11 @@ def display_name(n, number: int | None = None) -> str:
         return n["nome"]
     w = _number_word(n)
     if not w:
-        return "Non classificato"
+        return t("Non classificato", lingua=lingua)
     k = number if number is not None else _NUMBERS.get(n["id"])
     sp = n["specie"] if "specie" in n.keys() else None
-    if sp == "veicolo" and n["gruppo"] in ("familiari", "vicini", "sconosciuti"):
-        return f"{w} n. {k}" if k else w      # «Veicolo di un vicino senza nome» direbbe che il vicino non ha nome
-    return f"{w} senza nome {k}" if k else f"{w} senza nome"
+    # veicoli: «Veicolo di un vicino senza nome» direbbe che il vicino non ha nome
+    return _shown_unnamed(w, k, sp == "veicolo" and n["gruppo"] in ("familiari", "vicini", "sconosciuti"), lingua)
 
 
 def set_label(c, nid: str, gruppo=..., nome=..., chi="utente", automatico=False, specie=None) -> int:
@@ -392,7 +419,7 @@ def set_label(c, nid: str, gruppo=..., nome=..., chi="utente", automatico=False,
     g = n["gruppo"] if gruppo is ... else gruppo
     nm = n["nome"] if nome is ... else (nome or None)
     if g is not None and g not in GRUPPI:
-        raise ValueError(f"gruppo non valido: {g}")
+        raise ValueError(t("gruppo non valido: {g}", g=g))
     specie = GRUPPO_SPECIE.get(g) or specie or \
         (n["specie"] if n["specie"] in ("persona", "veicolo") else _base_species(c, rid))
     c.execute("UPDATE nodi SET gruppo=?, nome=?, specie=?, automatico=?, aggiornato=? WHERE id=?",
@@ -429,22 +456,22 @@ def associate(c, ids: list[str], gruppo=None, nome=None, chi="utente", automatic
     # due identita' classificate dall'utente non si uniscono da sole (26/11), tranne l'accorpamento automatico con le
     # regole misurate chiesto dall'autore il 30/11 (accorpa.apply_auto: le immagini restano «da verificare»)
     if automatico and not anche_classificate and sum(user_labelled(n) for n in nodes) >= 2:
-        raise ValueError("due identita' classificate dall'utente: si propone, non si unisce da sole")
+        raise ValueError(t("due identita' classificate dall'utente: si propone, non si unisce da sole"))
     # una sola associazione fra le radici e le altre sono rilevazioni: le rilevazioni ne diventano figlie
     assoc = [n for n in nodes if n["tipo"] == "associazione"]
-    t = now()
+    ts = now()
     if len(assoc) == 1:
         target = assoc[0]["id"]
         for n in nodes:
             if n["id"] != target:
-                c.execute("UPDATE nodi SET padre=?, aggiornato=? WHERE id=?", (target, t, n["id"]))
+                c.execute("UPDATE nodi SET padre=?, aggiornato=? WHERE id=?", (target, ts, n["id"]))
     else:
-        target = new_id("A", "+".join(sorted(roots)) + t)
+        target = new_id("A", "+".join(sorted(roots)) + ts)
         specie = next((n["specie"] for n in nodes if user_labelled(n)), nodes[0]["specie"])
         c.execute("INSERT INTO nodi(id, tipo, specie, origine, automatico, creato, aggiornato) VALUES (?,?,?,?,?,?,?)",
-                  (target, "associazione", specie, "automatico" if automatico else "utente", int(automatico), t, t))
+                  (target, "associazione", specie, "automatico" if automatico else "utente", int(automatico), ts, ts))
         for n in nodes:
-            c.execute("UPDATE nodi SET padre=?, aggiornato=? WHERE id=?", (target, t, n["id"]))
+            c.execute("UPDATE nodi SET padre=?, aggiornato=? WHERE id=?", (target, ts, n["id"]))
     # gruppo e nome: quelli dati, altrimenti quelli dell'unica radice che li aveva
     tnode = node(c, target) if len(assoc) == 1 else None
     lab = (tnode if tnode and (tnode["gruppo"] or tnode["nome"]) else None) \
@@ -525,7 +552,7 @@ def known_vehicles(cfg) -> list[dict]:
 def detach(c, nid: str, chi="utente") -> int:
     n = node(c, nid)
     if not n or not n["padre"]:
-        raise ValueError("il nodo non ha un padre")
+        raise ValueError(t("il nodo non ha un padre"))
     parent = n["padre"]
     c.execute("UPDATE nodi SET padre=NULL, aggiornato=? WHERE id=?", (now(), nid))
     a = audit(c, chi, "detto" if chi == "utente" else "proposto", "stacca", nid, {"padre": parent}, {"padre": None})
@@ -547,7 +574,7 @@ def delete_empty(c, nid: str, chi="utente") -> int:
     migrazione non la ricrea dal vecchio persone.json (26/11, l'autore: vicini senza passaggi eliminati)."""
     n = node(c, nid)
     if not n or n["padre"] or n["tipo"] != "associazione" or children(c, nid):
-        raise ValueError("si eliminano solo identita' vuote")
+        raise ValueError(t("si eliminano solo identita' vuote"))
     c.execute("DELETE FROM nodi WHERE id=?", (nid,))
     c.execute("DELETE FROM profili WHERE id=?", (nid,))
     c.execute("DELETE FROM attributi WHERE id=?", (nid,))
@@ -560,10 +587,10 @@ def delete_detection(c, rid: str, chi="utente", motivo: str | None = None, in_as
     n = node(c, rid)
     r = c.execute("SELECT * FROM rilevazioni WHERE id=?", (rid,)).fetchone()
     if not n or not r or children(c, rid) or (not in_association and (n["padre"] or (r["foto"] and Path(r["foto"]).exists()))):
-        raise ValueError("si eliminano solo rilevazioni sole e senza immagine")
+        raise ValueError(t("si eliminano solo rilevazioni sole e senza immagine"))
     c.execute("INSERT OR REPLACE INTO eliminate VALUES (?,?,?)", (r["chiave"], rid, now()))
-    for t, k in (("rilevazioni", "id"), ("nodi", "id"), ("impronte", "rilevazione"), ("profili", "id"), ("attributi", "id")):
-        c.execute(f"DELETE FROM {t} WHERE {k}=?", (rid,))
+    for tab, k in (("rilevazioni", "id"), ("nodi", "id"), ("impronte", "rilevazione"), ("profili", "id"), ("attributi", "id")):
+        c.execute(f"DELETE FROM {tab} WHERE {k}=?", (rid,))
     return audit(c, chi, "detto" if chi == "utente" else "registrato", "rilevazione eliminata", rid,
                  {"chiave": r["chiave"], "fonte": r["fonte"], "gruppo": n["gruppo"], "camera": r["camera"],
                   "inizio": r["inizio"], "padre": n["padre"], "motivo": motivo}, None)
@@ -675,7 +702,7 @@ def attach_scene_photos(cfg, c) -> int:
 def undo(c, n: int, chi="utente") -> str:
     a = c.execute("SELECT * FROM audit WHERE n=?", (n,)).fetchone()
     if not a or a["annullata"]:
-        raise ValueError("operazione inesistente o gia' annullata")
+        raise ValueError(t("operazione inesistente o gia' annullata"))
     prima = json.loads(a["prima"] or "null")
     if a["azione"] == "verifica":
         r = c.execute("SELECT dati FROM rilevazioni WHERE id=?", (a["nodo"],)).fetchone()
@@ -701,7 +728,7 @@ def undo(c, n: int, chi="utente") -> str:
             c.execute("DELETE FROM nodi WHERE id=?", (a["nodo"],))
     elif a["azione"] == "stacca":
         if not node(c, prima["padre"]) or not node(c, a["nodo"]):
-            raise ValueError("l'identità da cui era stata staccata non esiste più: usa «Associa…»")
+            raise ValueError(t("l'identità da cui era stata staccata non esiste più: usa «Associa…»"))
         c.execute("UPDATE nodi SET padre=? WHERE id=?", (prima["padre"], a["nodo"]))
         for leaf in leaves(c, a["nodo"]):          # tornata nell'identita': non piu' da classificare
             c.execute("UPDATE rilevazioni SET da_classificare=0 WHERE id=?", (leaf,))
@@ -709,7 +736,7 @@ def undo(c, n: int, chi="utente") -> str:
         k, v = next(iter(prima.items()))
         set_attr(c, a["nodo"], k, v, chi=chi)
     else:
-        raise ValueError(f"operazione non annullabile: {a['azione']}")
+        raise ValueError(t("operazione non annullabile: {azione}", azione=a["azione"]))
     c.execute("UPDATE audit SET annullata=1 WHERE n=?", (n,))
     for x in ([r["id"] for r in prima["radici"]] if a["azione"] == "associa" else [a["nodo"]]):
         if node(c, x):
@@ -1862,7 +1889,9 @@ def _shown_prop(x: dict, d: dict) -> dict:
         return x
     measured = (x.get("radice") == "gruppo:animali" and d.get("animale_simile") is not None
                 and abs(float(x.get("p") or 0) - float(d["animale_simile"])) < 1e-9)
-    return {**x, "stimata": not measured}
+    # nome della proposta nella lingua del programma (nell'archivio resta quello italiano di _group_props)
+    shown = {"gruppo:animali": t("Animale"), "gruppo:oggetti": t("Oggetto fermo")}.get(x.get("radice"), x.get("nome"))
+    return {**x, "nome": shown, "stimata": not measured}
 
 
 def _det_view(c, r) -> dict:
@@ -1994,7 +2023,7 @@ def _classify_item(c, it: dict, chi="utente") -> str:
     """Una classificazione {id, gruppo, nome?, radice?} dentro una transazione gia' aperta (classify, verify_auto)."""
     rid, g, nm = it["id"], it.get("gruppo"), (it.get("nome") or "").strip() or None
     if g and g not in GRUPPI:
-        raise ValueError(f"gruppo non valido: {g}")
+        raise ValueError(t("gruppo non valido: {g}", g=g))
     tgt = it.get("radice")
     if tgt and tgt.startswith("gruppo:"):     # proposta di solo gruppo (es. «Oggetto fermo»)
         tgt = None
@@ -2099,10 +2128,10 @@ def set_portrait(c, nid: str, rid_img: str, chi="utente") -> int:
     """Sceglie l'immagine `rid_img` come anteprima dell'identita' di `nid` (annullabile dalle modifiche)."""
     root = root_of(c, nid)
     if rid_img not in leaves(c, root):
-        raise ValueError("l'immagine non e' di questa identita'")
+        raise ValueError(t("l'immagine non e' di questa identita'"))
     r = c.execute("SELECT * FROM rilevazioni WHERE id=?", (rid_img,)).fetchone()
     if not r or not _portrait_view(c, r):
-        raise ValueError("l'immagine non e' piu' disponibile")
+        raise ValueError(t("l'immagine non e' piu' disponibile"))
     return set_attr(c, root, "ritratto", rid_img, chi=chi)
 
 
@@ -2164,7 +2193,7 @@ def detail(cfg, nid: str) -> dict:
             rows.append(r)
             v = _det_view(c, r)
             v["padre"] = node(c, leaf)["padre"]
-            v["insieme"] = [x["nome"] or GROUP_SINGULAR.get(x["gruppo"], "da classificare").lower()
+            v["insieme"] = [x["nome"] or _group_word(x["gruppo"], t("da classificare")).lower()
                             for x in scene_of(c, r["evento"]) if x["rilevazione"] != r["id"]] \
                 if r["chiave"] and r["chiave"].count(":") > 1 else []
             dets.append(v)
@@ -2659,7 +2688,8 @@ def root_names(cfg) -> dict[str, str]:
     """Nome delle identita'; quelle senza nome (associazioni) con il gruppo e il numero: «Vicino senza nome 3»."""
     c = connect(cfg)
     ensure_numbers(c, assign=False)          # nel servizio: sola lettura (i numeri li da' l'app o il giro dell'archivio)
-    return {r["id"]: display_name(r) for r in c.execute(
+    # in italiano: i nomi finiscono nei registri (fisionomia -> riga «esito» persona_nota.nome)
+    return {r["id"]: display_name(r, lingua="it") for r in c.execute(
         "SELECT id, tipo, specie, gruppo, nome FROM nodi WHERE padre IS NULL AND (nome IS NOT NULL OR tipo='associazione')")}
 
 
@@ -3287,10 +3317,10 @@ def learned(cfg) -> dict:
                                          for d in ds))
             item["stato"] = "filtrato" if info["in_memoria_scena"] else ("in attesa" if item["da_insegnare"] else "non filtrato")
             item["spiegazione"] = (
-                "La memoria della scena lo conosce: in quel punto quell'aspetto non apre eventi." if item["stato"] == "filtrato"
-                else "Sta per essere imparato dalla memoria della scena (entro pochi minuti, col servizio acceso)."
+                t("La memoria della scena lo conosce: in quel punto quell'aspetto non apre eventi.") if item["stato"] == "filtrato"
+                else t("Sta per essere imparato dalla memoria della scena (entro pochi minuti, col servizio acceso).")
                 if item["stato"] == "in attesa"
-                else "La memoria della scena non lo conosce: impara solo cose ferme (se si è spostato nell'evento non si impara).")
+                else t("La memoria della scena non lo conosce: impara solo cose ferme (se si è spostato nell'evento non si impara)."))
         else:
             prints = [r["id"] for r in rows if c.execute("SELECT 1 FROM impronte WHERE rilevazione=? AND tipo='aspetto'",
                                                          (r["id"],)).fetchone()]
@@ -3301,10 +3331,12 @@ def learned(cfg) -> dict:
                         in_attesa=sum(not ds[i].get("impronta_aspetto_mancante") for i in ds if i not in prints))
             item["stato"] = "filtrato" if item["impronte"] else ("in attesa" if item["in_attesa"] and ok else "non filtrato")
             item["spiegazione"] = (
-                f"{item['impronte']} {'immagine' if item['impronte'] == 1 else 'immagini'} nella galleria degli animali: eventi e presenze simili vengono scartati."
+                (t("{n} immagine nella galleria degli animali: eventi e presenze simili vengono scartati.", n=item["impronte"])
+                 if item["impronte"] == 1 else
+                 t("{n} immagini nella galleria degli animali: eventi e presenze simili vengono scartati.", n=item["impronte"]))
                 if item["stato"] == "filtrato" else
-                "L'impronta dell'aspetto si sta calcolando (entro pochi minuti, col servizio acceso)." if item["stato"] == "in attesa"
-                else "Nessuna immagine utilizzabile per riconoscerlo: non viene scartato in automatico.")
+                t("L'impronta dell'aspetto si sta calcolando (entro pochi minuti, col servizio acceso).") if item["stato"] == "in attesa"
+                else t("Nessuna immagine utilizzabile per riconoscerlo: non viene scartato in automatico."))
         out[n["gruppo"]].append(item)
     for k in out:
         out[k].sort(key=lambda x: x["ultimo"] or "", reverse=True)
@@ -3317,9 +3349,9 @@ def forget_animal(c, nid: str, chi="utente") -> dict:
     rid = root_of(c, nid)
     n = node(c, rid)
     if not n:
-        raise ValueError("elemento inesistente")
+        raise ValueError(t("elemento inesistente"))
     if n["gruppo"] != "animali":
-        raise ValueError("non e' fra gli animali")
+        raise ValueError(t("non e' fra gli animali"))
     gone, kept = 0, 0
     for leaf in leaves(c, rid):
         r = c.execute("SELECT foto, video, ritagli FROM rilevazioni WHERE id=?", (leaf,)).fetchone()
@@ -3361,11 +3393,11 @@ def wrong_learned(c, nid: str, chi="utente") -> dict:
     rid = root_of(c, nid)
     n = node(c, rid)
     if not n or n["gruppo"] not in ("oggetti", "animali"):
-        raise ValueError("non e' fra gli oggetti o gli animali")
+        raise ValueError(t("non e' fra gli oggetti o gli animali"))
     if not any(any(f and Path(f).exists() for f in [r["foto"], r["video"]] + (json.loads(r["ritagli"] or "null") or []))
                for r in (c.execute("SELECT foto, video, ritagli FROM rilevazioni WHERE id=?", (x,)).fetchone()
                          for x in leaves(c, rid)) if r):
-        raise ValueError("non ci sono piu' immagini da riclassificare: usa «Dimentica»")
+        raise ValueError(t("non ci sono piu' immagini da riclassificare: usa «Dimentica»"))
     if n["gruppo"] == "oggetti":
         return forget_identity(c, rid, chi=chi)
     a = set_label(c, rid, None, chi=chi, specie=GRUPPO_SPECIE["animali"] if n["tipo"] == "associazione" else None)
@@ -3460,7 +3492,7 @@ def verify_auto(c, rid: str, ok: bool, chi="utente", other: str | None = None, g
     Sbagliata: come «Correggi» (staccata, o senza gruppo) e il sistema non la riassegna piu' da solo (resta proposta).
     Tutto annullabile."""
     if not is_auto(c, rid):
-        raise ValueError("non e' un'assegnazione automatica da verificare")
+        raise ValueError(t("non e' un'assegnazione automatica da verificare"))
     r = c.execute("SELECT dati FROM rilevazioni WHERE id=?", (rid,)).fetchone()
     d = json.loads(r["dati"] or "{}")
     root = node(c, root_of(c, rid))
@@ -3490,7 +3522,7 @@ def verify_auto(c, rid: str, ok: bool, chi="utente", other: str | None = None, g
             # «E' un altro…» (30/11): l'immagine va dove dice l'utente, come se la classificasse in «Da classificare»:
             # in un'altra identita' (other) o in un gruppo (persona senza nome, animale, oggetto, disturbo)
             if other and root_of(c, other) == root_of(c, rid):
-                raise ValueError("e' la stessa identita'")
+                raise ValueError(t("e' la stessa identita'"))
             first = c.execute("SELECT COALESCE(MAX(n), 0) FROM audit").fetchone()[0]
             g = group or node(c, root_of(c, other))["gruppo"]
             _classify_item(c, {"id": rid, "gruppo": g, **({"radice": root_of(c, other)} if other else {})}, chi)
@@ -3506,9 +3538,9 @@ def forget_identity(c, nid: str, chi="utente") -> dict:
     rid = root_of(c, nid)
     n = node(c, rid)
     if not n:
-        raise ValueError("elemento inesistente")
+        raise ValueError(t("elemento inesistente"))
     if n["gruppo"] != "oggetti":
-        raise ValueError("non e' fra gli oggetti")
+        raise ValueError(t("non e' fra gli oggetti"))
     k = _mark_forget(c, rid)
     # un'associazione resta «oggetto» senza gruppo (in nessuna pagina: le immagini tornano in «Da classificare»), se no
     # diventerebbe «persona» e finirebbe fra le Persone; una rilevazione sola torna alla specie del rilevatore
@@ -3852,7 +3884,9 @@ def profile(c, rid: str, before: str | None = None) -> dict:
         if r["chiave"] and r["chiave"].count(":") > 1:
             for x in scene_of(c, r["evento"]):
                 if x["rilevazione"] != r["id"] and x["radice"] != rid and x["gruppo"]:
-                    with_[x["nome"] or GROUP_SINGULAR.get(x["gruppo"], x["gruppo"])] += 1
+                    # in italiano: il profilo si salva (tabella profili); scene_of da' il nome nella lingua del programma
+                    xn = node(c, x["radice"]) if x["nome"] else None
+                    with_[display_name(xn, lingua="it") if xn else GROUP_SINGULAR.get(x["gruppo"], x["gruppo"])] += 1
     p = {"specie": n["specie"], "gruppo": n["gruppo"], "nome": n["nome"], "passaggi": len(rows), "giorni": len(days),
          "primo": min((r["inizio"] for r in rows if r["inizio"]), default=None),
          "ultimo": max((r["inizio"] for r in rows if r["inizio"]), default=None),

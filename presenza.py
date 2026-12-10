@@ -50,6 +50,8 @@ BASE = Path(__file__).resolve().parent
 if str(BASE) not in sys.path:   # l'app lancia gli script con python -I
     sys.path.insert(0, str(BASE))
 import percorsi  # noqa: E402
+import lingua  # noqa: E402
+from lingua import t  # noqa: E402
 CONFIG = percorsi.config()
 STATE = percorsi.dato(".presenza_stato.json")
 TICK_S = 20
@@ -68,7 +70,13 @@ DEFAULTS = {
     "massimo_accese_insieme": 3, "latitudine": 0.0, "longitudine": 0.0, "luci_su_intrusione": True,
     "minuti_luci_intrusione": 5, "avvisi_telegram": True, "dispositivi": [], "localita": "",
 }
-GIORNI = ["lun", "mar", "mer", "gio", "ven", "sab", "dom"]
+GIORNI = ["lun", "mar", "mer", "gio", "ven", "sab", "dom"]       # valori del config (non tradurre)
+_GIORNI_MOSTRATI = {"en": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]}
+
+
+def day_name(d: date) -> str:
+    """Giorno della settimana abbreviato nella lingua in uso (nei messaggi; %a dipende dalla lingua del sistema)."""
+    return _GIORNI_MOSTRATI.get(lingua.attuale(), GIORNI)[d.weekday()]
 
 
 def scheduled(s: dict, day: date) -> bool:
@@ -231,9 +239,10 @@ def plan(s: dict, day: date, seed: str) -> dict:
 
 
 def describe(p: dict) -> str:
-    parts = [f"{w0:%H:%M}-{w1:%H:%M}" + (" (mattina)" if n == "mattina" else "") for w0, w1, n in p["finestre"]]
+    parts = [t("{orari} (mattina)", orari=f"{w0:%H:%M}-{w1:%H:%M}") if n == "mattina" else f"{w0:%H:%M}-{w1:%H:%M}"
+             for w0, w1, n in p["finestre"]]
     n = sum(len(v) for v in p["intervalli"].values())
-    return f"{', '.join(parts)}, {n} accensioni"
+    return t("{orari}, {n} accensioni", orari=', '.join(parts), n=n)
 
 
 # ---------------------------------------------------------------- motore
@@ -472,10 +481,10 @@ class Simulator:
             log.info("presenza: %s %s", d.get("nome", key(d)), "acceso" if on else "spento")
             return True
         except shelly.ShellyError as e:
-            self._fail(d, str(e), now or datetime.now())
+            self._fail(d, str(e), now or datetime.now(), shelly.error_text(e))
             return False
 
-    def _fail(self, d: dict, why: str, now: datetime):
+    def _fail(self, d: dict, why: str, now: datetime, shown: str | None = None):
         k = key(d)
         since = (now - self.first_fail.setdefault(k, now)).total_seconds()
         if since < GRACE_S:     # ritardo breve della piattaforma: nessun errore, si riprova al prossimo giro
@@ -484,7 +493,8 @@ class Simulator:
         log.warning("presenza: %s non comandato da %d s: %s", d.get("nome", k), since, why)
         if self.failed.get(k) != now.date().isoformat() and self._tg():
             self.failed[k] = now.date().isoformat()
-            telegram.send_text(self.cfg, f"Simulazione presenza: {d.get('nome', k)} non risponde ({why}).")
+            telegram.send_text(self.cfg, t("Simulazione presenza: {nome} non risponde ({motivo}).", nome=d.get('nome', k),
+                                           motivo=shown or why))
 
     def _tg(self) -> bool:
         return telegram.configured(self.cfg)      # messaggi informativi: sempre, se Telegram e' configurato (2/12)
@@ -500,7 +510,7 @@ class Simulator:
             self.announced = tag
             self._save_state()
             if self._tg():
-                telegram.send_text(self.cfg, f"Simulazione presenza: inizia la serata ({describe(p)}).")
+                telegram.send_text(self.cfg, t("Simulazione presenza: inizia la serata ({programma}).", programma=describe(p)))
 
     # ------------------------------------------------ dall'esterno
     def person(self, cam: str, when: str, what: str | None = None):
@@ -521,29 +531,32 @@ class Simulator:
             log.warning("presenza: [%s] %s alle %s -> luci della simulazione accese fino alle %s",
                         cam, what or "evento", when, f"{self.override_until:%H:%M}")
             if first and self._tg():
-                telegram.send_text(self.cfg, f"{what or f'Evento su {cam}'} alle {when}: accendo le luci della simulazione "
-                                             f"({len(self.devices())}) per {self.s['minuti_luci_intrusione']} min.")
+                telegram.send_text(self.cfg, t("{evento} alle {ora}: accendo le luci della simulazione ({n}) per {minuti} min.",
+                                               evento=what or t("Evento su {camera}", camera=cam), ora=when,
+                                               n=len(self.devices()), minuti=self.s['minuti_luci_intrusione']))
             self._tick(now)
 
     def summary(self) -> str:
         with self.lock:
             self._reload()
             if not self.s["attiva"]:
-                return "spenta"
+                return t("spenta")
             if not self.devices():
-                return "attiva, ma nessun dispositivo scelto"
+                return t("attiva, ma nessun dispositivo scelto")
             now = datetime.now()
             today = now.date()
             p = self.plan_for(today)
             start = today if (scheduled(self.s, today) and now <= p["finestre"][0][1]) else next_scheduled(self.s, today + timedelta(days=1))
             if start is None:
-                return "attiva, ma nessuna sera programmata"
+                return t("attiva, ma nessuna sera programmata")
             p = self.plan_for(start)
             if start == today:
-                return f"attiva, oggi {describe(p)}" + (f"; accese ora: {len(self.ours)}" if self.ours else "")
+                return (t("attiva, oggi {programma}; accese ora: {n}", programma=describe(p), n=len(self.ours)) if self.ours
+                        else t("attiva, oggi {programma}", programma=describe(p)))
             if start == today + timedelta(days=1):
-                return f"attiva, domani {describe(p)}"
-            return f"attiva, prossima sera {GIORNI[start.weekday()]} {start:%d/%m} ({describe(p)})"
+                return t("attiva, domani {programma}", programma=describe(p))
+            return t("attiva, prossima sera {giorno} {data} ({programma})", giorno=day_name(start), data=f"{start:%d/%m}",
+                     programma=describe(p))
 
     def shutdown(self):
         """Arresto del servizio: le luci accese restano come sono (niente buio improvviso durante un riavvio).
@@ -579,12 +592,12 @@ if __name__ == "__main__":  # anteprima dei programmi dei prossimi giorni, senza
     s = settings(cfg)
     seed = Simulator().seed
     if not s.get("attiva"):
-        print("Simulazione spenta: nessuna sera verrà simulata. Ecco cosa farebbe se fosse accesa.")
+        print(t("Simulazione spenta: nessuna sera verrà simulata. Ecco cosa farebbe se fosse accesa."))
     for i in range(int(sys.argv[1]) if len(sys.argv) > 1 else 3):
         day = date.today() + timedelta(days=i)
-        head = f"{GIORNI[day.weekday()]} {day:%d/%m}"     # nomi italiani: %a dipende dalla lingua del sistema
+        head = f"{day_name(day)} {day:%d/%m}"     # nomi propri: %a dipende dalla lingua del sistema
         if not scheduled(s, day):                          # stessa regola del servizio («Quando»)
-            print(f"\n{head}: non programmata")
+            print("\n" + t("{giorno}: non programmata", giorno=head))
             continue
         p = plan(s, day, seed)
         print(f"\n{head}: {describe(p)}")

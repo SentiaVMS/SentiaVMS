@@ -13,6 +13,8 @@ import SwiftUI
 // Limite: se un destinatario Telegram ha gia' aperto il bot (telegram_chat.json) non si controlla.
 // Versione 2 (2/12): eventi e canali solo sulla telecamera (notifiche.<evento>.attivo + canali), nessun interruttore
 // generale dei canali; con un config non convertito (versione_impostazioni < 2) nessun evento e' scelto.
+// Lingua (10/12): frasi e tabelle tradotte con L() e le STESSE chiavi (forma Swift %@/%lld) che notifiche.py usa con
+// lingua.t (`_tt`): le due uscite restano uguali in ogni lingua; codici, eventi e canali nel JSON non si traducono.
 
 enum ReadyLevel: String {
     case nonScelto = "non_scelto", fermo, parziale, pronto
@@ -71,19 +73,19 @@ struct CameraReadiness {
 
     /// Una frase: «Pronta: Estraneo su Telegram e Allarme» / «Non avvisa: manca un'area «dentro»…» (= notifiche._camera_text).
     var summary: String {
-        if let p = principal { return "Obiettivo di dettaglio: gli avvisi sono quelli di \(p)" }
+        if let p = principal { return L("Obiettivo di dettaglio: gli avvisi sono quelli di %@", p) }
         let chosen = events.filter { $0.level != .nonScelto }
-        if chosen.isEmpty { return "Nessun avviso scelto" }
+        if chosen.isEmpty { return L("Nessun avviso scelto") }
         // spenta di proposito: una frase breve; l'elenco completo resta in issues per la scheda
-        if chosen.contains(where: { $0.issues.contains { $0.code == "telecamera_spenta" } }) { return "Spenta: non avvisa" }
+        if chosen.contains(where: { $0.issues.contains { $0.code == "telecamera_spenta" } }) { return L("Spenta: non avvisa") }
         let works = chosen.filter { !$0.channels.isEmpty }.map {
-            "\(readinessEventShort[$0.event] ?? $0.event) su \(italianJoin($0.channels.map { readinessChannelTitle[$0] ?? $0 }))"
+            L("%@ su %@", readinessEventShort[$0.event] ?? $0.event, italianJoin($0.channels.map { readinessChannelTitle[$0] ?? $0 }))
         }
         var issues: [String] = []
         for e in chosen { for i in e.issues where !issues.contains(i.text) { issues.append(i.text) } }
-        if level == .pronto { return "Pronta: " + works.joined(separator: "; ") }
-        if works.isEmpty { return "Non avvisa: " + issues.joined(separator: "; ") }
-        return "Avvisa in parte (\(works.joined(separator: "; "))): " + issues.joined(separator: "; ")
+        if level == .pronto { return L("Pronta: %@", works.joined(separator: "; ")) }
+        if works.isEmpty { return L("Non avvisa: %@", issues.joined(separator: "; ")) }
+        return L("Avvisa in parte (%@): %@", works.joined(separator: "; "), issues.joined(separator: "; "))
     }
 }
 
@@ -98,23 +100,23 @@ let warningColor = Color(nsColor: NSColor(name: nil) { ap in
 
 /// = notifiche.ISSUE_TEXT (stesse chiavi, stesse frasi).
 let readinessIssueText: [String: String] = [
-    "da_completare": "l'indirizzo della telecamera è da completare",
-    "telecamera_spenta": "la telecamera è spenta",
-    "riconoscimento_spento": "il riconoscimento delle persone è spento",
-    "valore_non_valido": "un valore delle notifiche o della protezione non è valido: l'analisi non può partire",
-    "estraneo_spento": "l'avviso «Estraneo nella proprietà» è spento in «Eventi e spezzoni»",        // (versione 1)
-    "accecamento_spento": "l'avviso «Telecamera accecata o oscurata» è spento in «Eventi e spezzoni»",  // (versione 1)
-    "verifica_spenta": "la seconda verifica (persona o animale) è spenta",
-    "senza_aree_dentro": "manca un'area «dentro» (scheda della telecamera › Aree della proprietà)",
-    "rilevamento_spento": "il rilevamento dell'accecamento è spento",
-    "solo_su_evento": "l'analisi parte solo sugli eventi della telecamera: l'accecamento non si può controllare",
-    "telegram_spento": "Telegram non è configurato (codice del bot e almeno un destinatario)",
-    "telegram_nessuno_vede": "nessun destinatario Telegram vede questa telecamera",
-    "alexa_spenta": "nessun account Alexa con un Echo collegato",
-    "allarme_spento": "la centrale d'allarme non è configurata",
-    "allarme_senza_conferma": "l'allarme chiede conferma su Telegram, ma nessuno può riceverla",
-    "allarme_in_prova": "l'allarme è in modalità prova: la sirena non suona",
-    "automazioni_spente": "nessuna automazione è pronta",
+    "da_completare": L("l'indirizzo della telecamera è da completare"),
+    "telecamera_spenta": L("la telecamera è spenta"),
+    "riconoscimento_spento": L("il riconoscimento delle persone è spento"),
+    "valore_non_valido": L("un valore delle notifiche o della protezione non è valido: l'analisi non può partire"),
+    "estraneo_spento": L("l'avviso «Estraneo nella proprietà» è spento in «Eventi e spezzoni»"),        // (versione 1)
+    "accecamento_spento": L("l'avviso «Telecamera accecata o oscurata» è spento in «Eventi e spezzoni»"),  // (versione 1)
+    "verifica_spenta": L("la seconda verifica (persona o animale) è spenta"),
+    "senza_aree_dentro": L("manca un'area «dentro» (scheda della telecamera › Aree della proprietà)"),
+    "rilevamento_spento": L("il rilevamento dell'accecamento è spento"),
+    "solo_su_evento": L("l'analisi parte solo sugli eventi della telecamera: l'accecamento non si può controllare"),
+    "telegram_spento": L("Telegram non è configurato (codice del bot e almeno un destinatario)"),
+    "telegram_nessuno_vede": L("nessun destinatario Telegram vede questa telecamera"),
+    "alexa_spenta": L("nessun account Alexa con un Echo collegato"),
+    "allarme_spento": L("la centrale d'allarme non è configurata"),
+    "allarme_senza_conferma": L("l'allarme chiede conferma su Telegram, ma nessuno può riceverla"),
+    "allarme_in_prova": L("l'allarme è in modalità prova: la sirena non suona"),
+    "automazioni_spente": L("nessuna automazione è pronta"),
 ]
 
 /// Dove si sistema ogni problema (valori ammessi: commento di ReadinessIssue).
@@ -129,8 +131,8 @@ let readinessIssueTarget: [String: String] = [
 
 let readinessEvents = ["estraneo", "accecamento"]
 let readinessChannels = ["telegram", "alexa", "allarme", "automazioni"]
-let readinessEventShort = ["estraneo": "Estraneo", "accecamento": "Accecamento"]
-let readinessChannelTitle = ["telegram": "Telegram", "alexa": "Alexa", "allarme": "Allarme", "automazioni": "Automazioni"]
+let readinessEventShort = ["estraneo": L("Estraneo"), "accecamento": L("Accecamento")]
+let readinessChannelTitle = ["telegram": "Telegram", "alexa": "Alexa", "allarme": L("Allarme"), "automazioni": L("Automazioni")]
 
 func readinessIssue(_ code: String) -> ReadinessIssue {
     ReadinessIssue(code: code, text: readinessIssueText[code] ?? code, target: readinessIssueTarget[code])
@@ -224,7 +226,7 @@ private func readyCams(_ root: JNode) -> [JNode] {
 }
 
 private func italianJoin(_ items: [String]) -> String {
-    items.count <= 1 ? items.joined() : items.dropLast().joined(separator: ", ") + " e " + items.last!
+    items.count <= 1 ? items.joined() : L("%@ e %@", items.dropLast().joined(separator: ", "), items.last!)
 }
 
 private func hasLensSuffix(_ n: String) -> Bool { n.range(of: lensSuffixPattern, options: .regularExpression) != nil }
@@ -512,14 +514,14 @@ func alertReadinessSummary(_ root: JNode) -> (level: String, text: String, ready
         if !problems.contains(n) { problems.append(n) }
     }
     let sends = chosen.contains { $0.events.contains { !$0.channels.isEmpty } }
-    func n(_ k: Int) -> String { k == 1 ? "1 telecamera" : "\(k) telecamere" }
-    if cams.isEmpty { return ("nessuno", "Nessuna telecamera configurata", 0, []) }
-    if on.isEmpty { return ("nessuno", "Tutte le telecamere sono spente: nessun avviso", 0, []) }
-    if chosen.isEmpty { return ("nessuno", "Nessuna telecamera accesa ha avvisi scelti", 0, []) }
-    if problems.isEmpty { return ("pronto", "Avvisi pronti su \(n(ready))", ready, problems) }
-    if !sends { return ("fermo", "Nessun avviso può partire: da sistemare \(italianJoin(problems))", ready, problems) }
-    if ready == 0 { return ("parziale", "Avvisi solo in parte: da sistemare \(italianJoin(problems))", ready, problems) }
-    return ("parziale", "Avvisi pronti su \(n(ready)); da sistemare \(italianJoin(problems))", ready, problems)
+    func n(_ k: Int) -> String { k == 1 ? L("1 telecamera") : L("%lld telecamere", k) }
+    if cams.isEmpty { return ("nessuno", L("Nessuna telecamera configurata"), 0, []) }
+    if on.isEmpty { return ("nessuno", L("Tutte le telecamere sono spente: nessun avviso"), 0, []) }
+    if chosen.isEmpty { return ("nessuno", L("Nessuna telecamera accesa ha avvisi scelti"), 0, []) }
+    if problems.isEmpty { return ("pronto", L("Avvisi pronti su %@", n(ready)), ready, problems) }
+    if !sends { return ("fermo", L("Nessun avviso può partire: da sistemare %@", italianJoin(problems)), ready, problems) }
+    if ready == 0 { return ("parziale", L("Avvisi solo in parte: da sistemare %@", italianJoin(problems)), ready, problems) }
+    return ("parziale", L("Avvisi pronti su %@; da sistemare %@", n(ready), italianJoin(problems)), ready, problems)
 }
 
 // ---------------------------------------------------------------- controllo (SentiaVMS --prontezza [config])

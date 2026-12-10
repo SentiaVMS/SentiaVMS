@@ -16,11 +16,11 @@ enum AppPage: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .live: return "Live view"
-        case .events: return "Eventi e registrazioni"
-        case .forensic: return "Analisi forense"
-        case .assistant: return "Assistente"
-        case .settings: return "Impostazioni"
+        case .live: return L("Live view")
+        case .events: return L("Eventi e registrazioni")
+        case .forensic: return L("Analisi forense")
+        case .assistant: return L("Assistente")
+        case .settings: return L("Impostazioni")
         }
     }
     var icon: String {
@@ -237,8 +237,8 @@ struct LiveDetachedNote: View {
         ContentUnavailableView {
             Label("La Live view è in una finestra a parte", systemImage: "macwindow.on.rectangle")
         } description: {
-            Text(live.windowOpen ? "La trovi nella sua finestra, anche su un altro schermo."
-                                 : "La finestra a parte è chiusa.")
+            Text(live.windowOpen ? L("La trovi nella sua finestra, anche su un altro schermo.")
+                                 : L("La finestra a parte è chiusa."))
         } actions: {
             if !live.windowOpen { Button("Apri la finestra a parte") { live.openWindow() } }
             Button("Riporta qui") { live.reattach() }

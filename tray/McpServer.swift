@@ -21,12 +21,12 @@ func mcpEnabled(_ root: JNode?) -> Bool { root?.child("server_mcp")?.child("atti
 
 private struct McpLevel { let key: String; let title: String; let line: String }
 private let mcpLevels = [
-    McpLevel(key: "lettura", title: "Solo leggere",
-             line: "Stato, telecamere, eventi, foto, spezzoni, archivio, analisi e database in sola lettura. Non cambia niente."),
-    McpLevel(key: "comandi", title: "Leggere e comandare",
-             line: "Anche quello che fai dalla barra, dal bot e dall'Analisi forense: accendere e spegnere le telecamere, simulazione di presenza, programmazioni, movimento delle telecamere, screenshot e clip, classificazioni, messaggi Telegram."),
-    McpLevel(key: "completo", title: "Tutto, anche le impostazioni",
-             line: "Anche cambiare le impostazioni come con «Salva» (telecamere, notifiche, regole). Mai il server MCP stesso né le cartelle."),
+    McpLevel(key: "lettura", title: L("Solo leggere"),
+             line: L("Stato, telecamere, eventi, foto, spezzoni, archivio, analisi e database in sola lettura. Non cambia niente.")),
+    McpLevel(key: "comandi", title: L("Leggere e comandare"),
+             line: L("Anche quello che fai dalla barra, dal bot e dall'Analisi forense: accendere e spegnere le telecamere, simulazione di presenza, programmazioni, movimento delle telecamere, screenshot e clip, classificazioni, messaggi Telegram.")),
+    McpLevel(key: "completo", title: L("Tutto, anche le impostazioni"),
+             line: L("Anche cambiare le impostazioni come con «Salva» (telecamere, notifiche, regole). Mai il server MCP stesso né le cartelle.")),
 ]
 
 struct McpServerPage: View {
@@ -91,14 +91,14 @@ struct McpServerPage: View {
     var body: some View {
         Form {
             Section {
-                NoteView(text: "Un assistente AI (per esempio Claude) può collegarsi a SentiaVMS con il protocollo MCP: interrogare telecamere, eventi, registrazioni e archivio per fare analisi, e — se lo permetti — comandare il programma. Il server c'è solo mentre l'app è aperta. Le modifiche valgono da «Salva», senza riavvii.\n\nL'assistente della chat di SentiaVMS non ha bisogno di questo interruttore: mentre la chat è avviata ha un accesso tutto suo, solo su questo Mac, e può fare tutto ciò che il server permette. L'interruttore e i permessi qui sotto valgono solo per le altre app.")
+                NoteView(text: L("Un assistente AI (per esempio Claude) può collegarsi a SentiaVMS con il protocollo MCP: interrogare telecamere, eventi, registrazioni e archivio per fare analisi, e — se lo permetti — comandare il programma. Il server c'è solo mentre l'app è aperta. Le modifiche valgono da «Salva», senza riavvii.\n\nL'assistente della chat di SentiaVMS non ha bisogno di questo interruttore: mentre la chat è avviata ha un accesso tutto suo, solo su questo Mac, e può fare tutto ciò che il server permette. L'interruttore e i permessi qui sotto valgono solo per le altre app."))
             }
             Section {
                 Toggle(isOn: Binding(get: { on }, set: { set("attivo", $0) })) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Attiva il server MCP")
-                        Text(on ? "Chi ha il codice di accesso può collegarsi (\(network ? "anche dalla rete di casa" : "solo da questo Mac"))."
-                                : "Spento: nessuna app esterna può collegarsi (la chat di SentiaVMS funziona lo stesso).")
+                        Text(on ? (network ? L("Chi ha il codice di accesso può collegarsi (anche dalla rete di casa).") : L("Chi ha il codice di accesso può collegarsi (solo da questo Mac)."))
+                                : L("Spento: nessuna app esterna può collegarsi (la chat di SentiaVMS funziona lo stesso)."))
                             .font(.caption).foregroundStyle(.secondary)
                     }
                 }
@@ -116,8 +116,8 @@ struct McpServerPage: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Può cambiare allarme, automazioni e destinatari Telegram")
                         Text(level == "completo"
-                             ? "Spento: le impostazioni che decidono la centrale d'allarme, le automazioni e chi riceve i messaggi restano come le hai messe tu."
-                             : "Vale solo con «Tutto, anche le impostazioni».")
+                             ? L("Spento: le impostazioni che decidono la centrale d'allarme, le automazioni e chi riceve i messaggi restano come le hai messe tu.")
+                             : L("Vale solo con «Tutto, anche le impostazioni»."))
                             .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                     }
                 }
@@ -152,7 +152,7 @@ struct McpServerPage: View {
                     Text(token.isEmpty ? "—" : (reveal ? token : String(repeating: "•", count: 16)))
                         .font(.callout.monospaced()).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
                         .textSelection(.enabled)
-                    Button(reveal ? "Nascondi" : "Mostra") { reveal.toggle() }.disabled(token.isEmpty)
+                    Button(reveal ? L("Nascondi") : L("Mostra")) { reveal.toggle() }.disabled(token.isEmpty)
                     Button("Copia") { copy(token, "codice") }.disabled(token.isEmpty)
                     Button("Rigenera…") { confirmNewToken = true }
                 }
@@ -192,7 +192,7 @@ struct McpServerPage: View {
         if let err, !err.isEmpty {
             Label(err, systemImage: "exclamationmark.triangle").foregroundStyle(warningColor)
         } else if listening, let addr = status["indirizzo"] as? String {
-            Label("In ascolto su \(addr.replacingOccurrences(of: "0.0.0.0", with: "rete di casa, porta")) · permessi: \(mcpLevels.first { $0.key == (status["permessi"] as? String ?? "") }?.title ?? "")",
+            Label(L("In ascolto su %@ · permessi: %@", addr.replacingOccurrences(of: "0.0.0.0", with: L("rete di casa, porta")), mcpLevels.first { $0.key == (status["permessi"] as? String ?? "") }?.title ?? ""),
                   systemImage: "dot.radiowaves.left.and.right").foregroundStyle(.green)
         } else if on && !savedOn {
             Label("Premi «Salva» per accenderlo.", systemImage: "info.circle").foregroundStyle(.secondary)
@@ -204,9 +204,9 @@ struct McpServerPage: View {
 
     @ViewBuilder private var connectSection: some View {
         Section("Come collegare un assistente") {
-            snippet("Claude Code (consigliato)", "Esegui nel Terminale. Usa il ponte dell'app: il codice di accesso non va scritto da nessuna parte.", bridgeCommand, "ponte")
-            snippet("Claude Desktop", "Aggiungi a ~/Library/Application Support/Claude/claude_desktop_config.json (dentro «mcpServers», se ce ne sono già altri) e riapri Claude.", desktopJSON, "desktop")
-            snippet("Altri client (indirizzo HTTP)", "MCP «streamable HTTP» con il codice di accesso nell'intestazione Authorization. Contiene il codice: non condividerlo.", httpCommand, "http")
+            snippet(L("Claude Code (consigliato)"), L("Esegui nel Terminale. Usa il ponte dell'app: il codice di accesso non va scritto da nessuna parte."), bridgeCommand, "ponte")
+            snippet("Claude Desktop", L("Aggiungi a ~/Library/Application Support/Claude/claude_desktop_config.json (dentro «mcpServers», se ce ne sono già altri) e riapri Claude."), desktopJSON, "desktop")
+            snippet(L("Altri client (indirizzo HTTP)"), L("MCP «streamable HTTP» con il codice di accesso nell'intestazione Authorization. Contiene il codice: non condividerlo."), httpCommand, "http")
         }
     }
 
@@ -215,7 +215,7 @@ struct McpServerPage: View {
             HStack {
                 Text(title).font(.headline)
                 Spacer()
-                Button(copied == id ? "Copiato" : "Copia") { copy(text, id) }
+                Button(copied == id ? L("Copiato") : L("Copia")) { copy(text, id) }
             }
             Text(line).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             Text(id == "http" && !reveal ? text.replacingOccurrences(of: token, with: "•••") : text)

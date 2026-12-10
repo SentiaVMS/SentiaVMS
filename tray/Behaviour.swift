@@ -11,8 +11,18 @@ func behaviourDay(_ g: String?, long: Bool = true) -> String {
     guard let g else { return "" }
     let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd"
     guard let d = f.date(from: g) else { return g }
-    let o = DateFormatter(); o.locale = Locale(identifier: "it_IT"); o.dateFormat = long ? "EEEE d MMMM" : "d MMM"
+    let o = DateFormatter(); o.locale = Locale(identifier: currentInterfaceLanguage == "it" ? "it_IT" : "en_GB")
+    o.dateFormat = long ? "EEEE d MMMM" : "d MMM"
     return o.string(from: d)
+}
+
+/// Nome del comportamento nella lingua dell'app, dal codice (comportamenti.TYPE_TITLE); un codice sconosciuto resta
+/// il titolo dato dallo script.
+func behaviourTypeTitle(_ o: [String: Any]) -> String {
+    let titles = ["entra": L("entra nella proprietà"), "esce": L("esce dalla proprietà"), "passa": L("passa"),
+                  "si_ferma": L("si ferma"), "arriva": L("arriva"), "riparte": L("riparte"),
+                  "passa_veicolo": L("passa")]
+    return (o["tipo"] as? String).flatMap { titles[$0] } ?? (o["titolo_tipo"] as? String ?? "")
 }
 
 func behaviourTime(_ s: String?) -> String {
@@ -41,13 +51,14 @@ struct BehaviourStatusBox: View {
                 let cls = w["classificazioni"] as? [[String: Any]] ?? []
                 VStack(alignment: .leading, spacing: 6) {
                     if !cls.isEmpty {
-                        Label("Analisi di \(behaviourDay(w["giornata"] as? String)) in attesa: \(cls.count == 1 ? "serve 1 classificazione" : "servono \(cls.count) classificazioni")",
+                        Label(L("Analisi di %@ in attesa: %@", behaviourDay(w["giornata"] as? String),
+                                cls.count == 1 ? L("serve 1 classificazione") : L("servono %lld classificazioni", cls.count)),
                               systemImage: "hourglass").font(.callout.weight(.semibold)).foregroundStyle(warningColor)
                         Text("Parte da sola appena gli eventi con persone e veicoli di quella giornata sono classificati.")
                             .font(.caption).foregroundStyle(.secondary)
                         ForEach(Array(cls.prefix(12).enumerated()), id: \.offset) { _, x in
                             HStack(spacing: 8) {
-                                Text("\(behaviourTime(x["inizio"] as? String)) · \(x["camera"] as? String ?? "") · \((x["specie"] as? String) == "veicolo" ? "veicolo" : "persona")")
+                                Text("\(behaviourTime(x["inizio"] as? String)) · \(x["camera"] as? String ?? "") · \((x["specie"] as? String) == "veicolo" ? L("veicolo") : L("persona"))")
                                     .font(.caption.monospacedDigit())
                                 Button("Classifica…") { if let e = x["evento"] as? String { openForensicForEvent(named: e) } }
                                     .controlSize(.mini)
@@ -89,7 +100,7 @@ final class BehaviourArchiveModel: ObservableObject {
             guard let self else { return }
             self.loading = false
             guard let d = o as? [String: Any], d["errore"] == nil else {
-                self.error = "Non riesco a leggere le analisi." + (scriptErrorText("comportamenti.py").map { " \($0)" } ?? "")
+                self.error = L("Non riesco a leggere le analisi.") + (scriptErrorText("comportamenti.py").map { " \($0)" } ?? "")
                 return
             }
             self.error = nil
@@ -115,9 +126,10 @@ final class BehaviourArchiveModel: ObservableObject {
             guard let self else { return }
             self.busy = false
             if let e = o?["errore"] as? String { self.error = e; return }
-            guard o != nil else { self.error = "Archiviazione non riuscita." + (scriptErrorText("comportamenti.py").map { " \($0)" } ?? ""); return }
+            guard o != nil else { self.error = L("Archiviazione non riuscita.") + (scriptErrorText("comportamenti.py").map { " \($0)" } ?? ""); return }
             let n = (o?["tenute"] as? NSNumber)?.intValue ?? 0
-            self.notice = "Analisi di \(behaviourDay(g)) archiviata: \(n == 1 ? "1 prova tenuta" : "\(n) prove tenute"). Gli altri file tornano alla rotazione; i comportamenti restano nel Quadro."
+            self.notice = L("Analisi di %@ archiviata: %@. Gli altri file tornano alla rotazione; i comportamenti restano nel Quadro.",
+                            behaviourDay(g), n == 1 ? L("1 prova tenuta") : L("%lld prove tenute", n))
             self.keep[g] = nil
             self.day = nil
             self.load()
@@ -159,7 +171,7 @@ struct BehaviourArchiveView: View {
                         Picker("Giornata", selection: Binding(get: { model.day ?? "" }, set: { model.open($0) })) {
                             ForEach(Array(model.days.reversed().enumerated()), id: \.offset) { _, d in
                                 let g = d["giornata"] as? String ?? ""
-                                Text("\(behaviourDay(g)) · \((d["osservazioni"] as? NSNumber)?.intValue ?? 0) comportamenti").tag(g)
+                                Text(L("%@ · %lld comportamenti", behaviourDay(g), (d["osservazioni"] as? NSNumber)?.intValue ?? 0)).tag(g)
                             }
                         }
                         .frame(maxWidth: 420)
@@ -172,7 +184,7 @@ struct BehaviourArchiveView: View {
                 Divider()
                 HStack {
                     let k = model.keep[g]?.count ?? 0
-                    Text(k == 0 ? "Nessuna prova scelta: archiviando non si tiene nessun filmato." : (k == 1 ? "1 prova da tenere" : "\(k) prove da tenere"))
+                    Text(k == 0 ? L("Nessuna prova scelta: archiviando non si tiene nessun filmato.") : (k == 1 ? L("1 prova da tenere") : L("%lld prove da tenere", k)))
                         .font(.callout).foregroundStyle(.secondary)
                     Spacer()
                     Button("Archivia…") { confirm = true }.buttonStyle(.borderedProminent).disabled(model.busy)
@@ -184,9 +196,9 @@ struct BehaviourArchiveView: View {
                 } message: {
                     let k = model.keep[g]?.count ?? 0
                     let others = max(0, proofs.filter { ($0["scelta"] as? String) == "proposta" }.count - k)
-                    Text("\(k == 0 ? "Nessuna prova viene tenuta" : k == 1 ? "1 prova viene copiata" : "\(k) prove vengono copiate") nell'archivio permanente. "
-                         + (others > 0 ? "Le altre \(others) non servono più e la rotazione delle registrazioni le cancella. " : "")
-                         + "I comportamenti della giornata restano tutti nel Quadro e nelle analisi successive. Non si può annullare.")
+                    Text(L("%@ nell'archivio permanente. ", k == 0 ? L("Nessuna prova viene tenuta") : k == 1 ? L("1 prova viene copiata") : L("%lld prove vengono copiate", k))
+                         + (others > 0 ? L("Le altre %lld non servono più e la rotazione delle registrazioni le cancella. ", others) : "")
+                         + L("I comportamenti della giornata restano tutti nel Quadro e nelle analisi successive. Non si può annullare."))
                 }
             }
         }
@@ -194,10 +206,10 @@ struct BehaviourArchiveView: View {
     }
 
     @ViewBuilder func dayBody(_ g: String) -> some View {
-        let groups: [(String, String, Color)] = [("fuori_abitudine", "Fuori dal solito", warningColor),
-                                                  ("nuovo", "Nuovi", .blue), ("gia_visto", "Già visti", .secondary),
-                                                  ("abitudine", "Come al solito", .green)]
-        Text("Eseguita \(elementTime(model.view["eseguita_il"] as? String)) · \(obs.count == 1 ? "1 comportamento" : "\(obs.count) comportamenti")")
+        let groups: [(String, String, Color)] = [("fuori_abitudine", L("Fuori dal solito"), warningColor),
+                                                  ("nuovo", L("Nuovi"), .blue), ("gia_visto", L("Già visti"), .secondary),
+                                                  ("abitudine", L("Come al solito"), .green)]
+        Text(L("Eseguita %@ · %@", elementTime(model.view["eseguita_il"] as? String), obs.count == 1 ? L("1 comportamento") : L("%lld comportamenti", obs.count)))
             .font(.caption).foregroundStyle(.secondary)
         if obs.isEmpty {
             Text("Nessun comportamento di persone o veicoli in questa giornata.").foregroundStyle(.secondary)
@@ -209,10 +221,10 @@ struct BehaviourArchiveView: View {
                     ForEach(Array(rows.enumerated()), id: \.offset) { _, o in obsRow(o, g) }
                 }
                 if key == "abitudine" {
-                    DisclosureGroup("\(title) (\(rows.count))") { content }.font(.headline)
+                    DisclosureGroup(L("%@ (%lld)", title, rows.count)) { content }.font(.headline)
                 } else {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("\(title) (\(rows.count))").font(.headline).foregroundStyle(tint)
+                        Text(L("%@ (%lld)", title, rows.count)).font(.headline).foregroundStyle(tint)
                         content
                     }
                 }
@@ -225,9 +237,9 @@ struct BehaviourArchiveView: View {
     }
 
     func extraText(_ o: [String: Any]) -> String {
-        var x: [String] = [(o["telecamere"] as? [String])?.joined(separator: " e ") ?? o["camera"] as? String ?? ""]
-        if let d = (o["durata_s"] as? NSNumber)?.doubleValue, d >= 5 { x.append("in vista \(behaviourDuration(d))") }
-        if let m = (o["permanenza_min"] as? NSNumber)?.doubleValue { x.append("permanenza \(behaviourDuration(m * 60))") }
+        var x: [String] = [(o["telecamere"] as? [String])?.joined(separator: " " + L("e") + " ") ?? o["camera"] as? String ?? ""]
+        if let d = (o["durata_s"] as? NSNumber)?.doubleValue, d >= 5 { x.append(L("in vista %@", behaviourDuration(d))) }
+        if let m = (o["permanenza_min"] as? NSNumber)?.doubleValue { x.append(L("permanenza %@", behaviourDuration(m * 60))) }
         return x.joined(separator: " · ")
     }
 
@@ -244,7 +256,7 @@ struct BehaviourArchiveView: View {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {
                     Text(chi["titolo"] as? String ?? "").font(.callout.weight(.semibold))
-                    Text(o["titolo_tipo"] as? String ?? "").font(.callout)
+                    Text(behaviourTypeTitle(o)).font(.callout)
                     Text("alle \(behaviourTime(o["inizio"] as? String))").font(.callout.monospacedDigit())
                     if (o["notte"] as? NSNumber)?.boolValue == true {
                         Text("notte fonda").font(.caption2.weight(.semibold)).foregroundStyle(.white)
@@ -377,7 +389,7 @@ final class BehaviourOverviewModel: ObservableObject {
             guard let self else { return }
             self.loading = false
             guard let d = o as? [String: Any], d["errore"] == nil else {
-                self.error = "Non riesco a leggere il quadro." + (scriptErrorText("comportamenti.py").map { " \($0)" } ?? "")
+                self.error = L("Non riesco a leggere il quadro.") + (scriptErrorText("comportamenti.py").map { " \($0)" } ?? "")
                 return
             }
             self.error = nil
@@ -452,7 +464,7 @@ struct BehaviourOverviewView: View {
                         .padding(.horizontal, 6).padding(.vertical, 1).background(Color.secondary.opacity(0.15), in: Capsule())
                 }
                 Spacer()
-                Text("\((e["volte"] as? NSNumber)?.intValue ?? 0) volte · ultima \(behaviourDay(e["ultima"] as? String, long: false))")
+                Text(L("%lld volte · ultima %@", (e["volte"] as? NSNumber)?.intValue ?? 0, behaviourDay(e["ultima"] as? String, long: false)))
                     .font(.caption).foregroundStyle(.secondary)
                 if (chi["radice"] as? String)?.hasPrefix("A-") == true || chi["identita"] as? Bool == true {
                     Button("Apri la scheda") {
@@ -464,13 +476,14 @@ struct BehaviourOverviewView: View {
                 }
             }
             if let p = e["permanenza"] as? [String: Any], let med = (p["mediana_min"] as? NSNumber)?.doubleValue {
-                Text("Permanenza: di solito \(behaviourDuration(med * 60)) (\((p["volte"] as? NSNumber)?.intValue ?? 0) volte, da \(behaviourDuration(((p["da_min"] as? NSNumber)?.doubleValue ?? 0) * 60)) a \(behaviourDuration(((p["a_min"] as? NSNumber)?.doubleValue ?? 0) * 60)))")
+                Text(L("Permanenza: di solito %@ (%lld volte, da %@ a %@)", behaviourDuration(med * 60), (p["volte"] as? NSNumber)?.intValue ?? 0,
+                       behaviourDuration(((p["da_min"] as? NSNumber)?.doubleValue ?? 0) * 60), behaviourDuration(((p["a_min"] as? NSNumber)?.doubleValue ?? 0) * 60)))
                     .font(.callout)
             }
             ForEach(Array(hab.enumerated()), id: \.offset) { _, h in
                 HStack(spacing: 6) {
                     Image(systemName: (h["interrotta"] as? Bool) == true ? "pause.circle" : "repeat").foregroundStyle((h["interrotta"] as? Bool) == true ? Color.secondary : Color.green)
-                    Text("\(h["titolo_tipo"] as? String ?? ""): \(h["testo"] as? String ?? "")\((h["interrotta"] as? Bool) == true ? " · non succede da più di 14 giorni" : "")")
+                    Text("\(behaviourTypeTitle(h)): \(h["testo"] as? String ?? "")\((h["interrotta"] as? Bool) == true ? " · " + L("non succede da più di 14 giorni") : "")")
                         .font(.callout).fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -478,7 +491,7 @@ struct BehaviourOverviewView: View {
                 DisclosureGroup("Altre volte, non ancora abitudine (\(rec.count))") {
                     ForEach(Array(rec.enumerated()), id: \.offset) { _, h in
                         let gs = (h["giornate"] as? [String] ?? []).map { behaviourDay($0, long: false) }.joined(separator: ", ")
-                        Text("\(h["titolo_tipo"] as? String ?? "") verso le \((h["fascia"] as? [String])?.first ?? "") · \(gs)")
+                        Text(L("%@ verso le %@ · %@", behaviourTypeTitle(h), (h["fascia"] as? [String])?.first ?? "", gs))
                             .font(.caption).frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }

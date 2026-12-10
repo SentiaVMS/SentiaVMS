@@ -36,6 +36,7 @@ BASE = Path(__file__).resolve().parent
 if str(BASE) not in sys.path:   # l'app lancia gli script con python -I
     sys.path.insert(0, str(BASE))
 import percorsi  # noqa: E402
+from lingua import t  # noqa: E402
 CONFIG = percorsi.config()
 CHATS = percorsi.dato("telegram_chat.json")   # nome utente (minuscolo, senza @) -> chat_id
 _lock = threading.Lock()
@@ -79,11 +80,11 @@ def user_entries(cfg: dict) -> list[dict]:
         e["sessione"] = False if full else bool(e.get("sessione", False))
         # telecamere: «tutte» solo se scritto esplicitamente (o per chi ha i comandi senza elenco); un vicino senza
         # elenco non vede nulla (revisione del 21/11: mai foto delle interne per sbaglio)
-        t = e.get("telecamere")
-        if full or t == "tutte" or t == ["tutte"] or (t is None and e["comandi"]):
+        tl = e.get("telecamere")
+        if full or tl == "tutte" or tl == ["tutte"] or (tl is None and e["comandi"]):
             e["telecamere"] = "tutte"
         else:
-            e["telecamere"] = [str(x) for x in t] if isinstance(t, list) else []
+            e["telecamere"] = [str(x) for x in tl] if isinstance(tl, list) else []
         out.append(e)
     return out
 
@@ -94,10 +95,10 @@ _LENS = re.compile(r" (obiettivo \d+|superiore|inferiore)$")     # come sorvegli
 def sees(entry: dict, camera: str | None) -> bool:
     """L'utente vede gli eventi di questa telecamera? Nome esatto della camera o della camera fisica (EZVIZ a 2
     obiettivi: «EZVIZ 1 superiore» -> «EZVIZ 1»); mai per prefisso («Telecamera 1» non e' «Telecamera 12»)."""
-    t = entry.get("telecamere", "tutte")
-    if camera is None or t == "tutte":
+    tl = entry.get("telecamere", "tutte")
+    if camera is None or tl == "tutte":
         return True
-    return camera in t or _LENS.sub("", camera) in t
+    return camera in tl or _LENS.sub("", camera) in tl
 
 
 def users(cfg: dict) -> list[str]:
@@ -327,7 +328,7 @@ def notify_photo(cfg: dict, photo: Path, caption: str, camera: str | None = None
 
 def notify_video(cfg: dict, video: Path, caption: str, camera: str | None = None, skip_need: str | None = None):
     if video.stat().st_size > MAX_VIDEO:
-        send_async(cfg, "sendMessage", {"text": caption + "\n(spezzone troppo grande per Telegram: lo trovi sul Mac in «Eventi e registrazioni»)"}, None,
+        send_async(cfg, "sendMessage", {"text": caption + "\n" + t("(spezzone troppo grande per Telegram: lo trovi sul Mac in «Eventi e registrazioni»)")}, None,
                    "messaggio", None, camera, skip_need)
     else:
         send_async(cfg, "sendVideo", {"caption": caption, "supports_streaming": "true"},
@@ -604,13 +605,13 @@ def close_all(note: str | None = None, max_s: float = 5.0):
     """Arresto del servizio: le domande con pulsanti ancora aperte (allarme, avvisi delle automazioni, menu del bot)
     vivono solo in memoria e dopo il riavvio non valgono piu'. Si tolgono i pulsanti lasciando il testo originale con
     la nota in fondo; si aspetta al massimo max_s secondi (l'arresto non deve bloccarsi per la rete)."""
-    note = (note or f"Servizio fermato o riavviato alle {time.strftime('%H:%M')}: questa domanda non vale più "
-                    "(per l'allarme usa l'app della centrale).").strip()
+    note = (note or t("Servizio fermato o riavviato alle {ora}: questa domanda non vale più (per l'allarme usa l'app della centrale).",
+                      ora=time.strftime('%H:%M'))).strip()
     todo = []
-    for t, e in list(_asks.items()):
+    for tok_, e in list(_asks.items()):
         if e.get("full"):
             continue                             # classificazione: la chiude classifica.close_open all'avvio
-        if _asks.pop(t, None) is None:
+        if _asks.pop(tok_, None) is None:
             continue
         e["fatto"] = True
         if e["messages"]:
@@ -694,24 +695,23 @@ def start_poller(cfg: dict):
                                 threading.Thread(target=_text_handler, args=(chat,), daemon=True).start()
                             elif chat in resolve(cfg, None)[0]:
                                 # vicino che collabora: niente menu (comandi della casa), solo una spiegazione
-                                threading.Thread(target=send_to, args=(cfg, chat, (
-                                    "Ricevi le foto degli eventi delle telecamere che ti sono state condivise. "
-                                    "Grazie!")),
+                                threading.Thread(target=send_to, args=(cfg, chat, t(
+                                    "Ricevi le foto degli eventi delle telecamere che ti sono state condivise. Grazie!")),
                                     daemon=True).start()
                             else:
                                 log.warning("Telegram: messaggio da una chat non autorizzata (%s): ignorato", chat)
                     cq = item.get("callback_query")
                     if cq:
                         _on_button(tok, cfg, cq)
-                for t, e in list(_asks.items()):  # domande scadute
+                for tok_, e in list(_asks.items()):  # domande scadute
                     if time.time() > e["scade"]:
                         if e.get("on_expire"):
                             e["scade"] = float("inf")      # on_expire aggiorna i messaggi e poi chiama finish_ask
-                            threading.Thread(target=e["on_expire"], args=(t,), daemon=True).start()
+                            threading.Thread(target=e["on_expire"], args=(tok_,), daemon=True).start()
                         else:
                             # testo originale (camera, ora) + esito: la cronologia resta leggibile
-                            close_ask(t, f"{e['text']}\n\n(scaduta: nessuna risposta in tempo)" if e.get("text")
-                                      else "(scaduto) nessuna risposta in tempo")
+                            close_ask(tok_, f"{e['text']}\n\n" + t("(scaduta: nessuna risposta in tempo)") if e.get("text")
+                                      else t("(scaduto) nessuna risposta in tempo"))
             except Exception as e:
                 log.warning("Telegram: lettura risposte: %s", e)
                 time.sleep(5)
@@ -726,7 +726,7 @@ def _on_button(tok: str, cfg: dict, cq: dict):
     entry = _asks.get(token)
     allowed, _ = resolve(cfg, (entry or {}).get("need"), (entry or {}).get("camera"))
     if chat not in allowed:
-        answer_button(cfg, cq["id"], "Non autorizzato")
+        answer_button(cfg, cq["id"], t("Non autorizzato"))
         log.warning("Telegram: pulsante premuto da una chat non autorizzata (%s)", chat)
         return
     now = time.time()
@@ -737,7 +737,7 @@ def _on_button(tok: str, cfg: dict, cq: dict):
         for k in sorted(_seen_cq, key=_seen_cq.get)[:1000]:
             _seen_cq.pop(k, None)
     if not entry or entry["fatto"]:
-        answer_button(cfg, cq["id"], "Richiesta già chiusa o scaduta")
+        answer_button(cfg, cq["id"], t("Richiesta già chiusa o scaduta"))
         return
     if entry.get("full"):
         # classificazione: il gestore riceve chat e messaggio e risponde da se' al pulsante (piu' passi)
@@ -752,7 +752,7 @@ def _on_button(tok: str, cfg: dict, cq: dict):
     # perdere la pressione (es. «Suona allarme»), che Telegram non riconsegna
     threading.Thread(target=entry["handler"], args=(action, "@" + user if not str(user).lstrip("-").isdigit() else user),
                      daemon=True).start()
-    answer_button(cfg, cq["id"], (entry.get("hints") or {}).get(action.partition(":")[0]) or "Ricevuto")
+    answer_button(cfg, cq["id"], (entry.get("hints") or {}).get(action.partition(":")[0]) or t("Ricevuto"))
 
 
 # --------------------------------------------------------------------------- uso da terminale
@@ -762,15 +762,15 @@ def _test() -> int:
     s = settings(cfg)
     tok = str(s.get("bot_token", "")).strip()
     if not tok or "INSERISCI" in tok:
-        print("Manca il codice del bot: crealo con @BotFather e incollalo in «Codice del bot».")
+        print(t("Manca il codice del bot: crealo con @BotFather e incollalo in «Codice del bot»."))
         return 1
     me = _call(tok, "getMe")
     if not me.get("ok"):
-        print("Codice del bot non valido:", me.get("description"))
+        print(t("Codice del bot non valido:"), me.get("description"))
         return 1
     bot = "@" + me["result"].get("username", "?")
     if not users(cfg):
-        print(f"Bot {bot} ok. Manca almeno una persona in «Chi riceve le notifiche» (es. @mario).")
+        print(t("Bot {bot} ok. Manca almeno una persona in «Chi riceve le notifiche» (es. @mario).", bot=bot))
         return 1
     chats, missing = resolve(cfg)
     lines = [f"Bot {bot}"]
@@ -778,19 +778,19 @@ def _test() -> int:
     # una riga per persona (il nome, non il numero della chat): chi l'ha ricevuto si capisce subito
     for u in users(cfg):
         if u in missing:
-            lines.append(f"{u}: non collegato. Deve aprire {bot} in Telegram e premere Avvia, poi riprova.")
+            lines.append(t("{u}: non collegato. Deve aprire {bot} in Telegram e premere Avvia, poi riprova.", u=u, bot=bot))
             continue
         chat = resolve_one(cfg, u)
         if not chat or chat in sent:
             continue
         sent.add(chat)
-        r = _call(tok, "sendMessage", {"chat_id": chat, "text": "SentiaVMS: messaggio di prova. Le notifiche arriveranno qui."})
-        lines.append(f"{u}: " + ("messaggio inviato" if r.get("ok") else "errore: " + str(r.get("description"))))
+        r = _call(tok, "sendMessage", {"chat_id": chat, "text": t("SentiaVMS: messaggio di prova. Le notifiche arriveranno qui.")})
+        lines.append(f"{u}: " + (t("messaggio inviato") if r.get("ok") else t("errore:") + " " + str(r.get("description"))))
     for chat in chats:
         if chat not in sent:        # abbinata ma non trovata per nome (non dovrebbe succedere): numero della chat
             sent.add(chat)
-            r = _call(tok, "sendMessage", {"chat_id": chat, "text": "SentiaVMS: messaggio di prova. Le notifiche arriveranno qui."})
-            lines.append(f"chat {chat}: " + ("messaggio inviato" if r.get("ok") else "errore: " + str(r.get("description"))))
+            r = _call(tok, "sendMessage", {"chat_id": chat, "text": t("SentiaVMS: messaggio di prova. Le notifiche arriveranno qui.")})
+            lines.append(f"chat {chat}: " + (t("messaggio inviato") if r.get("ok") else t("errore:") + " " + str(r.get("description"))))
     print("\n".join(lines))
     return 0 if chats and not missing else 1
 
@@ -803,24 +803,24 @@ def _verify() -> dict:
         cfg = json.loads(CONFIG.read_text())
         tok = str(settings(cfg).get("bot_token", "")).strip()
         if not tok or "INSERISCI" in tok:
-            out["errore"] = "Manca il codice del bot: crealo con @BotFather e incollalo in «Codice del bot»."
+            out["errore"] = t("Manca il codice del bot: crealo con @BotFather e incollalo in «Codice del bot».")
             return out
         me = _call(tok, "getMe", timeout=20)
         if not me.get("ok"):
-            out["errore"] = "Codice del bot non valido: " + str(me.get("description") or "nessuna risposta")
+            out["errore"] = t("Codice del bot non valido: {motivo}", motivo=str(me.get("description") or t("nessuna risposta")))
             return out
         out["bot"] = "@" + str((me.get("result") or {}).get("username") or "?")
         names = users(cfg)
         if not names:
-            out["errore"] = "Manca almeno una persona in «Chi riceve le notifiche» (es. @mario)."
+            out["errore"] = t("Manca almeno una persona in «Chi riceve le notifiche» (es. @mario).")
             return out
         _, missing = resolve(cfg)
         for u in names:
-            out["righe"].append(f"{u}: non collegato, deve aprire il bot e premere Avvia" if u in missing
-                                else f"{u}: collegato")
+            out["righe"].append(t("{u}: non collegato, deve aprire il bot e premere Avvia", u=u) if u in missing
+                                else t("{u}: collegato", u=u))
         out["ok"] = not missing
     except Exception as e:
-        out["errore"] = f"Verifica non riuscita: {e}"
+        out["errore"] = t("Verifica non riuscita: {e}", e=e)
     return out
 
 

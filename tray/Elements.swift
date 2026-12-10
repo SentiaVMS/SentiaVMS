@@ -11,13 +11,13 @@ let elementGroups = ["familiari", "vicini", "sconosciuti", "animali", "oggetti",
 
 func elementGroupTitle(_ g: String?) -> String {
     switch g {
-    case "familiari": return "Familiari"
-    case "vicini": return "Vicini"
-    case "sconosciuti": return "Sconosciuti"
-    case "animali": return "Animali"
-    case "oggetti": return "Oggetti"
-    case "disturbi": return "Disturbo"
-    default: return "Non classificato"
+    case "familiari": return L("Familiari")
+    case "vicini": return L("Vicini")
+    case "sconosciuti": return L("Sconosciuti")
+    case "animali": return L("Animali")
+    case "oggetti": return L("Oggetti")
+    case "disturbi": return L("Disturbo")
+    default: return L("Non classificato")
     }
 }
 
@@ -36,21 +36,29 @@ func absorbElementNumbers(_ o: Any?) {
 /// elementi.display_name. Il codice A-…/R-… solo nel dettaglio dell'identita'. Mai da salvare come nome.
 func elementName(_ nome: String?, _ gruppo: String?, _ id: String, vehicle: Bool = false) -> String {
     if let nome, !nome.isEmpty { return nome }
-    let num = elementNumbers[id].map { " \($0)" } ?? ""
+    let num = elementNumbers[id]
     if vehicle {      // veicoli (26/11): stesse parole ovunque, il gruppo dice di chi e' il veicolo
         guard gruppo != nil, id.hasPrefix("A-") || id.hasPrefix("R-") else { return groupTitle(gruppo, vehicle: true) }
-        let one: [String: String] = ["familiari": "Veicolo di casa", "vicini": "Veicolo di un vicino",
-                                     "sconosciuti": "Veicolo sconosciuto"]
-        if let w = one[gruppo ?? ""] { return num.isEmpty ? w : "\(w) n.\(num)" }
+        // (multilingua) una frase intera per gruppo, con e senza numero: «Veicolo di casa n. 3»
+        let one: [String: (String, (Int) -> String)] = [
+            "familiari": (L("Veicolo di casa"), { L("Veicolo di casa n. %lld", $0) }),
+            "vicini": (L("Veicolo di un vicino"), { L("Veicolo di un vicino n. %lld", $0) }),
+            "sconosciuti": (L("Veicolo sconosciuto"), { L("Veicolo sconosciuto n. %lld", $0) })]
+        if let w = one[gruppo ?? ""] { return num.map(w.1) ?? w.0 }
         // animali / oggetti: come le altre identita' qui sotto
     }
     // senza gruppo o proposta di solo gruppo: il nome del gruppo; altrimenti ogni identita' col suo numero, anche
     // quella di una sola immagine (R-…), cosi' due vicini diversi non sembrano la stessa proposta
     guard gruppo != nil, id.hasPrefix("A-") || id.hasPrefix("R-") else { return elementGroupTitle(gruppo) }
-    let one: [String: String] = ["familiari": "Familiare", "vicini": "Vicino", "sconosciuti": "Sconosciuto",
-                                 "animali": "Animale", "oggetti": "Oggetto"]
+    // (multilingua) una frase intera per gruppo, con e senza numero: «Vicino senza nome 3»
+    let one: [String: (String, (Int) -> String)] = [
+        "familiari": (L("Familiare senza nome"), { L("Familiare senza nome %lld", $0) }),
+        "vicini": (L("Vicino senza nome"), { L("Vicino senza nome %lld", $0) }),
+        "sconosciuti": (L("Sconosciuto senza nome"), { L("Sconosciuto senza nome %lld", $0) }),
+        "animali": (L("Animale senza nome"), { L("Animale senza nome %lld", $0) }),
+        "oggetti": (L("Oggetto senza nome"), { L("Oggetto senza nome %lld", $0) })]
     guard let w = one[gruppo ?? ""] else { return elementGroupTitle(gruppo) }
-    return "\(w) senza nome\(num)"
+    return num.map(w.1) ?? w.0
 }
 
 func elementGroupColor(_ g: String?) -> Color {
@@ -136,12 +144,12 @@ struct EDet: Identifiable {
 
     var kindLabel: String {
         switch specie {
-        case "veicolo": return [tipoVeicolo, colore, targa].compactMap { $0 }.joined(separator: " · ").ifEmpty("Veicolo")
+        case "veicolo": return [tipoVeicolo, colore, targa].compactMap { $0 }.joined(separator: " · ").ifEmpty(L("Veicolo"))
         case "animale":
-            let it = ["dog": "cane", "cat": "gatto", "bird": "uccello", "horse": "cavallo", "sheep": "pecora", "cow": "mucca"]
-            return animale.map { "Animale (sembra: \(it[$0] ?? $0))" } ?? "Animale"
-        case "oggetto": return "Oggetto"
-        default: return "Figura"
+            let it = ["dog": L("cane"), "cat": L("gatto"), "bird": L("uccello"), "horse": L("cavallo"), "sheep": L("pecora"), "cow": L("mucca")]
+            return animale.map { L("Animale (sembra: %@)", it[$0] ?? $0) } ?? L("Animale")
+        case "oggetto": return L("Oggetto")
+        default: return L("Figura")
         }
     }
 }
@@ -170,12 +178,18 @@ func elementIoU(_ a: [Double], _ b: [Double]) -> Double {
 
 /// Errore di lettura dell'archivio da mostrare al posto di un elenco vuoto (con la coda dell'errore dello script).
 func elementsReadError(_ script: String = "elementi.py") -> String {
-    "Non riesco a leggere l'archivio degli elementi." + (scriptErrorText(script).map { " \($0)" } ?? "")
+    L("Non riesco a leggere l'archivio degli elementi.") + (scriptErrorText(script).map { " \($0)" } ?? "")
 }
 
 /// Messaggio di un'operazione non riuscita: errore restituito dallo script o coda del suo errore.
 func elementsFailure(_ o: Any?, _ script: String = "elementi.py") -> String {
-    (o as? [String: Any])?["errore"] as? String ?? scriptErrorText(script) ?? "Operazione non riuscita."
+    (o as? [String: Any])?["errore"] as? String ?? scriptErrorText(script) ?? L("Operazione non riuscita.")
+}
+
+/// Messaggio da mostrare in rosso: in italiano gli errori cominciano con «Non»; nelle altre lingue con la traduzione
+/// dell'inizio di «Non sono riuscito…» (multilingua: prima bastava guardare «Non»).
+func elementsIsFailure(_ m: String) -> Bool {
+    m.hasPrefix("Non") || m.hasPrefix(L("Non sono riuscito", contesto: "inizio dei messaggi di errore"))
 }
 
 // ---------------------------------------------------------------- ritagli e fotogrammi dal filmato
@@ -291,7 +305,7 @@ struct EClipSheet: View {
         VStack(spacing: 8) {
             if let player { PlayerView(player: player) } else { ProgressView() }
             HStack {
-                Text(clip.at > 0 ? "Il filmato parte poco prima dell'istante della figura." : "Il filmato parte dall'inizio.")
+                Text(clip.at > 0 ? L("Il filmato parte poco prima dell'istante della figura.") : L("Il filmato parte dall'inizio."))
                     .font(.caption).foregroundStyle(.secondary)
                 Spacer()
                 Button("Apri in un'altra app") { player?.pause(); NSWorkspace.shared.open(URL(fileURLWithPath: clip.path)) }
@@ -497,7 +511,7 @@ final class ElementsClassifyModel: ObservableObject {
         runAppScriptInput("elementi.py", ["--correggi", d.id], input: [:]) { [weak self] o in
             guard let self else { return }
             if o?["audit"] == nil {
-                self.message = "Non sono riuscito a correggere: \((o?["errore"] as? String) ?? scriptErrorText("elementi.py") ?? "errore")"
+                self.message = L("Non sono riuscito a correggere: %@", (o?["errore"] as? String) ?? scriptErrorText("elementi.py") ?? L("errore"))
                 return
             }
             // le scelte non ancora salvate delle altre figure restano (la riapertura della scheda le azzerava)
@@ -671,27 +685,29 @@ final class ElementsClassifyModel: ObservableObject {
             self.separatingCard = nil
             let r = o as? [String: Any] ?? [:]
             var m: String?
+            var failed = false      // (multilingua: prima si guardava se il testo cominciava con «Non»)
             if (r["errori"] as? Int ?? 0) > 0 || r.isEmpty {
-                m = "Non sono riuscito a separare le persone di questa scena."
+                failed = true
+                m = L("Non sono riuscito a separare le persone di questa scena.")
                     + (scriptErrorText("elementi_figure.py").map { " \($0)" } ?? "")
             } else if (r["eventi"] as? Int ?? 0) == 0 {
                 // evento saltato (spezzone non piu' sul disco, gia' separato...): non si sa quante persone ci sono
-                m = "Evento non esaminato: spezzone non più disponibile o persone già separate."
+                m = L("Evento non esaminato: spezzone non più disponibile o persone già separate.")
             } else if (r["rilevazioni"] as? Int ?? 0) == 0 {
-                m = "Nel filmato si vede una sola persona: resta una figura sola."
+                m = L("Nel filmato si vede una sola persona: resta una figura sola.")
             }
             let keep = c.id
             guard self.selected == keep, self.picked.count <= 1 else {
                 // nel frattempo si classifica un'altra scheda: resta aperta con le sue scelte (load non la riapre);
                 // l'esito in alto, con «Apri»
-                let when = "Scena delle \(elementTime(c.inizio)) (\(c.camera))"
-                let esito = m.map { "\(when): \($0)" } ?? "\(when): persone separate, ora si classificano una per una."
+                let when = L("Scena delle %@ (%@)", elementTime(c.inizio), c.camera)
+                let esito = m.map { "\(when): \($0)" } ?? L("%@: persone separate, ora si classificano una per una.", when)
                 if let old = self.saved, !old.audits.isEmpty, !self.undoing {
                     // un salvataggio ancora annullabile: si accoda l'esito e restano «Annulla» e il suo minuto
                     self.notify(ESavedNotice(text: old.text + "\n" + esito, audits: old.audits, card: old.card,
                                              openCard: keep, error: old.error))
                 } else {
-                    self.notify(ESavedNotice(text: esito, openCard: keep, error: m?.hasPrefix("Non") == true))
+                    self.notify(ESavedNotice(text: esito, openCard: keep, error: failed))
                 }
                 self.load()
                 return
@@ -739,12 +755,12 @@ final class ElementsClassifyModel: ObservableObject {
             guard let self else { return }
             self.undoing = false
             if o == nil || (o as? [String: Any])?["errore"] != nil {
-                self.saved = ESavedNotice(text: "Non sono riuscito ad annullare: \(elementsFailure(o))", error: true)
+                self.saved = ESavedNotice(text: L("Non sono riuscito ad annullare: %@", elementsFailure(o)), error: true)
                 return
             }
             // scelte non salvate sulla scheda aperta: non si salta altrove (le perderebbe), resta «Apri»
             let busy = !self.choices.isEmpty
-            self.notify(ESavedNotice(text: "Annullato: torna da classificare.", openCard: busy ? s.card : nil))
+            self.notify(ESavedNotice(text: L("Annullato: torna da classificare."), openCard: busy ? s.card : nil))
             self.load { if let k = s.card, !busy { self.show(k) } }
         }
     }
@@ -809,14 +825,15 @@ final class ElementsClassifyModel: ObservableObject {
             guard let self else { return }
             self.saving = false
             if o?["classificate"] == nil {
-                self.message = "Non sono riuscito a salvare: \(elementsFailure(o))"
+                self.message = L("Non sono riuscito a salvare: %@", elementsFailure(o))
                 return
             }
             let audits = (o?["audit"] as? [NSNumber])?.map(\.intValue) ?? []
             let titles = chosen.map { d in groupTitle(self.choices[d.id]?.gruppo, vehicle: d.specie == "veicolo") }
             let names = titles.reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
-            let what = all ? "Classificata come \(names.joined(separator: ", "))"
-                           : "\(chosen.count == 1 ? "1 figura classificata" : "\(chosen.count) figure classificate") come \(names.joined(separator: ", "))"
+            let list = names.joined(separator: ", ")
+            let what = all ? L("Classificata come %@", list)
+                           : chosen.count == 1 ? L("1 figura classificata come %@", list) : L("%lld figure classificate come %@", chosen.count, list)
             self.notify(ESavedNotice(text: "\(what) · \(elementTime(c.inizio)), \(c.camera).", audits: audits, card: c.id))
             if !all {       // restano figure da classificare: la scheda resta aperta
                 self.total -= items.count
@@ -904,7 +921,7 @@ final class ElementsClassifyModel: ObservableObject {
             guard let self else { return }
             self.saving = false
             if o?["classificate"] == nil {
-                self.message = "Non sono riuscito a salvare: \(elementsFailure(o))"
+                self.message = L("Non sono riuscito a salvare: %@", elementsFailure(o))
                 return
             }
             let ids = Set(cs.map(\.id))
@@ -914,7 +931,7 @@ final class ElementsClassifyModel: ObservableObject {
             let audits = (o?["audit"] as? [NSNumber])?.map(\.intValue) ?? []
             let t = proposal.map { $0.id.hasPrefix("gruppo:") ? groupTitle(g, vehicle: cs.allSatisfy { $0.todo.first?.specie == "veicolo" }) : $0.title }
                 ?? nome ?? groupTitle(g, vehicle: cs.allSatisfy { $0.todo.first?.specie == "veicolo" })
-            self.notify(ESavedNotice(text: (items.count == 1 ? "1 scheda classificata" : "\(items.count) schede classificate") + " come \(t).",
+            self.notify(ESavedNotice(text: items.count == 1 ? L("1 scheda classificata come %@.", t) : L("%lld schede classificate come %@.", items.count, t),
                                      audits: audits, card: cs.first?.id))
             self.load()
         }
@@ -927,20 +944,20 @@ final class ElementsClassifyModel: ObservableObject {
 func elementsGroupWarning(_ g: String?, vehicles: Int = 0, of total: Int = 0) -> String {
     switch g {
     case "oggetti":
-        return "Ogni immagine viene insegnata alla memoria della scena: in quel punto quell'aspetto non aprirà più eventi. Si può togliere dalla scheda «Imparati» con «Dimentica»."
+        return L("Ogni immagine viene insegnata alla memoria della scena: in quel punto quell'aspetto non aprirà più eventi. Si può togliere dalla scheda «Imparati» con «Dimentica».")
     case "familiari", "vicini":
-        let car = "I veicoli con la targa vengono riconosciuti e i loro passaggi riuniti da soli. I veicoli non inviano notifiche."
+        let car = L("I veicoli con la targa vengono riconosciuti e i loro passaggi riuniti da soli. I veicoli non inviano notifiche.")
         let people = g == "familiari"
-            ? "Le immagini servono a riconoscere i familiari: se il riconoscimento è sicuro, un familiare che entra in un'area «dentro» non viene segnalato come estraneo."
-            : "Le immagini servono a riconoscere i vicini nell'analisi forense. Un vicino che entra in un'area «dentro» fa partire comunque l'avviso «Estraneo nella proprietà»."
+            ? L("Le immagini servono a riconoscere i familiari: se il riconoscimento è sicuro, un familiare che entra in un'area «dentro» non viene segnalato come estraneo.")
+            : L("Le immagini servono a riconoscere i vicini nell'analisi forense. Un vicino che entra in un'area «dentro» fa partire comunque l'avviso «Estraneo nella proprietà».")
         if vehicles > 0 && vehicles >= total { return car }
         return vehicles > 0 ? people + " " + car : people
     case "animali":
-        return "Le immagini entrano fra gli animali conosciuti: in seguito eventi simili potranno essere scartati come animali."
+        return L("Le immagini entrano fra gli animali conosciuti: in seguito eventi simili potranno essere scartati come animali.")
     case "disturbi":
-        return "Nebbia, pioggia, insetti, riflessi: si scarta e basta. Non viene imparato (né fra gli oggetti né altrove) e le prove dell'indagine si tolgono; la foto e il filmato di un evento restano fino alla normale pulizia."
+        return L("Nebbia, pioggia, insetti, riflessi: si scarta e basta. Non viene imparato (né fra gli oggetti né altrove) e le prove dell'indagine si tolgono; la foto e il filmato di un evento restano fino alla normale pulizia.")
     default:
-        return "Si può correggere in seguito dalla pagina della persona o dell'elemento."
+        return L("Si può correggere in seguito dalla pagina della persona o dell'elemento.")
     }
 }
 
@@ -948,12 +965,12 @@ struct ElementsClassifyView: View {
     @ObservedObject var model: ElementsClassifyModel
 
     // solo i testi in parole semplici: le chiavi restano quelle di elementi.py
-    static let sources: [(String, String)] = [("tutte", "Tutte le provenienze"),
-                                              ("sorveglianza", "Eventi registrati (spezzoni e foto)"),
-                                              ("indagine", "Figure dubbie (indagine)"), ("veicoli", "Veicoli"),
-                                              ("scena", "Oggetti fermi da confermare")]
-    static let kinds: [(String, String)] = [("", "Tutti i tipi"), ("persona", "Persone"), ("animale", "Animali"),
-                                            ("veicolo", "Veicoli"), ("oggetto", "Oggetti")]
+    static let sources: [(String, String)] = [("tutte", L("Tutte le provenienze")),
+                                              ("sorveglianza", L("Eventi registrati (spezzoni e foto)")),
+                                              ("indagine", L("Figure dubbie (indagine)")), ("veicoli", L("Veicoli")),
+                                              ("scena", L("Oggetti fermi da confermare"))]
+    static let kinds: [(String, String)] = [("", L("Tutti i tipi")), ("persona", L("Persone")), ("animale", L("Animali")),
+                                            ("veicolo", L("Veicoli")), ("oggetto", L("Oggetti"))]
 
     var body: some View {
         HStack(spacing: 0) {
@@ -994,15 +1011,16 @@ struct ElementsClassifyView: View {
                 }
                 .listStyle(.sidebar)
                 if !firstLoading { VStack(alignment: .leading, spacing: 2) {
-                    Text("\(model.shownCards.count == 1 ? "1 scheda" : "\(model.shownCards.count) schede") · ⌘-clic o ⇧-clic per sceglierne più d'una")
+                    Text(model.shownCards.count == 1 ? L("1 scheda · ⌘-clic o ⇧-clic per sceglierne più d'una")
+                                                     : L("%lld schede · ⌘-clic o ⇧-clic per sceglierne più d'una", model.shownCards.count))
                     if model.older > 0 {
-                        Label(model.older == 1 ? "1 rilevazione più vecchia di \(model.days) giorni non è mostrata."
-                                              : "\(model.older) rilevazioni più vecchie di \(model.days) giorni non sono mostrate.",
+                        Label(model.older == 1 ? L("1 rilevazione più vecchia di %lld giorni non è mostrata.", model.days)
+                                              : L("%lld rilevazioni più vecchie di %lld giorni non sono mostrate.", model.older, model.days),
                               systemImage: "exclamationmark.triangle.fill").foregroundStyle(warningColor)
                     }
                     if model.noFiles > 0 {
-                        Label(model.noFiles == 1 ? "1 rilevazione non più classificabile: i file sono stati eliminati."
-                                                : "\(model.noFiles) rilevazioni non più classificabili: i file sono stati eliminati.",
+                        Label(model.noFiles == 1 ? L("1 rilevazione non più classificabile: i file sono stati eliminati.")
+                                                : L("%lld rilevazioni non più classificabili: i file sono stati eliminati.", model.noFiles),
                               systemImage: "exclamationmark.triangle.fill").foregroundStyle(warningColor)
                     }
                 }
@@ -1058,7 +1076,7 @@ struct ElementsClassifyView: View {
                 Button("Apri") { model.saved = nil; model.show(k) }.controlSize(.small)
             }
             if !n.audits.isEmpty {
-                Button("Annulla") { model.undoSaved() }.controlSize(.small).disabled(model.undoing)
+                Button(L("Annulla", contesto: "annulla una modifica")) { model.undoSaved() }.controlSize(.small).disabled(model.undoing)
                     .help("Le figure tornano da classificare, come prima del salvataggio")
             }
             Button { model.saved = nil } label: { Image(systemName: "xmark") }.buttonStyle(.borderless).help("Chiudi")
@@ -1072,11 +1090,11 @@ struct ElementsClassifyView: View {
 
     /// Titolo: il totale (tutte le provenienze) e, con un filtro attivo, quante schede si vedono.
     var headerTitle: String {
-        if firstLoading { return "Cerco cosa c'è da classificare…" }
-        if model.total == 0 { return "Niente da classificare" }
-        guard filtered else { return model.total == 1 ? "1 rilevazione da classificare" : "\(model.total) rilevazioni da classificare" }
+        if firstLoading { return L("Cerco cosa c'è da classificare…") }
+        if model.total == 0 { return L("Niente da classificare") }
+        guard filtered else { return model.total == 1 ? L("1 rilevazione da classificare") : L("%lld rilevazioni da classificare", model.total) }
         // con un filtro: forma corta (la colonna e' stretta)
-        return "\(model.total) da classificare · \(model.shownCards.count) mostrate"
+        return L("%lld da classificare · %lld mostrate", model.total, model.shownCards.count)
     }
 
     var filters: some View {
@@ -1108,10 +1126,10 @@ struct ElementsClassifyView: View {
     func cardSummary(_ c: ECard) -> String {
         let n = c.todo.count
         let kinds = Set(c.todo.map(\.specie))
-        let what = kinds == ["veicolo"] ? (n == 1 ? "veicolo" : "veicoli") : (n == 1 ? "figura" : "figure")
-        let hint = c.todo.compactMap { $0.proposte.first }.first.map { " · somiglia a \($0.title)" } ?? ""
-        if c.dets.count == 1, c.dets[0].daSeparare { return "più persone da separare\(hint)" }
-        return "\(n) \(what)\(hint)"
+        let what = kinds == ["veicolo"] ? (n == 1 ? L("1 veicolo") : L("%lld veicoli", n)) : (n == 1 ? L("1 figura") : L("%lld figure", n))
+        let hint = c.todo.compactMap { $0.proposte.first }.first.map { " · " + L("somiglia a %@", $0.title) } ?? ""
+        if c.dets.count == 1, c.dets[0].daSeparare { return L("più persone da separare") + hint }
+        return what + hint
     }
 }
 
@@ -1131,12 +1149,12 @@ struct ElementsBulkView: View {
             VStack(alignment: .leading, spacing: 12) {
                 Text("\(model.pickedCards.count) schede selezionate").font(.title3.weight(.semibold))
                 if others > 0 {
-                    Label(others == 1 ? "1 scheda ha più figure (o persone da separare) e resta fuori: classificala da sola."
-                                      : "\(others) schede hanno più figure (o persone da separare) e restano fuori: classificale una per una.",
+                    Label(others == 1 ? L("1 scheda ha più figure (o persone da separare) e resta fuori: classificala da sola.")
+                                      : L("%lld schede hanno più figure (o persone da separare) e restano fuori: classificale una per una.", others),
                           systemImage: "exclamationmark.triangle.fill")
                         .font(.callout).foregroundStyle(warningColor)
                 }
-                if let m = model.message { Text(m).foregroundStyle(m.hasPrefix("Non") ? .red : .secondary).font(.callout) }
+                if let m = model.message { Text(m).foregroundStyle(elementsIsFailure(m) ? .red : .secondary).font(.callout) }
                 if !cs.isEmpty {
                     if let p = model.commonProposal, p.id.hasPrefix("gruppo:") {
                         HStack(spacing: 8) {
@@ -1160,8 +1178,8 @@ struct ElementsBulkView: View {
                                             let left = has + ds.filter { d in !has.contains { $0.id == d.id } }
                                             if let d = left.first {
                                                 comparingBulk = ECompare(det: d, prop: x.prop, leftDets: left,
-                                                                         leftTitle: "Le \(cs.count) selezionate",
-                                                                         note: "Confronta le schede selezionate con le immagini già assegnate: «Unisci» le assegna tutte a questa identità (proposta per \(has.count) di \(cs.count)).")
+                                                                         leftTitle: L("Le %lld selezionate", cs.count),
+                                                                         note: L("Confronta le schede selezionate con le immagini già assegnate: «Unisci» le assegna tutte a questa identità (proposta per %lld di %lld).", has.count, cs.count))
                                             }
                                         }
                                     }
@@ -1209,9 +1227,10 @@ struct ElementsBulkView: View {
             }
             .padding(16)
         }
-        .confirmationDialog("Classificare \(cs.count == 1 ? "1 scheda" : "\(cs.count) schede") come \(groupTitle(asking, vehicle: carCount(model.bulkCards) == model.bulkCards.count))?",
+        .confirmationDialog(cs.count == 1 ? L("Classificare 1 scheda come %@?", groupTitle(asking, vehicle: carCount(model.bulkCards) == model.bulkCards.count))
+                                          : L("Classificare %lld schede come %@?", cs.count, groupTitle(asking, vehicle: carCount(model.bulkCards) == model.bulkCards.count)),
                             isPresented: Binding(get: { asking != nil }, set: { if !$0 { asking = nil } }), titleVisibility: .visible) {
-            Button("Classifica \(cs.count == 1 ? "1 scheda" : "le \(cs.count) schede")") {
+            Button(cs.count == 1 ? L("Classifica 1 scheda") : L("Classifica le %lld schede", cs.count)) {
                 if let g = asking { model.saveMany(gruppo: g) }
                 asking = nil
             }
@@ -1222,33 +1241,33 @@ struct ElementsBulkView: View {
                let x = model.bulkProposals.first {
                 let ds = model.bulkCards.compactMap { $0.todo.first }
                 if let d = ds.first(where: { d in d.proposte.contains { $0.id == x.prop.id } }) ?? ds.first {
-                    comparingBulk = ECompare(det: d, prop: x.prop, leftDets: ds, leftTitle: "Le \(ds.count) selezionate",
-                                             note: "Confronta le schede selezionate con le immagini già assegnate: «Unisci» le assegna tutte a questa identità.")
+                    comparingBulk = ECompare(det: d, prop: x.prop, leftDets: ds, leftTitle: L("Le %lld selezionate", ds.count),
+                                             note: L("Confronta le schede selezionate con le immagini già assegnate: «Unisci» le assegna tutte a questa identità."))
                 }
             }
         }
         .sheet(item: $comparingBulk) { c in
-            ECompareSheet(cmp: c, assignTitle: "Unisci le \(cs.count) selezionate…") {
+            ECompareSheet(cmp: c, assignTitle: L("Unisci le %lld selezionate…", cs.count)) {
                 // la conferma (con le schede che non avevano la proposta) dopo la chiusura del confronto
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { askingProposal = c.prop }
             }
         }
-        .confirmationDialog("Unire \(cs.count == 1 ? "1 scheda" : "\(cs.count) schede") a «\(askingName?.nome ?? "")»?",
+        .confirmationDialog(cs.count == 1 ? L("Unire 1 scheda a «%@»?", askingName?.nome ?? "") : L("Unire %lld schede a «%@»?", cs.count, askingName?.nome ?? ""),
                             isPresented: Binding(get: { askingName != nil }, set: { if !$0 { askingName = nil } }),
                             titleVisibility: .visible) {
-            Button("Unisci \(cs.count == 1 ? "1 scheda" : "le \(cs.count) schede")") {
+            Button(cs.count == 1 ? L("Unisci 1 scheda") : L("Unisci le %lld schede", cs.count)) {
                 if let n = askingName { model.saveMany(gruppo: n.gruppo, nome: n.nome) }
                 askingName = nil
             }
             Button("Annulla", role: .cancel) { askingName = nil }
         } message: {
             let w: String = elementsGroupWarning(askingName?.gruppo, vehicles: carCount(cs), of: cs.count)
-            Text("Gruppo: \(groupTitle(askingName?.gruppo, vehicle: carCount(cs) == cs.count)). " + w)
+            Text(L("Gruppo: %@.", groupTitle(askingName?.gruppo, vehicle: carCount(cs) == cs.count)) + " " + w)
         }
-        .confirmationDialog("Unire \(cs.count == 1 ? "1 scheda" : "\(cs.count) schede") a «\(askingProposal?.title ?? "")»?",
+        .confirmationDialog(cs.count == 1 ? L("Unire 1 scheda a «%@»?", askingProposal?.title ?? "") : L("Unire %lld schede a «%@»?", cs.count, askingProposal?.title ?? ""),
                             isPresented: Binding(get: { askingProposal != nil }, set: { if !$0 { askingProposal = nil } }),
                             titleVisibility: .visible) {
-            Button("Accetta la proposta per \(cs.count == 1 ? "1 scheda" : "le \(cs.count) schede")") {
+            Button(cs.count == 1 ? L("Accetta la proposta per 1 scheda") : L("Accetta la proposta per le %lld schede", cs.count)) {
                 if let p = askingProposal { model.saveMany(proposal: p) }
                 askingProposal = nil
             }
@@ -1258,8 +1277,8 @@ struct ElementsBulkView: View {
             let g: String = groupTitle(askingProposal?.gruppo, vehicle: allCars)
             let w: String = elementsGroupWarning(askingProposal?.gruppo, vehicles: carCount(cs), of: cs.count)
             let miss: Int = askingProposal.map { $0.id.hasPrefix("gruppo:") ? 0 : cs.count - model.bulkCount(proposing: $0.id) } ?? 0
-            let m: String = miss == 0 ? "" : (miss == 1 ? " 1 scheda non aveva questa proposta: controlla che sia la stessa." : " \(miss) schede non avevano questa proposta: controlla che siano le stesse.")
-            Text("Gruppo: \(g)." + m + " " + w)
+            let m: String = miss == 0 ? "" : " " + (miss == 1 ? L("1 scheda non aveva questa proposta: controlla che sia la stessa.") : L("%lld schede non avevano questa proposta: controlla che siano le stesse.", miss))
+            Text(L("Gruppo: %@.", g) + m + " " + w)
         }
     }
 
@@ -1336,12 +1355,12 @@ struct ElementsCardView: View {
                         Text("Da classificare: il soggetto nel riquadro evidenziato.").font(.caption).foregroundStyle(.secondary)
                     }
                 }
-                if let m = model.message { Text(m).foregroundStyle(m.hasPrefix("Non") ? .red : .secondary).font(.callout) }
+                if let m = model.message { Text(m).foregroundStyle(elementsIsFailure(m) ? .red : .secondary).font(.callout) }
                 // schede che mostrano la stessa cosa (30/11, l'autore: un pulsante solo, in parole sue): stessa prima
                 // proposta del sistema (persone, veicoli, animali) e/o stesso punto della stessa telecamera (oggetti fermi)
                 let same = model.sameThing(as: card)
                 if !same.isEmpty {
-                    Button("Seleziona anche \(same.count == 1 ? "l'altra scheda uguale" : "le altre \(same.count) schede uguali") a questa") {
+                    Button(same.count == 1 ? L("Seleziona anche l'altra scheda uguale a questa") : L("Seleziona anche le altre %lld schede uguali a questa", same.count)) {
                         model.pick(Set([card.id] + same.map(\.id)))
                     }
                     .controlSize(.small)
@@ -1361,7 +1380,8 @@ struct ElementsCardView: View {
                             .font(.caption).foregroundStyle(warningColor).fixedSize(horizontal: false, vertical: true)
                     }
                     if model.ready && !miss.isEmpty {
-                        Label("Senza gruppo: \(miss.count == 1 ? "figura" : "figure") \(miss.map(String.init).joined(separator: ", ")) (restano da classificare)",
+                        Label(miss.count == 1 ? L("Senza gruppo: figura %@ (restano da classificare)", miss.map(String.init).joined(separator: ", "))
+                                              : L("Senza gruppo: figure %@ (restano da classificare)", miss.map(String.init).joined(separator: ", ")),
                               systemImage: "exclamationmark.triangle.fill")
                             .font(.caption).foregroundStyle(warningColor).fixedSize(horizontal: false, vertical: true)
                     }
@@ -1376,12 +1396,12 @@ struct ElementsCardView: View {
                         }
                         .keyboardShortcut(.return, modifiers: [.command, .shift])
                         .disabled(last)
-                        .help(last ? "È l'ultima scheda dell'elenco" : "Passa alla scheda successiva senza salvare (⇧⌘↩)")
-                        Button(model.ready && !miss.isEmpty ? "Salva queste" : "Salva e avanti") { model.save() }
+                        .help(last ? L("È l'ultima scheda dell'elenco") : L("Passa alla scheda successiva senza salvare (⇧⌘↩)"))
+                        Button(model.ready && !miss.isEmpty ? L("Salva queste") : L("Salva e avanti")) { model.save() }
                             .keyboardShortcut(.return, modifiers: [.command])
                             .buttonStyle(.borderedProminent).disabled(!model.ready || model.saving)
-                            .help(model.ready ? (miss.isEmpty ? "Salva e passa alla prossima (⌘↩)" : "Salva le figure con il gruppo; le altre restano qui (⌘↩)")
-                                              : "Scegli il gruppo di almeno una figura")
+                            .help(model.ready ? (miss.isEmpty ? L("Salva e passa alla prossima (⌘↩)") : L("Salva le figure con il gruppo; le altre restano qui (⌘↩)"))
+                                              : L("Scegli il gruppo di almeno una figura"))
                     }
                     Text("Tastiera: ⌘1…⌘6 gruppo della figura evidenziata · ⌘↩ salva · ⇧⌘↩ salta")
                         .font(.caption2).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .trailing)
@@ -1414,8 +1434,9 @@ struct ElementsCardView: View {
         guard times.count > 1, let at = model.frameAt else { return nil }
         let here = numbered.filter { $0.1.secondo == at }.map { "\($0.0)" }
         let other = numbered.filter { $0.1.cropFromVideo && $0.1.secondo != at }.map { "\($0.0)" }
-        let sec = String(format: "%.1f", at).replacingOccurrences(of: ".", with: ",")
-        return "Momento del filmato: \(sec) s, figure \(here.joined(separator: ", ")). Le figure \(other.joined(separator: ", ")) sono in un altro momento: tocca la loro riga per vederle qui."
+        let sec = String(format: "%.1f", locale: Locale(identifier: currentInterfaceLanguage), at)   // it: virgola decimale
+        return L("Momento del filmato: %@ s, figure %@. Le figure %@ sono in un altro momento: tocca la loro riga per vederle qui.",
+                 sec, here.joined(separator: ", "), other.joined(separator: ", "))
     }
 
     /// Scheda con una figura sola: la figura (non una scena da separare).
@@ -1663,9 +1684,9 @@ struct ElementsDetRow: View {
         if g == "disturbi" { return nil }                      // un disturbo non e' un'identita'
         // la pagina la decide il gruppo scelto (come nameSpecies), la specie rilevata solo senza gruppo
         switch model.nameSpecies(det, g) {
-        case "animale": return ("animali", "Scegli fra gli animali…", "Scegli l'animale", nil)
-        case "veicolo": return ("veicoli", "Scegli fra i veicoli…", "Scegli il veicolo", g)
-        case "persona": return ("persone", "Scegli fra le persone…", "Scegli la persona", g)
+        case "animale": return ("animali", L("Scegli fra gli animali…"), L("Scegli l'animale"), nil)
+        case "veicolo": return ("veicoli", L("Scegli fra i veicoli…"), L("Scegli il veicolo"), g)
+        case "persona": return ("persone", L("Scegli fra le persone…"), L("Scegli la persona"), g)
         default: return nil
         }
     }
@@ -1713,7 +1734,7 @@ struct EPickIdentitySheet: View {
                 } else if let e = failed {
                     Label(e, systemImage: "exclamationmark.triangle.fill").foregroundStyle(warningColor).padding()
                 } else if shown.isEmpty {
-                    Text(search.isEmpty ? "Nessuna identità in questo gruppo." : "Nessuna identità con questo nome.")
+                    Text(search.isEmpty ? L("Nessuna identità in questo gruppo.") : L("Nessuna identità con questo nome."))
                         .foregroundStyle(.secondary).frame(maxWidth: .infinity).padding(30)
                 } else {
                     LazyVGrid(columns: cols, spacing: 10) {
@@ -1725,8 +1746,8 @@ struct EPickIdentitySheet: View {
                                     .clipShape(RoundedRectangle(cornerRadius: 6))
                                     .overlay(RoundedRectangle(cornerRadius: 6).stroke(on ? Color.accentColor : .clear, lineWidth: 3))
                                 Text(i.title).font(.caption.weight(i.nome == nil ? .regular : .semibold)).lineLimit(1)
-                                Text("\(groupTitle(i.gruppo, vehicle: vehicle)) · \(i.passaggi == 1 ? "1 passaggio" : "\(i.passaggi) passaggi")"
-                                     + (i.ultimo.map { " · ultimo \(elementTime($0))" } ?? ""))
+                                Text(groupTitle(i.gruppo, vehicle: vehicle) + " · " + (i.passaggi == 1 ? L("1 passaggio") : L("%lld passaggi", i.passaggi))
+                                     + (i.ultimo.map { " · " + L("ultimo %@", elementTime($0)) } ?? ""))
                                     .font(.caption2).foregroundStyle(.secondary).lineLimit(2)
                             }
                             .contentShape(Rectangle())
@@ -1778,7 +1799,7 @@ struct EIdentity: Identifiable {
     }
     // senza nome: il codice dell'identita' (anche di una sola immagine), come nelle proposte
     var vehicle: Bool { specie == "veicolo" }
-    var title: String { nome ?? (gruppo != nil || tipo == "associazione" ? elementName(nil, gruppo, id, vehicle: vehicle) : "Senza nome") }
+    var title: String { nome ?? (gruppo != nil || tipo == "associazione" ? elementName(nil, gruppo, id, vehicle: vehicle) : L("Senza nome")) }
 }
 
 struct ETreeNode: Identifiable {
@@ -1864,10 +1885,10 @@ final class ElementsPageModel: ObservableObject {
     /// «Possibili stesse persone / stessi veicoli / …» (testo del pulsante e del titolo).
     var mergesTitle: String {
         switch which {
-        case "veicoli": return "Possibili stessi veicoli"
-        case "animali": return "Possibili stessi animali"
-        case "oggetti": return "Possibili stessi oggetti"
-        default: return "Possibili stesse persone"
+        case "veicoli": return L("Possibili stessi veicoli")
+        case "animali": return L("Possibili stessi animali")
+        case "oggetti": return L("Possibili stessi oggetti")
+        default: return L("Possibili stesse persone")
         }
     }
     func loadMerges() {
@@ -1887,7 +1908,7 @@ final class ElementsPageModel: ObservableObject {
             let d = o as? [String: Any]
             if d == nil || d?["errore"] != nil { self.message = elementsFailure(o); return }
             let ns = (d?["audit"] as? [NSNumber])?.map(\.intValue) ?? []
-            self.notice = ENotice(text: same ? "Uniti: ora sono una sola identità." : "Segnati come diversi: non verranno più proposti insieme.",
+            self.notice = ENotice(text: same ? L("Uniti: ora sono una sola identità.") : L("Segnati come diversi: non verranno più proposti insieme."),
                                   undoAll: same && !ns.isEmpty ? ns : nil)
             self.load()
         }
@@ -1964,20 +1985,34 @@ final class ElementsPageModel: ObservableObject {
 
     /// Conteggio con il nome delle voci di questa pagina («3 persone», «1 veicolo»).
     func noun(_ n: Int) -> String {
-        let w: (String, String) = ["persone": ("persona", "persone"), "veicoli": ("veicolo", "veicoli"),
-                                   "animali": ("animale", "animali"), "oggetti": ("oggetto", "oggetti")][which] ?? ("voce", "voci")
-        return n == 1 ? "1 \(w.0)" : "\(n) \(w.1)"
+        switch which {      // (multilingua) frasi intere: «1 persona», «%lld persone»
+        case "persone": return n == 1 ? L("1 persona") : L("%lld persone", n)
+        case "veicoli": return n == 1 ? L("1 veicolo") : L("%lld veicoli", n)
+        case "animali": return n == 1 ? L("1 animale") : L("%lld animali", n)
+        case "oggetti": return n == 1 ? L("1 oggetto") : L("%lld oggetti", n)
+        default: return n == 1 ? L("1 voce") : L("%lld voci", n)
+        }
+    }
+    /// «3 persone selezionate», «2 veicoli selezionati» (solo con due o piu' voci selezionate).
+    func selectedNoun(_ n: Int) -> String {
+        switch which {      // persone / voci: femminile; veicoli, animali, oggetti: maschile
+        case "persone": return L("%lld persone selezionate", n)
+        case "veicoli": return L("%lld veicoli selezionati", n)
+        case "animali": return L("%lld animali selezionati", n)
+        case "oggetti": return L("%lld oggetti selezionati", n)
+        default: return L("%lld voci selezionate", n)
+        }
     }
     /// «una persona», «un veicolo»… (per i testi «Scegli … a sinistra»).
     var oneNoun: String {
-        ["persone": "una persona", "veicoli": "un veicolo", "animali": "un animale", "oggetti": "un oggetto"][which] ?? "una voce"
+        ["persone": L("una persona"), "veicoli": L("un veicolo"), "animali": L("un animale"), "oggetti": L("un oggetto")][which] ?? L("una voce")
     }
 
     /// Pagina in cui finisce un elemento di questa pagina con il gruppo g (scheda della finestra e titolo).
     func pageOf(_ g: String) -> (key: String, tab: Int, title: String) {
-        if g == "animali" || g == "oggetti" { return ("imparati", 6, "Imparati") }    // 26/11: scheda unica
+        if g == "animali" || g == "oggetti" { return ("imparati", 6, L("Imparati")) }    // 26/11: scheda unica
         if g == "disturbi" { return ("disturbi", -1, "") }          // 30/11: nessuna pagina, si scarta
-        return which == "veicoli" ? ("veicoli", 4, "Veicoli") : ("persone", 3, "Persone")
+        return which == "veicoli" ? ("veicoli", 4, L("Veicoli")) : ("persone", 3, L("Persone"))
     }
 
     func setGroup(_ id: String, _ g: String) {
@@ -1988,11 +2023,11 @@ final class ElementsPageModel: ObservableObject {
             let dest = self.pageOf(g)
             let away = dest.key != self.which
             if g == "disturbi" {
-                self.notice = ENotice(text: "Classificato «Disturbo»: esce dalle pagine e non viene imparato.", undo: n,
+                self.notice = ENotice(text: L("Classificato «Disturbo»: esce dalle pagine e non viene imparato."), undo: n,
                                       tab: nil, tabTitle: nil, page: nil, select: nil)
                 return
             }
-            self.notice = ENotice(text: away ? "Spostato in \(dest.title) (gruppo \(groupTitle(g, vehicle: self.which == "veicoli")))." : "Gruppo cambiato in \(groupTitle(g, vehicle: self.which == "veicoli")).",
+            self.notice = ENotice(text: away ? L("Spostato in %@ (gruppo %@).", dest.title, groupTitle(g, vehicle: self.which == "veicoli")) : L("Gruppo cambiato in %@.", groupTitle(g, vehicle: self.which == "veicoli")),
                                   undo: n, tab: away ? dest.tab : nil, tabTitle: away ? dest.title : nil,
                                   page: away ? dest.key : nil, select: away ? id : nil)
         }
@@ -2023,8 +2058,8 @@ final class ElementsPageModel: ObservableObject {
         run(args) { [weak self] o in
             guard let self, let d = o as? [String: Any], d["errore"] == nil else { return }
             let ns = (d["audit"] as? [NSNumber])?.map(\.intValue) ?? []
-            let t = ok ? "Confermata: ora è una tua classificazione."
-                : other != nil || group != nil ? "Spostata in \(otherTitle ?? "un'altra identità")." : "Tolta da qui: torna in «Da classificare»."
+            let t = ok ? L("Confermata: ora è una tua classificazione.")
+                : other != nil || group != nil ? L("Spostata in %@.", otherTitle ?? L("un'altra identità")) : L("Tolta da qui: torna in «Da classificare».")
             self.notice = ENotice(text: t, undoAll: ns)
         }
     }
@@ -2033,7 +2068,7 @@ final class ElementsPageModel: ObservableObject {
         run(["--verifica-tutte", root]) { [weak self] o in
             guard let self, let d = o as? [String: Any], d["errore"] == nil else { return }
             let ns = (d["audit"] as? [NSNumber])?.map(\.intValue) ?? []
-            self.notice = ENotice(text: "Confermate \(dint(d, "confermate")) immagini: ora sono tue classificazioni.", undoAll: ns)
+            self.notice = ENotice(text: L("Confermate %lld immagini: ora sono tue classificazioni.", dint(d, "confermate")), undoAll: ns)
         }
     }
 
@@ -2047,9 +2082,9 @@ final class ElementsPageModel: ObservableObject {
             let ns = done + ((d["audit"] as? [NSNumber])?.map(\.intValue) ?? [])
             let k = ns.isEmpty ? ids.count : ns.count
             // identita' svuotata e senza nome: e' stata tolta, l'annullamento non saprebbe dove rimetterle
-            self.notice = ENotice(text: "\(k == 1 ? "Staccata 1 immagine: torna" : "Staccate \(k) immagini: tornano") in «Da classificare»."
-                                  + (before ? "" : " L'identità, rimasta vuota, è stata tolta."),
-                                  tab: 2, tabTitle: "Da classificare", undoAll: before && !ns.isEmpty ? ns : nil,
+            self.notice = ENotice(text: (k == 1 ? L("Staccata 1 immagine: torna in «Da classificare».") : L("Staccate %lld immagini: tornano in «Da classificare».", k))
+                                  + (before ? "" : " " + L("L'identità, rimasta vuota, è stata tolta.")),
+                                  tab: 2, tabTitle: L("Da classificare"), undoAll: before && !ns.isEmpty ? ns : nil,
                                   source: "tutte")
         }
     }
@@ -2061,7 +2096,7 @@ final class ElementsPageModel: ObservableObject {
     func deleteEmpty(_ id: String, title: String) {
         run(["--elimina-vuota", id]) { [weak self] o in
             guard let d = o as? [String: Any], d["errore"] == nil else { return }    // l'errore lo mostra run()
-            self?.notice = ENotice(text: "«\(title)» eliminata: non aveva passaggi.")
+            self?.notice = ENotice(text: L("«%@» eliminata: non aveva passaggi.", title))
         }
     }
     /// Oggetto da non ignorare piu': esce dagli oggetti; se la memoria della scena lo conosce, il servizio lo dimentica
@@ -2070,9 +2105,9 @@ final class ElementsPageModel: ObservableObject {
         run(["--dimentica", id]) { [weak self] o in
             guard let d = o as? [String: Any], d["errore"] == nil else { return }
             let k = (d["da_dimenticare"] as? NSNumber)?.intValue ?? 0
-            let text = k > 0 ? "Non verrà più ignorato: la sorveglianza lo dimentica entro 2 minuti. Le sue immagini tornano in «Da classificare»."
-                             : "Tolto dagli oggetti (la memoria della scena non lo conosceva). Le sue immagini tornano in «Da classificare»."
-            self?.notice = ENotice(text: text, tab: 2, tabTitle: "Da classificare", source: "tutte")
+            let text = k > 0 ? L("Non verrà più ignorato: la sorveglianza lo dimentica entro 2 minuti. Le sue immagini tornano in «Da classificare».")
+                             : L("Tolto dagli oggetti (la memoria della scena non lo conosceva). Le sue immagini tornano in «Da classificare».")
+            self?.notice = ENotice(text: text, tab: 2, tabTitle: L("Da classificare"), source: "tutte")
         }
     }
 }
@@ -2175,7 +2210,7 @@ struct ElementsPageView: View {
                 if model.selection.count > 1 {
                     VStack(spacing: 10) {
                         // persone / voci: femminile; veicoli, animali, oggetti: maschile
-                        Text("\(model.noun(model.selection.count)) " + (["veicoli", "animali", "oggetti"].contains(model.which) ? "selezionati" : "selezionate"))
+                        Text(model.selectedNoun(model.selection.count))
                             .font(.title3)
                         Text("Associandoli nasce una nuova identità che li contiene tutti: nome, gruppo e profilo diventano uno solo. Si può sempre staccare.")
                             .multilineTextAlignment(.center).foregroundStyle(.secondary).frame(maxWidth: 420)
@@ -2196,7 +2231,7 @@ struct ElementsPageView: View {
                 } else {
                     VStack(spacing: 8) {
                         if let m = model.message { Text(m).foregroundStyle(.red).font(.callout) }
-                        Text(model.items.isEmpty && !model.loading ? "Niente qui per ora." : "Scegli \(model.oneNoun) a sinistra.")
+                        Text(model.items.isEmpty && !model.loading ? L("Niente qui per ora.") : L("Scegli %@ a sinistra.", model.oneNoun))
                             .foregroundStyle(.secondary)
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -2225,8 +2260,8 @@ struct ElementsPageView: View {
                 }
                 .controlSize(.small)
             }
-            if let u = n.undo { Button("Annulla") { model.undo(u) }.controlSize(.small) }
-            else if let us = n.undoAll { Button("Annulla") { model.undoAll(us) }.controlSize(.small) }
+            if let u = n.undo { Button(L("Annulla", contesto: "annulla una modifica")) { model.undo(u) }.controlSize(.small) }
+            else if let us = n.undoAll { Button(L("Annulla", contesto: "annulla una modifica")) { model.undoAll(us) }.controlSize(.small) }
             Button { model.notice = nil } label: { Image(systemName: "xmark") }.buttonStyle(.borderless).help("Chiudi")
         }
         .padding(10).background(Color.blue.opacity(0.08))
@@ -2248,7 +2283,7 @@ struct EIdentityRow: View {
                 HStack(spacing: 6) {
                     Text(groupTitle(i.gruppo, vehicle: i.vehicle)).font(.caption2).padding(.horizontal, 5).padding(.vertical, 1)
                         .background(Capsule().fill(elementGroupColor(i.gruppo).opacity(0.18)))
-                    Text(i.passaggi == 1 ? "1 passaggio" : "\(i.passaggi) passaggi").font(.caption2).foregroundStyle(.secondary)
+                    Text(i.passaggi == 1 ? L("1 passaggio") : L("%lld passaggi", i.passaggi)).font(.caption2).foregroundStyle(.secondary)
                     if i.daVerificare > 0 {
                         Text("\(i.daVerificare) da verificare").font(.caption2.weight(.semibold)).foregroundStyle(.orange)
                             .help("Immagini messe qui dal sistema da solo: aprila e conferma o correggi")
@@ -2281,7 +2316,7 @@ struct MergeProposalsView: View {
             .padding(16)
         }
         .sheet(item: $comparing) { c in
-            ECompareSheet(cmp: c, assignTitle: "Unisci") {
+            ECompareSheet(cmp: c, assignTitle: L("Unisci")) {
                 if let f = compareFor { model.decideMerge(f.a, f.b, p: f.p, same: true) }
             }
         }
@@ -2305,7 +2340,7 @@ struct MergeProposalsView: View {
                 portrait(card)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(dTitle).font(.headline)
-                    Text("\(dint(card, "passaggi")) passaggi · \(groupTitle(card["gruppo"] as? String, vehicle: vehicle))")
+                    Text(L("%lld passaggi · %@", dint(card, "passaggi"), groupTitle(card["gruppo"] as? String, vehicle: vehicle)))
                         .font(.caption).foregroundStyle(.secondary)
                 }
             }
@@ -2317,8 +2352,8 @@ struct MergeProposalsView: View {
                     portrait(f)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(fTitle).font(.callout)
-                        let when = (f["stesso_giorno"] as? Bool).map { $0 ? "stesso giorno" : "giorni diversi" } ?? (f["motivo"] as? String ?? "")
-                        Text("somiglianza \(Int((p * 100).rounded()))% · \(when) · \(dint(f, "passaggi")) passaggi")
+                        let when = (f["stesso_giorno"] as? Bool).map { $0 ? L("stesso giorno") : L("giorni diversi") } ?? (f["motivo"] as? String ?? "")
+                        Text(L("somiglianza %lld%% · %@ · %lld passaggi", Int((p * 100).rounded()), when, dint(f, "passaggi")))
                             .font(.caption).foregroundStyle(.secondary)
                     }
                     Spacer()
@@ -2331,7 +2366,7 @@ struct MergeProposalsView: View {
                                                                        gruppo: card["gruppo"] as? String, p: p, automatica: false,
                                                                        vehicle: vehicle),
                                                  leftDets: ds, leftTitle: fTitle,
-                                                 note: "A sinistra il frammento, a destra \(dTitle). «Unisci» li rende una sola identità.")
+                                                 note: L("A sinistra il frammento, a destra %@. «Unisci» li rende una sola identità.", dTitle))
                         }
                     }
                     Button("Unisci") { model.decideMerge(a, dest, p: p, same: true) }.buttonStyle(.borderedProminent)
@@ -2432,7 +2467,7 @@ struct ElementsDetailView: View {
                     HStack(alignment: .firstTextBaseline) {
                         Text("Immagini per riconoscerlo (\(inDs.count))").font(.headline)
                         let done = ds["stato"] as? String == "completo"
-                        Label(done ? "completo" : "in crescita", systemImage: done ? "checkmark.seal.fill" : "arrow.up.circle")
+                        Label(done ? L("completo") : L("in crescita"), systemImage: done ? "checkmark.seal.fill" : "arrow.up.circle")
                             .font(.caption).foregroundStyle(done ? .green : .secondary)
                     }
                     Text("Situazioni coperte: \((ds["situazioni"] as? [String] ?? []).joined(separator: ", ")). Il sistema tiene solo le immagini che aggiungono una situazione o un aspetto nuovo e smette quando le nuove non portano più niente. Doppio clic per vedere un'immagine intera; selezionale e staccale se non sono di questo elemento.")
@@ -2448,7 +2483,7 @@ struct ElementsDetailView: View {
                         }
                     }
                 } else {
-                    Text(toCheck.isEmpty ? "Immagini (\(checked.count))" : "Altre immagini (\(checked.count))").font(.headline)
+                    Text(toCheck.isEmpty ? L("Immagini (%lld)", checked.count) : L("Altre immagini (%lld)", checked.count)).font(.headline)
                     Text("Seleziona le immagini che non sono di questo elemento e staccale: tornano a sé, con il loro ID. Doppio clic per vederne una intera.")
                         .font(.caption).foregroundStyle(.secondary)
                     LazyVGrid(columns: cols, spacing: 8) {
@@ -2460,7 +2495,7 @@ struct ElementsDetailView: View {
                         Text("Le immagini staccate tornano in «Da classificare». Se l'identità resta vuota e senza nome viene tolta.")
                             .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                         Spacer()
-                        Button("Stacca \(model.detSel.count == 1 ? "l'immagine selezionata" : "le \(model.detSel.count) immagini selezionate")") {
+                        Button(model.detSel.count == 1 ? L("Stacca l'immagine selezionata") : L("Stacca le %lld immagini selezionate", model.detSel.count)) {
                             detachSelected()
                         }
                         .help("Toglie le immagini da questa identità: tornano in «Da classificare», dove puoi classificarle di nuovo. Si può annullare.")
@@ -2485,7 +2520,7 @@ struct ElementsDetailView: View {
                                 Text(auditText(a)).font(.caption)
                                 Spacer()
                                 if let n = a["n"] as? Int, ["associa", "etichetta", "stacca", "attributo"].contains(a["azione"] as? String ?? "") {
-                                    Button("Annulla") { model.undo(n) }.controlSize(.small)
+                                    Button(L("Annulla", contesto: "annulla una modifica")) { model.undo(n) }.controlSize(.small)
                                 }
                             }
                         }
@@ -2496,7 +2531,7 @@ struct ElementsDetailView: View {
         }
         .sheet(item: $model.enlarged) { x in EPhotoSheet(det: x) }
         .sheet(item: $model.comparing) { c in
-            ECompareSheet(cmp: c, assignTitle: "Associa") { model.associate([id, c.prop.id], gruppo: nil, nome: nil) }
+            ECompareSheet(cmp: c, assignTitle: L("Associa")) { model.associate([id, c.prop.id], gruppo: nil, nome: nil) }
         }
         .confirmationDialog("Cambiare il gruppo in \(groupTitle(groupAsk, vehicle: vehicle))?",
                             isPresented: Binding(get: { groupAsk != nil }, set: { if !$0 { groupAsk = nil } }), titleVisibility: .visible) {
@@ -2533,8 +2568,8 @@ struct ElementsDetailView: View {
             // un veicolo di familiari o vicini con la targa scritta a mano e' un veicolo noto anche senza passaggi
             let plate = (d["attributi"] as? [String: Any])?["targa"] as? String
             let knownCar = d["specie"] as? String == "veicolo" && !(plate ?? "").isEmpty
-            Text("Non ha immagini né passaggi: sparisce dalla pagina e resta solo nel registro delle modifiche. Non si può annullare."
-                 + (knownCar ? " La targa scritta qui non servirà più a riconoscere i suoi passaggi." : ""))
+            Text(L("Non ha immagini né passaggi: sparisce dalla pagina e resta solo nel registro delle modifiche. Non si può annullare.")
+                 + (knownCar ? " " + L("La targa scritta qui non servirà più a riconoscere i suoi passaggi.") : ""))
         }
         .onAppear { name = nome ?? ""; plate = (d["attributi"] as? [String: Any])?["targa"] as? String ?? "" }
         .onChange(of: id) { _, _ in
@@ -2616,29 +2651,29 @@ struct ElementsDetailView: View {
         var t: [String] = []
         let dest = model.pageOf(g)
         if g == "disturbi" {
-            t.append("Diventa un disturbo (nebbia, pioggia, insetti…): esce da tutte le pagine, non serve a riconoscere niente e le prove dell'indagine delle sue immagini si tolgono.")
-        } else if dest.key != model.which { t.append("L'elemento passa nella pagina \(dest.title).") }
+            t.append(L("Diventa un disturbo (nebbia, pioggia, insetti…): esce da tutte le pagine, non serve a riconoscere niente e le prove dell'indagine delle sue immagini si tolgono."))
+        } else if dest.key != model.which { t.append(L("L'elemento passa nella pagina %@.", dest.title)) }
         if model.which != "veicoli" {
             if g == "familiari" && gruppo != "familiari" {
-                t.append("Diventa un familiare: se il riconoscimento è sicuro, quando entra in un'area «dentro» non viene segnalato come estraneo.")
+                t.append(L("Diventa un familiare: se il riconoscimento è sicuro, quando entra in un'area «dentro» non viene segnalato come estraneo."))
             } else if g != "familiari" && gruppo == "familiari" {
-                t.append("Non è più un familiare: se entra in un'area «dentro» viene segnalato come estraneo.")
+                t.append(L("Non è più un familiare: se entra in un'area «dentro» viene segnalato come estraneo."))
             }
         }
-        if g == "oggetti" { t.append("Le sue immagini possono essere insegnate alla memoria della scena.") }
+        if g == "oggetti" { t.append(L("Le sue immagini possono essere insegnate alla memoria della scena.")) }
         if gruppo == "oggetti" && g != "oggetti" {
-            t.append("Se la memoria della scena lo conosce, lo dimentica: in quel punto i rilevamenti torneranno ad aprire eventi.")
+            t.append(L("Se la memoria della scena lo conosce, lo dimentica: in quel punto i rilevamenti torneranno ad aprire eventi."))
         }
-        t.append("Si può annullare subito dopo con «Annulla».")
+        t.append(L("Si può annullare subito dopo con «Annulla»."))
         return t.joined(separator: " ")
     }
 
     static let behaviourIT: [String: String] = [
-        "approaching_house": "si avvicina alla casa", "carrying_object": "porta un oggetto",
-        "hiding_behind_object": "si nasconde dietro qualcosa", "climbing_fence_or_wall": "scavalca recinzione o muro",
-        "trying_door_or_window": "prova porta o finestra", "looking_around": "si guarda intorno",
-        "loitering": "si trattiene", "running": "corre", "crouching": "accovacciato", "using_phone": "usa il telefono",
-        "photographing": "fotografa", "taking_object": "prende un oggetto", "leaving_object": "lascia un oggetto"]
+        "approaching_house": L("si avvicina alla casa"), "carrying_object": L("porta un oggetto"),
+        "hiding_behind_object": L("si nasconde dietro qualcosa"), "climbing_fence_or_wall": L("scavalca recinzione o muro"),
+        "trying_door_or_window": L("prova porta o finestra"), "looking_around": L("si guarda intorno"),
+        "loitering": L("si trattiene"), "running": L("corre"), "crouching": L("accovacciato"), "using_phone": L("usa il telefono"),
+        "photographing": L("fotografa"), "taking_object": L("prende un oggetto"), "leaving_object": L("lascia un oggetto")]
 
     /// Abitudini dell'identita' dall'analisi comportamentale (una sola verita': le stesse del «Quadro»).
     var habitsBox: some View {
@@ -2646,7 +2681,7 @@ struct ElementsDetailView: View {
             Text("Abitudini").font(.headline)
             let real = habitRows.filter { $0["ricorrenza"] as? Bool != true }
             if real.isEmpty {
-                Text(habitRows.isEmpty ? "Nessun comportamento ancora nelle giornate analizzate." : "Nessuna abitudine ancora: servono almeno 3 volte in 3 giornate diverse.")
+                Text(habitRows.isEmpty ? L("Nessun comportamento ancora nelle giornate analizzate.") : L("Nessuna abitudine ancora: servono almeno 3 volte in 3 giornate diverse."))
                     .font(.callout).foregroundStyle(.secondary)
             }
             ForEach(Array(real.enumerated()), id: \.offset) { _, h in
@@ -2671,23 +2706,24 @@ struct ElementsDetailView: View {
     func profileBox(_ p: [String: Any]) -> some View {
         var lines: [String] = []
         let n = p["passaggi"] as? Int ?? 0, g = p["giorni"] as? Int ?? 0
-        lines.append("Visto \(n == 1 ? "1 volta" : "\(n) volte") in \(g == 1 ? "1 giorno" : "\(g) giorni"), dal \(elementTime(p["primo"] as? String)) al \(elementTime(p["ultimo"] as? String)).")
+        let times = n == 1 ? L("1 volta") : L("%lld volte", n), days = g == 1 ? L("1 giorno") : L("%lld giorni", g)
+        lines.append(L("Visto %@ in %@, dal %@ al %@.", times, days, elementTime(p["primo"] as? String), elementTime(p["ultimo"] as? String)))
         if let t = p["telecamere"] as? [String: Int] {
-            lines.append("Telecamere: " + t.sorted { $0.value > $1.value }.map { "\($0.key) (\($0.value))" }.joined(separator: ", ") + ".")
+            lines.append(L("Telecamere: %@.", t.sorted { $0.value > $1.value }.map { "\($0.key) (\($0.value))" }.joined(separator: ", ")))
         }
-        if let b = p["col_buio"] as? Double, b > 0 { lines.append("Col buio: \(Int(b * 100))% dei passaggi.") }
-        if let dm = p["durata_media_s"] as? Double { lines.append("Durata media in vista: \(Int(dm)) s.") }
+        if let b = p["col_buio"] as? Double, b > 0 { lines.append(L("Col buio: %lld%% dei passaggi.", Int(b * 100))) }
+        if let dm = p["durata_media_s"] as? Double { lines.append(L("Durata media in vista: %lld s.", Int(dm))) }
         if let c = p["comportamenti"] as? [String: Int], !c.isEmpty {
-            lines.append("Cosa sembra fare (stima automatica): " + c.sorted { $0.value > $1.value }
-                .map { "\(Self.behaviourIT[$0.key] ?? $0.key.replacingOccurrences(of: "_", with: " ")) (\($0.value))" }.joined(separator: ", ") + ".")
+            lines.append(L("Cosa sembra fare (stima automatica): %@.", c.sorted { $0.value > $1.value }
+                .map { "\(Self.behaviourIT[$0.key] ?? $0.key.replacingOccurrences(of: "_", with: " ")) (\($0.value))" }.joined(separator: ", ")))
         }
-        if let e = p["esiti"] as? [String: Int], !e.isEmpty { lines.append("Movimenti: " + e.map { "\($0.key) \($0.value)" }.joined(separator: ", ") + ".") }
-        if let t = p["targhe"] as? [String: Int], !t.isEmpty { lines.append("Targhe lette: " + t.keys.sorted().joined(separator: ", ") + ".") }
-        if let f = p["fisso"] as? Bool { lines.append(f ? "Oggetto fisso (sempre nello stesso punto)." : "Oggetto che a volte si sposta.") }
+        if let e = p["esiti"] as? [String: Int], !e.isEmpty { lines.append(L("Movimenti: %@.", e.map { "\($0.key) \($0.value)" }.joined(separator: ", "))) }
+        if let t = p["targhe"] as? [String: Int], !t.isEmpty { lines.append(L("Targhe lette: %@.", t.keys.sorted().joined(separator: ", "))) }
+        if let f = p["fisso"] as? Bool { lines.append(f ? L("Oggetto fisso (sempre nello stesso punto).") : L("Oggetto che a volte si sposta.")) }
         if let k = p["in_memoria_scena"] as? Bool {
-            lines.append(k ? "Riconosciuto dalla memoria della scena: quando lo vede non apre più eventi." : "Non ancora nella memoria della scena: può ancora aprire eventi.")
-            if let a = p["aspetti"] as? Int, a > 0 { lines.append("Aspetti memorizzati: \(a)" + ((p["cambia_aspetto"] as? Bool) == true ? " (cambia molto con la luce o di forma)." : ".")) }
-            if let g = p["assenze"] as? Int, g > 0 { lines.append("Controlli in cui non c'era: \(g).") }
+            lines.append(k ? L("Riconosciuto dalla memoria della scena: quando lo vede non apre più eventi.") : L("Non ancora nella memoria della scena: può ancora aprire eventi."))
+            if let a = p["aspetti"] as? Int, a > 0 { lines.append((p["cambia_aspetto"] as? Bool) == true ? L("Aspetti memorizzati: %lld (cambia molto con la luce o di forma).", a) : L("Aspetti memorizzati: %lld.", a)) }
+            if let g = p["assenze"] as? Int, g > 0 { lines.append(L("Controlli in cui non c'era: %lld.", g)) }
         }
         return VStack(alignment: .leading, spacing: 3) {
             Text("Profilo").font(.headline)
@@ -2704,7 +2740,7 @@ struct ElementsDetailView: View {
                 .font(.caption).foregroundStyle(.secondary)
             HStack(spacing: 6) {
                 ForEach(model.similar.prefix(5)) { s in
-                    Menu("\(s.title) \(Int((s.p * 100).rounded()))%") {
+                    Menu(s.title + " \(Int((s.p * 100).rounded()))%") {      // nome e percentuale: niente da tradurre
                         Button("È la stessa: unisci tutto") { model.associate([id, s.id], gruppo: nil, nome: nil) }
                         Button("Visualizza…") {
                             if let d = model.dets.first { model.comparing = ECompare(det: d, prop: s, leftDets: model.dets, leftTitle: elementName(nome, gruppo, id, vehicle: vehicle)) }
@@ -2722,19 +2758,19 @@ struct ElementsDetailView: View {
     @ViewBuilder func otherChoices(_ act: @escaping (String?, String?, String) -> Void) -> some View {
         let named = model.items.filter { $0.id != id && $0.nome != nil && !$0.archiviata }
         if !named.isEmpty {
-            Section(vehicle ? "Un altro veicolo con nome" : "Un'altra persona con nome") {
+            Section(vehicle ? L("Un altro veicolo con nome") : L("Un'altra persona con nome")) {
                 ForEach(named) { i in Button(i.title) { act(i.id, nil, i.title) } }
             }
         }
-        Section(vehicle ? "Un veicolo senza nome" : "Una persona senza nome") {
+        Section(vehicle ? L("Un veicolo senza nome") : L("Una persona senza nome")) {
             ForEach(["familiari", "vicini", "sconosciuti"], id: \.self) { g in
                 Button(groupTitle(g, vehicle: vehicle)) { act(nil, g, groupTitle(g, vehicle: vehicle)) }
             }
         }
-        Section("Non è \(vehicle ? "un veicolo" : "una persona")") {
-            Button("Un animale") { act(nil, "animali", "Animali") }
-            Button("Un oggetto") { act(nil, "oggetti", "Oggetti") }
-            Button("Un disturbo (nebbia, pioggia, insetti…)") { act(nil, "disturbi", "Disturbo") }
+        Section(vehicle ? L("Non è un veicolo") : L("Non è una persona")) {
+            Button("Un animale") { act(nil, "animali", L("Animali")) }
+            Button("Un oggetto") { act(nil, "oggetti", L("Oggetti")) }
+            Button("Un disturbo (nebbia, pioggia, insetti…)") { act(nil, "disturbi", L("Disturbo")) }
         }
     }
 
@@ -2759,8 +2795,8 @@ struct ElementsDetailView: View {
                             Label("Anteprima", systemImage: "star.fill").font(.caption2.weight(.semibold))
                                 .padding(.horizontal, 6).padding(.vertical, 2)
                                 .background(Capsule().fill(Color.accentColor)).foregroundStyle(.white).padding(4)
-                                .help(portrait?["scelta"] as? Bool == true ? "L'hai scelta tu come anteprima"
-                                      : "Scelta dal sistema come anteprima: puoi sceglierne un'altra con la stella sulle altre immagini")
+                                .help(portrait?["scelta"] as? Bool == true ? L("L'hai scelta tu come anteprima")
+                                      : L("Scelta dal sistema come anteprima: puoi sceglierne un'altra con la stella sulle altre immagini"))
                         } else {
                             Button { model.setPortrait(id, x.id) } label: {
                                 Image(systemName: "star").font(.caption.weight(.semibold)).padding(5)
@@ -2810,13 +2846,13 @@ struct ElementsDetailView: View {
     }
 
     func auditText(_ a: [String: Any]) -> String {
-        let who = (a["chi"] as? String) == "utente" ? "tu" : ((a["chi"] as? String) == "sistema" ? "il sistema" : "migrazione")
+        let who = (a["chi"] as? String) == "utente" ? L("tu") : ((a["chi"] as? String) == "sistema" ? L("il sistema") : L("migrazione"))
         switch a["azione"] as? String {
-        case "associa": return "associazione (\(who))"
-        case "etichetta": return "gruppo / nome (\(who))"
-        case "stacca": return "immagine staccata (\(who))"
+        case "associa": return L("associazione (%@)", who)
+        case "etichetta": return L("gruppo / nome (%@)", who)
+        case "stacca": return L("immagine staccata (%@)", who)
         case "attributo":
-            return ((a["dopo"] as? String).map { $0.contains("ritratto") } ?? false) ? "anteprima scelta (\(who))" : "targa (\(who))"
+            return ((a["dopo"] as? String).map { $0.contains("ritratto") } ?? false) ? L("anteprima scelta (%@)", who) : L("targa (%@)", who)
         default: return a["azione"] as? String ?? ""
         }
     }
@@ -2901,11 +2937,12 @@ private func hm(_ s: String?) -> String {
 
 private func dayLabel(_ iso: String, first: Bool, second: Bool) -> String {
     // la giornata va dall'alba all'alba: la notte appena passata e' in «Ieri»
-    if first { return "Oggi (dall'alba, in corso)" }
-    if second { return "Ieri (fino all'alba di oggi, notte compresa)" }
+    if first { return L("Oggi (dall'alba, in corso)") }
+    if second { return L("Ieri (fino all'alba di oggi, notte compresa)") }
     let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd"
     guard let d = f.date(from: iso) else { return iso }
-    let g = DateFormatter(); g.locale = Locale(identifier: "it_IT"); g.dateFormat = "EEEE d MMMM"
+    let g = DateFormatter(); g.dateFormat = "EEEE d MMMM"     // nella lingua dell'app (in italiano come prima)
+    g.locale = Locale(identifier: currentInterfaceLanguage == "it" ? "it_IT" : currentInterfaceLanguage)
     return g.string(from: d).capitalizedFirst     // «Martedì 24 novembre»: maiuscola solo all'inizio
 }
 
@@ -2945,13 +2982,13 @@ func openForensicForEvent(named eventName: String) {
         }
         app.forensic.show(tab: 2)
         let missing: String
-        if o == nil { missing = "Non riesco a cercare questo evento nell'archivio." + (scriptErrorText("elementi.py").map { " \($0)" } ?? "") }
+        if o == nil { missing = L("Non riesco a cercare questo evento nell'archivio.") + (scriptErrorText("elementi.py").map { " \($0)" } ?? "") }
         else if d["trovato"] as? Bool == false {
-            missing = "Questo evento non è ancora nell'archivio: ci entra entro un paio di minuti dalla registrazione. Riprova fra poco."
+            missing = L("Questo evento non è ancora nell'archivio: ci entra entro un paio di minuti dalla registrazione. Riprova fra poco.")
         } else if d["motivo"] as? String == "non_chiesto" {
-            missing = "Il sistema non ha chiesto di classificare questo evento: non sembrava una persona, oppure era un oggetto fermo già noto."
+            missing = L("Il sistema non ha chiesto di classificare questo evento: non sembrava una persona, oppure era un oggetto fermo già noto.")
         } else {
-            missing = "Questo evento non è fra quelli da classificare: è più vecchio del periodo mostrato o i suoi file sono stati eliminati."
+            missing = L("Questo evento non è fra quelli da classificare: è più vecchio del periodo mostrato o i suoi file sono stati eliminati.")
         }
         app.forensic.model?.classifyPage.reveal(d["scheda"] as? String ?? eventName, missing: missing)
     }
@@ -2991,7 +3028,7 @@ struct EvidenceRow: View {
             } else {
                 Button("Classifica…") {
                     f.classifyPage.reveal(dstr(x, "evento") ?? dstr(x, "id") ?? r,
-                                          missing: "Questo passaggio non è più fra quelli da classificare: forse è già stato classificato o i suoi file sono stati eliminati.")
+                                          missing: L("Questo passaggio non è più fra quelli da classificare: forse è già stato classificato o i suoi file sono stati eliminati."))
                     f.tab = 2
                 }
                 .controlSize(.small).help("Apri questo passaggio in «Da classificare» e di' chi o cosa era")
@@ -3072,6 +3109,11 @@ struct DailyTimeline: View {
     let dawn: String?
     static let colors: [String: Color] = ["persona nota": .green, "sconosciuto": .red, "persona da classificare": .orange,
                                           "veicolo": .blue, "animale": .brown, "dubbia": .gray]
+    /// Parole mostrate per i tipi dei passaggi (i tipi restano i codici di giornata.py).
+    static func kindTitle(_ k: String) -> String {
+        ["persona nota": L("persona nota"), "sconosciuto": L("sconosciuto"), "persona da classificare": L("persona da classificare"),
+         "veicolo": L("veicolo"), "animale": L("animale"), "dubbia": L("da verificare (forse non persona)")][k] ?? k
+    }
     var cams: [String] { Array(Set(rows.compactMap { $0["camera"] as? String })).sorted() }
     func pos(_ t: String) -> Double {
         let p = t.split(separator: ":").compactMap { Double($0) }
@@ -3086,7 +3128,7 @@ struct DailyTimeline: View {
     func tip(_ r: [String: Any]) -> String {
         let t = r["t"] as? String ?? ""
         let k = r["tipo"] as? String ?? ""
-        return "\(t) · " + ((r["chi"] as? String) ?? (k == "dubbia" ? "da verificare (forse non persona)" : k))
+        return "\(t) · " + ((r["chi"] as? String) ?? Self.kindTitle(k))
     }
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -3116,7 +3158,7 @@ struct DailyTimeline: View {
                 ForEach(["persona nota", "sconosciuto", "persona da classificare", "veicolo", "animale", "dubbia"], id: \.self) { k in
                     HStack(spacing: 4) {
                         Rectangle().fill(Self.colors[k]!).frame(width: 8, height: 8)
-                        Text(k == "dubbia" ? "da verificare (forse non persona)" : k).font(.caption2).foregroundStyle(.secondary)
+                        Text(Self.kindTitle(k)).font(.caption2).foregroundStyle(.secondary)
                     }
                 }
             }
@@ -3134,7 +3176,7 @@ struct DailyHourAxis: View {
         GeometryReader { g in
             ForEach([0, 6, 12, 18, 24], id: \.self) { h in
                 let m = (start + h * 60) % 1440
-                Text((h == 0 || h == 24 ? "alba " : "") + String(format: "%02d:%02d", m / 60, m % 60))
+                Text((h == 0 || h == 24 ? L("alba") + " " : "") + String(format: "%02d:%02d", m / 60, m % 60))
                     .font(.caption2).foregroundStyle(.secondary).fixedSize()
                     .position(x: min(max(Double(h) / 24 * g.size.width, 28), g.size.width - 28), y: 6)
             }
@@ -3180,8 +3222,8 @@ struct DailyReportView: View {
 
     /// Testo di una sezione vuota: «Nessuno.» rassicura solo se le telecamere guardavano.
     func emptyText(_ base: String) -> String {
-        if noData { return "Nessun dato: le telecamere non guardavano." }
-        if !(rep["copertura"] as? [Any] ?? []).isEmpty, seenMin < 0.9 { return String(base.dropLast(base.hasSuffix(".") ? 1 : 0)) + " nei momenti in cui le telecamere guardavano." }
+        if noData { return L("Nessun dato: le telecamere non guardavano.") }
+        if !(rep["copertura"] as? [Any] ?? []).isEmpty, seenMin < 0.9 { return String(base.dropLast(base.hasSuffix(".") ? 1 : 0)) + " " + L("nei momenti in cui le telecamere guardavano.") }
         return base
     }
 
@@ -3191,7 +3233,7 @@ struct DailyReportView: View {
         runAppScript("giornata.py", d.map { ["--giornata", $0] } ?? ["--giornata"], timeout: 180) { o in
             loading = false
             guard let r = o as? [String: Any], r["giornata"] != nil else {
-                loadError = "Non riesco a preparare il resoconto." + (scriptErrorText("giornata.py").map { " \($0)" } ?? "")
+                loadError = L("Non riesco a preparare il resoconto.") + (scriptErrorText("giornata.py").map { " \($0)" } ?? "")
                 return
             }
             loadError = nil
@@ -3210,13 +3252,13 @@ struct DailyReportView: View {
         for k in ks {
             runAppScript("giornata.py", ["--scostamento", id, value, k]) { o in
                 if (o as? [String: Any])?["ok"] as? Bool != true {
-                    failed = failed ?? ((o as? [String: Any])?["errore"] as? String ?? scriptErrorText("giornata.py") ?? "errore sconosciuto")
+                    failed = failed ?? ((o as? [String: Any])?["errore"] as? String ?? scriptErrorText("giornata.py") ?? L("errore sconosciuto"))
                 }
                 left -= 1
                 guard left == 0 else { return }
                 answering.remove(id)
                 if let f = failed { answerError[id] = f }
-                else { answered[id] = value == "normale" ? "Segnato come normale" : "Da tenere d'occhio: resta segnalato" }
+                else { answered[id] = value == "normale" ? L("Segnato come normale") : L("Da tenere d'occhio: resta segnalato") }
             }
         }
     }
@@ -3231,7 +3273,7 @@ struct DailyReportView: View {
                 if let e = loadError {
                     HStack(alignment: .top, spacing: 8) {
                         Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(warningColor)
-                        Text(rep["giornata"] == nil ? e : "Resoconto non aggiornato. \(e)").font(.callout)
+                        Text(rep["giornata"] == nil ? e : L("Resoconto non aggiornato. %@", e)).font(.callout)
                             .fixedSize(horizontal: false, vertical: true)
                         Spacer(minLength: 0)
                         Button("Riprova") { load(day) }.controlSize(.small).disabled(loading)
@@ -3290,7 +3332,8 @@ struct DailyReportView: View {
             }
             if rep["giornata"] != nil {
                 let dal = dstr(rep, "dal"), al = dstr(rep, "al")
-                Text("Dall'alba \(elementTime(dal)) all'alba \(elementTime(al))\((rep["in_corso"] as? Bool) == true ? " · giornata in corso" : "") · calcolato alle \(hm(dstr(rep, "creato"))) dai dati di adesso")
+                Text(L("Dall'alba %@ all'alba %@%@ · calcolato alle %@ dai dati di adesso", elementTime(dal), elementTime(al),
+                       (rep["in_corso"] as? Bool) == true ? " · " + L("giornata in corso") : "", hm(dstr(rep, "creato"))))
                     .font(.callout).foregroundStyle(.secondary)
                 // al mattino la giornata in corso ha pochi minuti di dati: il resoconto della notte e' in «Ieri»
                 let gs = rep["giornate"] as? [String] ?? []
@@ -3318,22 +3361,23 @@ struct DailyReportView: View {
             ?? (rep["giorni_confronto"] as? NSNumber)?.intValue
         func cmp(_ k: String) -> String {
             guard let a = (avg[k] as? NSNumber)?.doubleValue, a > 0 || nDays != nil else { return "" }
-            return " (di solito \(String(format: "%.0f", a)))"
+            return " " + L("(di solito %@)", String(format: "%.0f", a))
         }
         let split = me["sconosciuti"] != nil || me["persone_da_classificare"] != nil
         let fascia = (conf["stessa_fascia"] as? Bool) == true
         let note: String = {
             guard let n = nDays else {
-                return fascia ? "Giornata in corso: «di solito» è la media dei 7 giorni prima nella stessa fascia, dall'alba a quest'ora."
-                              : "I numeri «di solito» sono la media dei 7 giorni prima."
+                return fascia ? L("Giornata in corso: «di solito» è la media dei 7 giorni prima nella stessa fascia, dall'alba a quest'ora.")
+                              : L("I numeri «di solito» sono la media dei 7 giorni prima.")
             }
             if avg.isEmpty {
-                return "Nessun confronto con i giorni prima: servono almeno 3 giorni con le telecamere accese per almeno metà giornata (negli ultimi 7: \(n))."
+                return L("Nessun confronto con i giorni prima: servono almeno 3 giorni con le telecamere accese per almeno metà giornata (negli ultimi 7: %lld).", n)
             }
-            return (fascia ? "Giornata in corso: «di solito» è la media nella stessa fascia, dall'alba a quest'ora, " : "«Di solito» è la media ")
-                + "di \(n == 1 ? "1 giorno" : "\(n) giorni") con le telecamere accese per almeno metà giornata, fra i 7 giorni prima."
+            let days = n == 1 ? L("1 giorno") : L("%lld giorni", n)
+            return fascia ? L("Giornata in corso: «di solito» è la media nella stessa fascia, dall'alba a quest'ora, di %@ con le telecamere accese per almeno metà giornata, fra i 7 giorni prima.", days)
+                          : L("«Di solito» è la media di %@ con le telecamere accese per almeno metà giornata, fra i 7 giorni prima.", days)
         }()
-        return DailySection(title: "In breve", badge: ind["testo"] as? String, badgeColor: col) {
+        return DailySection(title: L("In breve"), badge: ind["testo"] as? String, badgeColor: col) {
             VStack(alignment: .leading, spacing: 4) {
                 // in testa cosa c'e' da fare adesso (prima solo in «Dettagli tecnici»)
                 let todo = dint(rep["tecnico"] as? [String: Any] ?? [:], "da_classificare")
@@ -3353,7 +3397,7 @@ struct DailyReportView: View {
                 Text("Veicoli: \(dint(me, "veicoli"))\(cmp("veicoli")) · animali: \(dint(me, "animali"))\(cmp("animali"))")
                 ForEach(Array((rep["copertura"] as? [[String: Any]] ?? []).enumerated()), id: \.offset) { _, c in
                     let q = (c["quota"] as? NSNumber)?.doubleValue ?? 0
-                    let line = "\(dstr(c, "camera") ?? ""): ha guardato il \(Int((q * 100).rounded()))% della giornata"
+                    let line = L("%@: ha guardato il %lld%% della giornata", dstr(c, "camera") ?? "", Int((q * 100).rounded()))
                     if q < 0.9 { Label(line, systemImage: "exclamationmark.triangle.fill").foregroundStyle(warningColor) }
                     else { Text(line).foregroundStyle(.secondary) }
                 }
@@ -3366,8 +3410,8 @@ struct DailyReportView: View {
     // ---------------------------------------------------------------- copertura
     var coverage: some View {
         let cov = rep["copertura"] as? [[String: Any]] ?? []
-        return DailySection(title: "Quanto hanno visto le telecamere",
-                            help: "Un quadretto per ogni quarto d'ora dall'alba: pieno = il sistema stava guardando. Un «niente da segnalare» vale solo per i momenti in cui le telecamere guardavano.") {
+        return DailySection(title: L("Quanto hanno visto le telecamere"),
+                            help: L("Un quadretto per ogni quarto d'ora dall'alba: pieno = il sistema stava guardando. Un «niente da segnalare» vale solo per i momenti in cui le telecamere guardavano.")) {
             if cov.isEmpty {
                 Label("Nessun dato: le telecamere esterne non erano in analisi.", systemImage: "exclamationmark.triangle.fill")
                     .foregroundStyle(warningColor)
@@ -3389,7 +3433,7 @@ struct DailyReportView: View {
                     }
                     let gaps = c["interruzioni"] as? [[String: Any]] ?? []
                     if !gaps.isEmpty {
-                        Label("Interruzioni: " + gaps.prefix(8).map { "\(hm(dstr($0, "ora"))) (\(dstr($0, "motivo") ?? "?"))" }.joined(separator: ", "),
+                        Label(L("Interruzioni: %@", gaps.prefix(8).map { "\(hm(dstr($0, "ora"))) (\(dstr($0, "motivo") ?? "?"))" }.joined(separator: ", ")),
                               systemImage: "exclamationmark.triangle.fill")
                             .font(.caption).foregroundStyle(warningColor)
                     }
@@ -3401,7 +3445,7 @@ struct DailyReportView: View {
 
     // ---------------------------------------------------------------- linea del tempo
     var timeline: some View {
-        DailySection(title: "Linea del tempo", help: "Ogni segno è un passaggio, dall'alba all'alba.") {
+        DailySection(title: L("Linea del tempo"), help: L("Ogni segno è un passaggio, dall'alba all'alba.")) {
             DailyTimeline(rows: rep["linea"] as? [[String: Any]] ?? [], dawn: dstr(rep, "dal"))
         }
     }
@@ -3413,10 +3457,10 @@ struct DailyReportView: View {
         let lvl = dint(ind, "livello")
         // notte fonda come nelle impostazioni dell'indagine (se il resoconto la indica)
         let night = (ind["notte_fonda"] as? [String]).map { $0.joined(separator: "-") } ?? (ind["notte_fonda"] as? String) ?? "00:30-05:30"
-        return DailySection(title: "Indagine sugli appostamenti", badge: ind["testo"] as? String,
+        return DailySection(title: L("Indagine sugli appostamenti"), badge: ind["testo"] as? String,
                             badgeColor: lvl == 2 ? .red : (lvl == 1 ? warningColor : (lvl < 0 ? .gray : .green)),
-                            help: "Segnali sulle persone e i veicoli non di casa: notte fonda (\(night)), soste lunghe, ritorni nella giornata, più telecamere, veicoli che arrivano e ripartono presto. «Attenzione» solo per sconosciuti già classificati; chi non è ancora classificato potrebbe essere di casa. \(ind["nota"] as? String ?? "")") {
-            if sig.isEmpty { Text(emptyText("Nessun segnale.")).foregroundStyle(.secondary) }
+                            help: L("Segnali sulle persone e i veicoli non di casa: notte fonda (%@), soste lunghe, ritorni nella giornata, più telecamere, veicoli che arrivano e ripartono presto. «Attenzione» solo per sconosciuti già classificati; chi non è ancora classificato potrebbe essere di casa. %@", night, ind["nota"] as? String ?? "")) {
+            if sig.isEmpty { Text(emptyText(L("Nessun segnale."))).foregroundStyle(.secondary) }
             if dint(ind, "non_classificati") > 0 {
                 Label("\(dint(ind, "non_classificati")) segnali riguardano persone o veicoli non ancora classificati: classificali per sapere se contano.",
                       systemImage: "exclamationmark.triangle.fill")
@@ -3435,9 +3479,9 @@ struct DailyReportView: View {
     var people: some View {
         let ps = rep["sconosciuti"] as? [[String: Any]] ?? []
         let tot = max(ps.count, dint(rep, "sconosciuti_totale"))     // l'elenco puo' essere tagliato
-        return DailySection(title: "Persone non di casa", badge: tot > ps.count ? "\(ps.count) di \(tot)" : "\(ps.count)",
-                            help: "Sconosciuti e persone non ancora classificate. Le presenze dubbie (forse non persone) sono a parte: \(dint(rep, "dubbie")) da verificare.") {
-            if ps.isEmpty { Text(emptyText("Nessuna.")).foregroundStyle(.secondary) }
+        return DailySection(title: L("Persone non di casa"), badge: tot > ps.count ? L("%lld di %lld", ps.count, tot) : "\(ps.count)",
+                            help: L("Sconosciuti e persone non ancora classificate. Le presenze dubbie (forse non persone) sono a parte: %lld da verificare.", dint(rep, "dubbie"))) {
+            if ps.isEmpty { Text(emptyText(L("Nessuna."))).foregroundStyle(.secondary) }
             LazyVGrid(columns: grid, alignment: .leading, spacing: 10) {
                 // prima gli sconosciuti, poi i non classificati; le prime 12, le altre a richiesta
                 let sorted = ps.sorted { ($0["gruppo"] as? String == "sconosciuti" ? 0 : 1) < ($1["gruppo"] as? String == "sconosciuti" ? 0 : 1) }
@@ -3447,7 +3491,7 @@ struct DailyReportView: View {
                 }
             }
             if ps.count > 12 {
-                Button(allPeople ? "Mostra meno" : (tot > ps.count ? "Mostra le prime \(ps.count) di \(tot)" : "Mostra tutte le \(ps.count)")) { allPeople.toggle() }
+                Button(allPeople ? L("Mostra meno") : (tot > ps.count ? L("Mostra le prime %lld di %lld", ps.count, tot) : L("Mostra tutte le %lld", ps.count))) { allPeople.toggle() }
                     .controlSize(.small)
             }
             if tot > ps.count {
@@ -3464,10 +3508,10 @@ struct DailyReportView: View {
     // ---------------------------------------------------------------- allarmi (eventi che notificano)
     var alarmsSection: some View {
         let xs = rep["allarmi"] as? [[String: Any]] ?? []
-        return DailySection(title: "Allarmi", badge: "\(xs.count)", badgeColor: xs.isEmpty ? .secondary : .red,
-                            help: "Telecamere accecate o oscurate ed estranei entrati in un'area «dentro» della proprietà (solo gli eventi abilitati in Eventi e spezzoni). Entrano anche nell'indagine come segnali forti.") {
+        return DailySection(title: L("Allarmi"), badge: "\(xs.count)", badgeColor: xs.isEmpty ? .secondary : .red,
+                            help: L("Telecamere accecate o oscurate ed estranei entrati in un'area «dentro» della proprietà (solo gli eventi abilitati in Eventi e spezzoni). Entrano anche nell'indagine come segnali forti.")) {
             if xs.isEmpty {
-                Text(emptyText("Nessun accecamento e nessun estraneo nella proprietà.")).foregroundStyle(.secondary)
+                Text(emptyText(L("Nessun accecamento e nessun estraneo nella proprietà."))).foregroundStyle(.secondary)
                 if (rep["in_corso"] as? Bool) == true {
                     Text("Gli avvisi della notte, prima dell'alba, sono nella giornata di ieri.").font(.caption).foregroundStyle(.secondary)
                 }
@@ -3479,9 +3523,9 @@ struct DailyReportView: View {
                 ForEach(Array(xs.enumerated()), id: \.offset) { _, x in
                     let acc = (x["tipo"] as? String) == "accecamento"
                     let ch = (x["canali"] as? [String] ?? []).joined(separator: ", ")
-                    EvidenceRow(x: x, title: acc ? "Telecamera \(x["descrizione"] as? String ?? "accecata")" : "Estraneo nella proprietà",
-                                subtitle: [acc ? (dint(x, "durata_s") > 0 ? "per \(dint(x, "durata_s")) s" : nil) : (x["descrizione"] as? String),
-                                           ch.isEmpty ? "nessuna notifica inviata" : "inviato su \(ch)"].compactMap { $0 }.joined(separator: " · "),
+                    EvidenceRow(x: x, title: acc ? L("Telecamera %@", x["descrizione"] as? String ?? L("accecata")) : L("Estraneo nella proprietà"),
+                                subtitle: [acc ? (dint(x, "durata_s") > 0 ? L("per %lld s", dint(x, "durata_s")) : nil) : (x["descrizione"] as? String),
+                                           ch.isEmpty ? L("nessuna notifica inviata") : L("inviato su %@", ch)].compactMap { $0 }.joined(separator: " · "),
                                 forensic: forensic)
                 }
             }
@@ -3491,12 +3535,12 @@ struct DailyReportView: View {
     // ---------------------------------------------------------------- veicoli
     var vehicles: some View {
         let vs = rep["veicoli"] as? [[String: Any]] ?? []
-        return DailySection(title: "Veicoli", badge: "\(vs.count)") {
-            if vs.isEmpty { Text(emptyText("Nessun veicolo in movimento.")).foregroundStyle(.secondary) }
+        return DailySection(title: L("Veicoli"), badge: "\(vs.count)") {
+            if vs.isEmpty { Text(emptyText(L("Nessun veicolo in movimento."))).foregroundStyle(.secondary) }
             LazyVGrid(columns: grid, alignment: .leading, spacing: 10) {
                 ForEach(Array(vs.enumerated()), id: \.offset) { _, x in
-                    EvidenceRow(x: x, title: "\((x["esito"] as? String ?? "passaggio").capitalizedFirst) · \(x["chi"] as? String ?? "")",
-                                subtitle: [x["tipo"] as? String, (x["targa"] as? String).map { "targa \($0)" }].compactMap { $0 }.joined(separator: " · "),
+                    EvidenceRow(x: x, title: "\((x["esito"] as? String ?? L("passaggio")).capitalizedFirst) · \(x["chi"] as? String ?? "")",
+                                subtitle: [x["tipo"] as? String, (x["targa"] as? String).map { L("targa %@", $0) }].compactMap { $0 }.joined(separator: " · "),
                                 forensic: forensic)
                 }
             }
@@ -3506,16 +3550,16 @@ struct DailyReportView: View {
     // ---------------------------------------------------------------- scostamenti
     var deviations: some View {
         let sc = rep["scostamenti"] as? [[String: Any]] ?? []
-        return DailySection(title: "Comportamenti diversi dal solito", badge: "\(sc.count)",
-                            help: "Solo per chi ha abbastanza storia (almeno 3 giorni e 8 passaggi; le abitudini si calcolano sui giorni prima di questa giornata). Rispondi: «È normale» non lo segnala più per quella persona.") {
-            if sc.isEmpty { Text(emptyText("Nessuno.")).foregroundStyle(.secondary) }
+        return DailySection(title: L("Comportamenti diversi dal solito"), badge: "\(sc.count)",
+                            help: L("Solo per chi ha abbastanza storia (almeno 3 giorni e 8 passaggi; le abitudini si calcolano sui giorni prima di questa giornata). Rispondi: «È normale» non lo segnala più per quella persona.")) {
+            if sc.isEmpty { Text(emptyText(L("Nessuno."))).foregroundStyle(.secondary) }
             ForEach(Array(sc.enumerated()), id: \.offset) { _, x in
                 let ms = x["motivi"] as? [[String: Any]] ?? []
                 VStack(alignment: .leading, spacing: 6) {
                     EvidenceRow(x: x, title: "\(x["chi"] as? String ?? "") · " + ms.compactMap { $0["testo"] as? String }.joined(separator: ", "),
                                 subtitle: ms.compactMap { $0["di_solito"] as? String }.joined(separator: " · ")
-                                    + " · confrontato con \(x["base"] as? String ?? "") · confronto "
-                                    + (["alta": "affidabile", "media": "abbastanza affidabile"][x["affidabilita"] as? String ?? ""] ?? "poco affidabile"),
+                                    + " · " + L("confrontato con %@ · confronto %@", x["base"] as? String ?? "",
+                                                (["alta": L("affidabile"), "media": L("abbastanza affidabile")][x["affidabilita"] as? String ?? ""] ?? L("poco affidabile"))),
                                 forensic: forensic)
                     HStack {
                         let id = x["id"] as? String ?? ""
@@ -3546,13 +3590,13 @@ struct DailyReportView: View {
         let on = ing["attivo"] as? Bool ?? false
         let vs = ing["voci"] as? [[String: Any]] ?? []
         let missing = ing["senza_aree"] as? [[String: Any]] ?? []
-        return DailySection(title: "Ingressi nella proprietà", badge: on ? "\(vs.count)" : "controllo non attivo",
+        return DailySection(title: L("Ingressi nella proprietà"), badge: on ? "\(vs.count)" : L("controllo non attivo"),
                             badgeColor: on ? .secondary : warningColor) {
             if !on {
                 Label("Per sapere chi entra il sistema deve conoscere il confine: disegna le aree «dentro» e «fuori» nella scheda di ogni telecamera esterna. Finché mancano, qui non comparirà mai nessuno.",
                       systemImage: "exclamationmark.triangle.fill")
                     .font(.callout).foregroundStyle(warningColor).fixedSize(horizontal: false, vertical: true)
-            } else if vs.isEmpty { Text(emptyText("Nessun ingresso di sconosciuti o non classificati.")).foregroundStyle(.secondary) }
+            } else if vs.isEmpty { Text(emptyText(L("Nessun ingresso di sconosciuti o non classificati."))).foregroundStyle(.secondary) }
             ForEach(Array(vs.enumerated()), id: \.offset) { _, x in
                 Text("\(elementTime(x["inizio"] as? String)) · \(x["camera"] as? String ?? "") · \(x["nome"] as? String ?? elementGroupTitle(x["gruppo"] as? String)) · \(x["come"] as? String ?? "")")
             }
@@ -3575,19 +3619,19 @@ struct DailyReportView: View {
         let a = rep["azioni"] as? [String: Any] ?? [:]
         let sil = a["persone_note_non_notificate"] as? [[String: Any]] ?? []
         let sc = a["scartati"] as? [String: Any] ?? [:]
-        return DailySection(title: "Cosa ha fatto il sistema da solo",
-                            help: "Dal registro della sorveglianza: per controllare che le decisioni automatiche siano giuste.") {
+        return DailySection(title: L("Cosa ha fatto il sistema da solo"),
+                            help: L("Dal registro della sorveglianza: per controllare che le decisioni automatiche siano giuste.")) {
             VStack(alignment: .leading, spacing: 3) {
                 Text("Eventi: \(dint(a, "eventi")), di cui confermati persona: \(dint(a, "persona"))")
                 // dal 26/11 le uscite partono solo per «Estraneo nella proprietà» (gli accecamenti hanno righe proprie);
                 // prima per ogni persona confermata
                 Text("Avvisi inviati: foto su Telegram \(dint(a, "foto_telegram")) · Alexa \(dint(a, "alexa")) · allarme \(dint(a, "allarme")) · automazioni \(dint(a, "automazioni")) · luci \(dint(a, "luci"))")
-                Text(((day ?? "") >= "2026-11-26" ? "Per gli estranei nella proprietà; gli accecamenti sono nella sezione «Allarmi». "
-                                                   : "In questa giornata gli avvisi partivano per ogni persona confermata. ")
-                     + "Allarme, automazioni e luci decidono poi da sé se agire (modalità prova, pausa, buio…).")
+                Text(((day ?? "") >= "2026-11-26" ? L("Per gli estranei nella proprietà; gli accecamenti sono nella sezione «Allarmi».")
+                                                   : L("In questa giornata gli avvisi partivano per ogni persona confermata."))
+                     + " " + L("Allarme, automazioni e luci decidono poi da sé se agire (modalità prova, pausa, buio…)."))
                     .font(.caption).foregroundStyle(.secondary)
-                Text("Familiari riconosciuti (non segnalati come estranei): \(sil.count)" + (sil.isEmpty ? "" : " (" + sil.prefix(6).map { "\(hm($0["inizio"] as? String)) \($0["nome"] as? String ?? "")" }.joined(separator: ", ") + ")"))
-                Text("Eventi scartati come oggetti o animali: \(sc.values.compactMap { ($0 as? NSNumber)?.intValue }.reduce(0, +))"
+                Text(L("Familiari riconosciuti (non segnalati come estranei): %lld", sil.count) + (sil.isEmpty ? "" : " (" + sil.prefix(6).map { "\(hm($0["inizio"] as? String)) \($0["nome"] as? String ?? "")" }.joined(separator: ", ") + ")"))
+                Text(L("Eventi scartati come oggetti o animali: %lld", sc.values.compactMap { ($0 as? NSNumber)?.intValue }.reduce(0, +))
                      + (sc.isEmpty ? "" : " (" + sc.map { "\($0.key): \($0.value)" }.joined(separator: ", ") + ")"))
             }
             .font(.callout)
@@ -3597,12 +3641,12 @@ struct DailyReportView: View {
     // ---------------------------------------------------------------- riunite dal sistema
     var merged: some View {
         let ms = rep["riunite"] as? [[String: Any]] ?? []
-        return DailySection(title: "Riunite dal sistema", badge: "\(ms.count)",
-                            help: "Immagini che il sistema ha messo insieme da solo perché quasi identiche. Controllale: se un'immagine non c'entra, staccala.") {
+        return DailySection(title: L("Riunite dal sistema"), badge: "\(ms.count)",
+                            help: L("Immagini che il sistema ha messo insieme da solo perché quasi identiche. Controllale: se un'immagine non c'entra, staccala.")) {
             if ms.isEmpty { Text("Nessuna.").foregroundStyle(.secondary) }
             ForEach(Array(ms.enumerated()), id: \.offset) { _, m in
                 VStack(alignment: .leading, spacing: 4) {
-                    let today = m["della_giornata"] != nil ? " (\(dint(m, "della_giornata")) di questa giornata)" : ""
+                    let today = m["della_giornata"] != nil ? " " + L("(%lld di questa giornata)", dint(m, "della_giornata")) : ""
                     Text("\(m["chi"] as? String ?? "") · \(dint(m, "totale")) immagini\(today)").font(.callout.weight(.medium))
                     ScrollView(.horizontal) {
                         HStack(spacing: 8) {
@@ -3634,8 +3678,8 @@ struct DailyReportView: View {
     var automatic: some View {
         let a = rep["automatica"] as? [String: Any] ?? [:]
         let people = a["persone"] as? [[String: Any]] ?? []
-        return DailySection(title: "Assegnazione automatica",
-                            help: "Quanto il sistema sbaglia quando classifica da solo, misurato sulle tue classificazioni, e cosa manca perché possa farlo anche fra giorni diversi. Lo sblocco resta una tua decisione.") {
+        return DailySection(title: L("Assegnazione automatica"),
+                            help: L("Quanto il sistema sbaglia quando classifica da solo, misurato sulle tue classificazioni, e cosa manca perché possa farlo anche fra giorni diversi. Lo sblocco resta una tua decisione.")) {
             if let e = a["errore"] as? String { Text("Misura non disponibile: \(e)").foregroundStyle(.red).font(.callout) }
             ForEach(Array((a["righe"] as? [String] ?? []).enumerated()), id: \.offset) { _, l in
                 Text(l).font(.callout).fixedSize(horizontal: false, vertical: true)
@@ -3644,9 +3688,10 @@ struct DailyReportView: View {
                 DisclosureGroup("Per persona (telecamere attuali)") {
                     VStack(alignment: .leading, spacing: 3) {
                         ForEach(Array(people.enumerated()), id: \.offset) { _, p in
-                            let base = "\(p["nome"] as? String ?? "") · \(dint(p, "passaggi")) passaggi in \(dint(p, "giorni")) giorni · decisioni di prova \(dint(p, "decisioni")), sbagliate \(dint(p, "errori"))"
+                            let base = L("%@ · %lld passaggi in %lld giorni · decisioni di prova %lld, sbagliate %lld", p["nome"] as? String ?? "",
+                                         dint(p, "passaggi"), dint(p, "giorni"), dint(p, "decisioni"), dint(p, "errori"))
                             let need = (p["manca"] as? [String] ?? []).joined(separator: ", ")
-                            Text(base + ((p["pronta"] as? Bool) == true ? " · pronta" : " · mancano " + need))
+                            Text(base + " · " + ((p["pronta"] as? Bool) == true ? L("pronta") : L("mancano %@", need)))
                                 .font(.caption).fixedSize(horizontal: false, vertical: true)
                         }
                     }
@@ -3662,7 +3707,7 @@ struct DailyReportView: View {
         let t = rep["tecnico"] as? [String: Any] ?? [:]
         return DisclosureGroup("Dettagli tecnici") {
             VStack(alignment: .leading, spacing: 4) {
-                let night = (t["analisi_notturna"] as? String).map { elementTime($0) } ?? "non ancora fatta per questa giornata"
+                let night = (t["analisi_notturna"] as? String).map { elementTime($0) } ?? L("non ancora fatta per questa giornata")
                 Text("Analisi notturna (profili e raggruppamenti): \(night)")
                 if let p = t["profili"] as? Int { Text("Identità con profilo ricalcolato quella notte: \(p)") }
                 HStack {
@@ -3674,7 +3719,7 @@ struct DailyReportView: View {
                     runAppScript("giornata.py", ["--rifai", day ?? ""]) { o in
                         redoing = false
                         if let r = o as? [String: Any], r["giornata"] != nil { rep = r }
-                        else { redoError = scriptErrorText("giornata.py") ?? "errore sconosciuto" }
+                        else { redoError = scriptErrorText("giornata.py") ?? L("errore sconosciuto") }
                     }
                 }
                 .controlSize(.small).disabled(redoing || day == nil || (rep["in_corso"] as? Bool) == true)
@@ -3706,7 +3751,7 @@ struct ProposalMenu: View {
     let prop: EProp
     let chosen: Bool
     var label: String {
-        if prop.stimata { return "\(chosen ? "✓ " : "")Sembra \(prop.gruppo == "animali" ? "un animale" : "un oggetto fermo")" }
+        if prop.stimata { return (chosen ? "✓ " : "") + (prop.gruppo == "animali" ? L("Sembra un animale") : L("Sembra un oggetto fermo")) }
         return "\(chosen ? "✓ " : "")\(prop.title) \(Int((prop.p * 100).rounded()))%"
     }
     var body: some View {
@@ -3725,7 +3770,7 @@ struct ProposalMenu: View {
 /// servono a riconoscerla). «Assegna» chiude e seleziona la proposta; «Chiudi» non assegna niente.
 struct ECompareSheet: View {
     let cmp: ECompare
-    var assignTitle = "Assegna"
+    var assignTitle = L("Assegna")
     let onAssign: () -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var dets: [EDet] = []
@@ -3737,12 +3782,13 @@ struct ECompareSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("È davvero \(cmp.prop.title)?").font(.title3.weight(.semibold))
-            Text("Somiglianza stimata dal sistema: \(Int((cmp.prop.p * 100).rounded()))%. " + (cmp.note ?? "") + (cmp.note != nil ? "" : cmp.leftDets == nil ? "Confronta la figura da classificare con le immagini già assegnate." : "Confronta le immagini delle due identità: «Associa» le riunisce in una sola."))
+            Text(L("Somiglianza stimata dal sistema: %lld%%.", Int((cmp.prop.p * 100).rounded())) + " "
+                 + (cmp.note ?? (cmp.leftDets == nil ? L("Confronta la figura da classificare con le immagini già assegnate.") : L("Confronta le immagini delle due identità: «Associa» le riunisce in una sola."))))
                 .font(.caption).foregroundStyle(.secondary)
             HStack(alignment: .top, spacing: 16) {
                 if let left = cmp.leftDets {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("\(cmp.leftTitle ?? "Questa identità"): \(left.count) immagini").font(.headline)
+                        Text(L("%@: %lld immagini", cmp.leftTitle ?? L("Questa identità"), left.count)).font(.headline)
                         thumbs(left)
                     }
                 } else {
@@ -3756,7 +3802,7 @@ struct ECompareSheet: View {
                 }
                 Divider()
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(loading ? "\(cmp.prop.title): carico le immagini…" : "\(cmp.prop.title): \(dets.count) immagini")
+                    Text(loading ? L("%@: carico le immagini…", cmp.prop.title) : L("%@: %lld immagini", cmp.prop.title, dets.count))
                         .font(.headline)
                     if gone > 0 {
                         Text("Altri \(gone) passaggi non hanno più un'immagine (prove tolte prima che si salvassero le miniature).")
@@ -3784,9 +3830,9 @@ struct ECompareSheet: View {
                         EvidenceThumb(det: d, maxPixel: 400)
                             .frame(width: 150, height: 200).background(Color.black.opacity(0.85))
                             .clipShape(RoundedRectangle(cornerRadius: 6))
-                        Text("\(d.camera) · \(compareDate(d.inizio))" + (d.soloMiniatura ? " · miniatura" : ""))
+                        Text("\(d.camera) · \(compareDate(d.inizio))" + (d.soloMiniatura ? " · " + L("miniatura") : ""))
                             .font(.caption2).foregroundStyle(.secondary).lineLimit(1)
-                            .help(d.soloMiniatura ? "Le prove sono state tolte dopo che il sistema ha imparato l'elemento: resta l'immagine di riferimento." : "")
+                            .help(d.soloMiniatura ? L("Le prove sono state tolte dopo che il sistema ha imparato l'elemento: resta l'immagine di riferimento.") : "")
                     }
                 }
             }
@@ -3797,7 +3843,7 @@ struct ECompareSheet: View {
         runAppScript("elementi.py", ["--dettaglio", cmp.prop.id], timeout: 120) { o in
             absorbElementNumbers(o)
             loading = false
-            guard let d = o as? [String: Any] else { error = scriptErrorText("elementi.py") ?? "Immagini non disponibili."; return }
+            guard let d = o as? [String: Any] else { error = scriptErrorText("elementi.py") ?? L("Immagini non disponibili."); return }
             let rows = (d["rilevazioni"] as? [[String: Any]] ?? []).map(EDet.init)
             let all = rows.filter { ($0.foto != nil || $0.video != nil) && !$0.senzaImmagine }
             gone = rows.count - all.count
@@ -3826,12 +3872,12 @@ func groupTitle(_ g: String?, vehicle: Bool) -> String {
 /// Veicoli (26/11, l'autore): il gruppo dice di chi e' il veicolo; «Animali»/«Oggetti» = non e' un veicolo.
 func vehicleGroupTitle(_ g: String) -> String {
     switch g {
-    case "familiari": return "Di casa"
-    case "vicini": return "Di un vicino"
-    case "sconosciuti": return "Sconosciuto"
-    case "animali": return "È un animale"
-    case "oggetti": return "Non è un veicolo"
-    case "disturbi": return "Disturbo"
+    case "familiari": return L("Di casa")
+    case "vicini": return L("Di un vicino")
+    case "sconosciuti": return L("Sconosciuto", contesto: "veicolo")
+    case "animali": return L("È un animale")
+    case "oggetti": return L("Non è un veicolo")
+    case "disturbi": return L("Disturbo")
     default: return elementGroupTitle(g)
     }
 }
@@ -3857,7 +3903,8 @@ struct PortraitPickSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Attenzione: stai staccando l'anteprima").font(.title3.weight(.semibold))
-            Text("\(count == 1 ? "L'immagine che stai staccando è" : "Fra le immagini che stai staccando c'è") quella usata come anteprima di «\(title)». Scegli l'immagine da usare al suo posto, poi verrà staccata.")
+            Text(count == 1 ? L("L'immagine che stai staccando è quella usata come anteprima di «%@». Scegli l'immagine da usare al suo posto, poi verrà staccata.", title)
+                            : L("Fra le immagini che stai staccando c'è quella usata come anteprima di «%@». Scegli l'immagine da usare al suo posto, poi verrà staccata.", title))
                 .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             ScrollView {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 10)], spacing: 10) {
