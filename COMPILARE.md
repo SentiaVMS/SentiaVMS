@@ -7,7 +7,7 @@ vuole leggere, modificare o ricostruire l'app da sé.
 
 - Un Mac con processore Apple e macOS 14 o successivo.
 - Xcode (per `swiftc` e il compilatore C) e `git`.
-- Circa 5 GB liberi per costruire, più lo spazio dei modelli per usare l'app (vedi il [README](README.md)).
+- Circa 5 GB liberi per costruire, più lo spazio dei modelli per usare l'app (vedi il [README](README.it.md)).
 
 ## Passi
 
@@ -38,7 +38,7 @@ cd SentiaVMS
    ```
 
 Il pacchetto è firmato senza certificato Apple: sul Mac che lo ha costruito si apre subito, su un altro Mac il
-primo avvio va abilitato da Impostazioni di Sistema › Privacy e sicurezza (vedi il [README](README.md)). Chi ha un
+primo avvio va abilitato da Impostazioni di Sistema › Privacy e sicurezza (vedi il [README](README.it.md)). Chi ha un
 certificato «Developer ID» può usare `--firma` e `--notarizza` (inizio di `pacchetto.sh`) ed evitare quel passo.
 
 Apri il `.dmg`, trascina SentiaVMS in Applicazioni e aprila: l'assistente fa scaricare i modelli. Se hai già una

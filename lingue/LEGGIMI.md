@@ -108,7 +108,7 @@ Le parole dell'app hanno sempre la stessa traduzione.
 10/12: tradotta in inglese TUTTA l'interfaccia (3.850 testi, `copertura.py` 100%), i messaggi del programma per
 l'utente (Telegram, bot, allarme, automazioni, guasti, programmazioni, presenza, Alexa, assistente, errori mostrati),
 il catalogo delle marche, il manuale con disegni e schermate, la guida del disco di installazione (bilingue) e il
-README (README.en.md). Restano italiani per scelta: prompt dei modelli e descrizioni degli strumenti MCP, registro del
+README (inglese in README.md, italiano in README.it.md). Restano italiani per scelta: prompt dei modelli e descrizioni degli strumenti MCP, registro del
 programma, valori salvati nei file.
 Nomi dei menu delle app di alcuni produttori nel catalogo delle marche (Imou, eufy, eWeLink, Jooan, Avigilon, Mobotix,
 Grandstream, Foscam, Wisenet, i-PRO, Sony, Synology) tradotti alla lettera: da verificare sulle app inglesi.
