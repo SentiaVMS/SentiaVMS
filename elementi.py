@@ -1324,6 +1324,11 @@ def candidates(cfg, c, rid: str, items: list | None = None, top: int = 3) -> lis
         out[0]["automatica"] = False
     for b in out[1:]:
         b["automatica"] = False
+    # catena (11/12): scheda nettamente staccata da tutte le altre, anche fra giorni diversi e per le figure di scena
+    ch = person_chain(me, [o for o in items if o["root"] != myroot])
+    if out and ch and ch["automatica"] and ch["radice"] == out[0]["radice"]:
+        out[0]["automatica"] = True
+        out[0]["catena"] = round(ch["z"], 2)
     return out
 
 
@@ -1491,6 +1496,53 @@ OBJECT_AUTO_ON = True
 ANIMAL_AUTO = 0.75        # come la soglia con cui gli animali classificati fanno scartare un evento (ANIMAL_SAME)
 
 
+# CATENA DI CONTROLLI (11/12, passo 1 del piano sul riconoscimento; tetto scelto dall'autore: 1 errore su 100).
+# Misurata sul banco (verita' = sole classificazioni dell'utente, ogni immagine contro cio' che era classificato prima
+# di lei, e ogni scheda tolta a turno per simulare gli sconosciuti). Il punteggio della scheda migliore si confronta
+# con le COHORT_N immagini piu' simili delle ALTRE schede: z = quante deviazioni sopra. Un punteggio alto in assoluto
+# ma non staccato dalle altre schede non basta. Con meno di COHORT_MIN immagini di altre schede non si calcola.
+#   persone: regola di prima (27 giuste su 508, 0 errori) + catena z >= 6 su tutti i giorni e anche per le figure di
+#            scena = 74 giuste, 0 errori, 0 sconosciuti assegnati su 528 (a z >= 5: 121, ma il primo errore e' a 4,95)
+#   animali: 0,75 + margine 0,08 + z >= 2 = 26 giuste, 0 errori, 0 su 196 (prima 36 giuste, 2 + 1 errori, 17 su 196)
+#   oggetti: vedi OBJECT_CHAIN; veicoli: troppo pochi per misurare, regola di prima
+COHORT_N, COHORT_MIN, COHORT_STD_MIN = 20, 5, 0.02
+PERSON_CHAIN = {"punteggio": 0.55, "z": 6.0}
+ANIMAL_CHAIN = {"margine": 0.08, "z": 2.0}
+# oggetti (misurati dopo aver riunito le schede doppie: 300 immagini, 67 schede): prima 161 giuste, 1 + 5 errori, 20 su
+# 300 a scheda tolta; con margine 0,12 e z >= 2: 141 giuste, 1 + 3 errori, 5 su 300
+OBJECT_CHAIN = {"margine": 0.12, "z": 2.0}
+
+
+def cohort_z(best: float, altri) -> float | None:
+    """Distacco del punteggio migliore dalle immagini piu' simili delle altre schede (None: troppo poche)."""
+    xs = sorted((float(x) for x in altri if x is not None), reverse=True)[:COHORT_N]
+    if len(xs) < COHORT_MIN:
+        return None
+    m = sum(xs) / len(xs)
+    sd = (sum((x - m) ** 2 for x in xs) / len(xs)) ** 0.5
+    return (best - m) / max(sd, COHORT_STD_MIN)
+
+
+def person_chain(me: dict, gal: list, fid: str = "fidata") -> dict | None:
+    """Scheda piu' simile a `me` per la catena delle persone: media delle TOP_K somiglianze grezze (i due modelli,
+    tutti i giorni, stesso regime di luce, mai la stessa scena) e distacco dalle altre schede."""
+    by: dict[str, list] = {}
+    for o in gal:
+        if o["id"] == me["id"] or not o["gruppo"] or not o[fid] or o["ir"] != me["ir"]:
+            continue
+        if me.get("evento") and o.get("evento") == me["evento"]:
+            continue
+        by.setdefault(o["root"], []).append(
+            (round(float(me["mc"] @ o["mc"]), 3) + round(float(me["mo"] @ o["mo"]), 3)) / 2)
+    if not by:
+        return None
+    best = max(by, key=lambda k: top_mean(by[k]))
+    s1 = top_mean(by[best])
+    z = cohort_z(s1, [x for k, v in by.items() if k != best for x in v])
+    return {"radice": best, "punteggio": s1, "z": z,
+            "automatica": bool(z is not None and z >= PERSON_CHAIN["z"] and s1 >= PERSON_CHAIN["punteggio"])}
+
+
 def top_mean(xs) -> float:
     """Media delle TOP_K somiglianze piu' alte (di quelle che ci sono, se sono meno)."""
     xs = sorted((float(x) for x in xs if x is not None), reverse=True)[:TOP_K]
@@ -1583,9 +1635,10 @@ def aspect_candidates(cfg, c, rid: str, items: list, specie: str, top: int = 3) 
             and (raw is None or raw >= veicoli.PLATE_SAME_LOOK)
         b = by.setdefault(o["root"], {"radice": o["root"], "gruppo": o["gruppo"], "nome": o["nome"], "p": 0.0,
                                       "sostegno": 0, "automatica": False, "targa": False, "conflitto": False,
-                                      "_s": [], "_fidata": False})
+                                      "_s": [], "_fidata": False, "_tutte": []})
         if raw is not None:
             b["_s"].append(raw)
+            b["_tutte"].append(raw)
         b["_fidata"] = b["_fidata"] or bool(o["fidata"])
         if specie == "veicolo" and me.get("targa") and o.get("targa") and not plate:
             b["conflitto"] = True          # targhe lette e diverse: mai lo stesso veicolo
@@ -1612,6 +1665,18 @@ def aspect_candidates(cfg, c, rid: str, items: list, specie: str, top: int = 3) 
     if len(out) > 1 and out[0]["automatica"] and not out[0]["targa"] \
             and out[1]["media"] > out[0]["media"] - AUTO_MARGIN[specie]:
         out[0]["automatica"] = False          # la seconda identita' e' quasi alla pari: si chiede (11/12)
+    if out and out[0]["automatica"] and out[0]["gruppo"] in ("animali", "oggetti") and specie == "animale":
+        ch = ANIMAL_CHAIN if out[0]["gruppo"] == "animali" else OBJECT_CHAIN
+        # catena per ANIMALI e OGGETTI (11/12): margine piu' largo sulla seconda scheda e distacco dalle altre schede;
+        # con troppo poche immagini di altre schede nello stesso regime di luce per calcolarlo si chiede (di
+        # notte i due animali di casa si confondevano proprio cosi')
+        z = cohort_z(out[0]["media"], [x for b in by.values() if b["radice"] != out[0]["radice"] for x in b["_tutte"]])
+        if len(out) > 1 and out[1]["media"] > out[0]["media"] - ch["margine"]:
+            out[0]["automatica"] = False
+        elif z is None or z < ch["z"]:
+            out[0]["automatica"] = False
+    for b in by.values():
+        b.pop("_tutte", None)
     for b in out[1:]:
         b["automatica"] = False
     return out

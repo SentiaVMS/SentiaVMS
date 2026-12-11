@@ -668,6 +668,14 @@ c.commit(); E.classify(cfg, [{"id": g1, "gruppo": "animali", "nome": "Cane di pr
 cane = E.root_of(E.connect(cfg), g1)
 E.classify(cfg, [{"id": x, "gruppo": "animali", "radice": cane} for x in (g2, g3)]); c = E.connect(cfg); giro()
 cane = E.root_of(c, g1)
+# catena di controlli (11/12): senza immagini di ALTRE schede con cui confrontare il punteggio non si assegna da soli
+solo = bestia(_vec(205, base, 0.04)); giro()
+check(E.root_of(c, solo) == solo and rr(solo)["da_classificare"] == 1,
+      "animale simile ma nessun'altra scheda con cui confrontare: si chiede")
+altri = [bestia(_vec(220 + k)) for k in range(6)]
+c.commit(); E.classify(cfg, [{"id": altri[0], "gruppo": "animali", "nome": "Gatto di prova 2"}])
+E.classify(cfg, [{"id": x, "gruppo": "animali", "radice": E.root_of(E.connect(cfg), altri[0])} for x in altri[1:]])
+c = E.connect(cfg); giro(); cane = E.root_of(c, g1)
 simile, diverso = bestia(_vec(203, base, 0.04)), bestia(_vec(204))
 giro()
 check(E.root_of(c, simile) == cane and json.loads(rr(simile)["dati"]).get("assegnata") == "sistema",
