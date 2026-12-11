@@ -1145,7 +1145,7 @@ struct SettingsView: View {
                 : s.key == "persone_note"
                 ? AnyView(Section {
                     HStack {
-                        Text("Nella finestra «Analisi forense» le persone classificate sono nella scheda Persone, oggetti fissi e animali nella scheda Imparati.")
+                        Text("Nella finestra «Analisi forense» le persone classificate sono nella scheda Persone, oggetti e animali nella scheda «Elementi che non generano eventi».")
                             .font(.callout).foregroundStyle(.secondary)
                         Spacer()
                         Button("Apri le persone…") { (NSApp.delegate as? App)?.forensic.show(tab: 3) }

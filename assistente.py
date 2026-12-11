@@ -378,7 +378,7 @@ PAGINE = {
     "da_classificare": "Analisi forense › Da classificare",
     "persone": "Analisi forense › Persone: l'elenco delle persone identificate",
     "veicoli": "Analisi forense › Veicoli: l'elenco dei veicoli identificati",
-    "imparati": "Analisi forense › Imparati: animali e oggetti",
+    "imparati": "Analisi forense › Elementi che non generano eventi: animali e oggetti",
     "da_archiviare": "Analisi forense › Da archiviare: le giornate analizzate",
     "quadro": "Analisi forense › Quadro: le abitudini di persone e veicoli",
     "impostazioni": "Impostazioni",

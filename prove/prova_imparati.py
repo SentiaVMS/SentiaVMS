@@ -198,7 +198,10 @@ check(res.get(PD, ("",))[0] == "dubbia" and res.get(PX, ("",))[0] == "dubbia", "
 FakeAspect.fail = False
 n = elementi.attach_animal_prints(cfg)
 imp = c.execute("SELECT file FROM impronte WHERE rilevazione=? AND tipo='aspetto'", (rid(PA),)).fetchone()
-check(n == 1 and imp and Path(imp["file"]).exists(), "impronta d'aspetto dell'animale calcolata dai ritagli e registrata")
+# (11/12: anche l'oggetto classificato riceve la sua impronta d'aspetto: regola unica)
+impo = c.execute("SELECT file FROM impronte WHERE rilevazione=? AND tipo='aspetto'", (rid(PO),)).fetchone()
+check(n == 2 and imp and Path(imp["file"]).exists(), "impronta d'aspetto dell'animale calcolata dai ritagli e registrata")
+check(impo and Path(impo["file"]).exists(), "anche l'oggetto classificato ha la sua impronta d'aspetto")
 th = dati(PA).get("miniatura")
 check(th and Path(th).exists(), "miniatura dell'animale registrata in dati.miniatura")
 if th:

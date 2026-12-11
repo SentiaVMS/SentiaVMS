@@ -4,7 +4,7 @@ The forensic analysis is the organised archive of everything the cameras have se
 which animals and objects, and what the days were like. The more you classify, the more SentiaVMS learns to recognise
 by itself who belongs at home, and the fewer pointless alerts you get.
 
-The tabs at the top: **To classify**, **People**, **Vehicles**, **Learned**, **To archive**, **Overview**.
+The tabs at the top: **To classify**, **People**, **Vehicles**, **Items that do not raise events**, **To archive**, **Overview**.
 
 ## To classify
 
@@ -48,7 +48,9 @@ For each figure choose the **group**:
 > a person is.
 
 You can also give a **name** (optional): type it, or use **Names already used** or **Choose from the people…**. With a
-name, all the images of that person are gathered together in the People tab.
+name, all the images of that person are gathered together in the People tab. The same goes for vehicles, animals
+and objects: **Choose from…** puts the figure into an item that already exists, and the **Looks like** proposals
+show, with a percentage, the ones the system finds similar.
 
 - **⌘1 … ⌘6** choose the group; **⌘↩** saves.
 - **Watch the video** opens the event's video; **Open in Events and recordings** shows it on its page.
@@ -63,10 +65,34 @@ name, all the images of that person are gathered together in the People tab.
 
 ### What the system does by itself
 
-When it is very sure, SentiaVMS assigns a visit by itself to a person already classified (for example the same person,
-seen on the same day, wearing the same clothes). These assignments count straight away, without your confirmation. If you want to
-check them, in the People and Vehicles tabs the **With images placed by the system** filter shows them, with “It's …”
-to confirm or “It's someone else…” to correct.
+When it is very sure, SentiaVMS assigns a figure by itself to a person, vehicle, animal or object already classified
+(for example the same person, seen on the same day, wearing the same clothes). It does so at two moments only:
+
+- **when an event arrives**: one attempt, once. If it is not sure enough, the figure stays here;
+- when you press **Classify automatically**, at the top of this page: the system tries again with the figures that
+  are here at that moment (useful after you have classified a few cards, because it now knows more items).
+
+It never merges by itself what is already classified: two cards that look like the same thing to it appear as a
+proposal in **Possibly the same…**, and you decide.
+
+These assignments count straight away, without your confirmation. If you want to check them, in the People and
+Vehicles tabs the **With images placed by the system** filter shows them, with “It's …” to confirm or “It's someone
+else…” to correct.
+
+### The images of each item
+
+Every person, vehicle, animal and object keeps the images needed to recognise it, **40** at most. The rule is the
+same for all:
+
+- an image you place always goes in, as long as there is room;
+- an image placed by the system goes in only if it adds something (different light, another side, other clothes);
+  if it is almost the same as one already there, the visit is still counted but the image is not kept;
+- when there are already 40 images, a new one goes in only if it is more useful than the most repetitive one
+  present, which leaves. An image placed by the system never pushes out one placed by you;
+- if an image you placed does not go in because the item is full and it adds nothing, the app tells you.
+
+An image that is not needed for recognition is not deleted while the day's analysis still needs it: photo and clip
+stay until you archive that day in **To archive**.
 
 ## People
 
@@ -76,7 +102,11 @@ card: preview, group, **Habits** (from the behaviour analysis) and all the **ima
 
 - **Rename** with the pencil next to the name; the group is changed from the menu.
 - **Preview**: the star on an image chooses it as the person's photo.
-- **Detaching**: select the images that are not of this person and detach them; they become separate again.
+- **Detaching**: select the images that are not of this person and detach them; they go back to “To classify”.
+- **Moving**: drag an image (or several selected images) onto another person in the list on the left to put it
+  there. **Undo** puts everything back as it was, including an image that had left to make room.
+- **Delete this item…** removes the person from the archive with all their images and visits. It cannot be undone;
+  photos and clips of the events are not touched.
 - **Merging**: ⌘-click on two or more people on the left, then **Associate the selected…**. When the system thinks two
   cards are the same person but is not sure, it suggests it in **Possibly the same people**: “Merge” or “They're
   different”.
@@ -90,14 +120,22 @@ People without a name appear as “Unnamed neighbour 3”, “Unnamed stranger 1
 ## Vehicles
 
 It works like People. Vehicles are recognised by their **number plate**, when the camera is close enough to read it,
-and by **shape and colour**. The number plate can be typed by hand in the vehicle's card. Vehicles never trigger
+and by **shape and colour**. The number plate can be typed by hand in the vehicle's card. Here too you can drag
+images onto another vehicle and delete a vehicle with **Delete this item…**. Vehicles never trigger
 alerts: they are there for the analysis.
 
-## Learned
+## Items that do not raise events
 
-The **animals** and **objects** the system has learned. For still objects (a sheet, a pot) this means they will no
-longer become events; for animals, that the system recognises them when they come back. Filters: All, Objects,
-Animals, **To fix**. **Forget** makes the system start from scratch with an object or animal learned by mistake.
+The **animals** and **objects** you have classified: the system recognises them when they come back and no longer
+reports them. When a camera sees something that is not a person and looks very much like one of them, the event is
+not even saved. This also holds for an object that moves (a sheet in the wind, a pot that was moved), because it is
+recognised by its look and not only by where it stands. The page works like People and Vehicles: the list on the left (with the filter for animals or
+objects), the card with the images on the right; you can detach them, drag them onto another item, merge two items
+and look at the **Possibly the same animals or objects** proposals.
+
+- **Stop ignoring it (forget)…**, for an object: it leaves the objects and its images go back to “To classify”; at
+  that spot detections open events again.
+- **Delete this item…** removes the animal or object with all its images. It cannot be undone.
 
 ## To archive: the behaviour analysis
 

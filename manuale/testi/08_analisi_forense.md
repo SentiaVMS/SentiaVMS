@@ -4,7 +4,7 @@ L'analisi forense è l'archivio ragionato di tutto ciò che le telecamere hanno 
 quali animali e oggetti, e com'erano le giornate. Più classifichi, più SentiaVMS impara a riconoscere da solo chi è di
 casa, e meno avvisi inutili ricevi.
 
-Le schede in alto: **Da classificare**, **Persone**, **Veicoli**, **Imparati**, **Da archiviare**, **Quadro**.
+Le schede in alto: **Da classificare**, **Persone**, **Veicoli**, **Elementi che non generano eventi**, **Da archiviare**, **Quadro**.
 
 ## Da classificare
 
@@ -48,7 +48,9 @@ Per ogni figura scegli il **gruppo**:
 > una prova di chi sia una persona.
 
 Puoi dare anche un **nome** (facoltativo): scrivilo, oppure usa **Nomi già usati** o **Scegli fra le persone…**. Con un
-nome, tutte le immagini di quella persona si raccolgono insieme nella scheda Persone.
+nome, tutte le immagini di quella persona si raccolgono insieme nella scheda Persone. Lo stesso vale per veicoli,
+animali e oggetti: **Scegli fra…** mette la figura dentro un elemento che c'è già, e le proposte **Somiglia a**
+mostrano con una percentuale quelli che il sistema trova simili.
 
 - **⌘1 … ⌘6** scelgono il gruppo; **⌘↩** salva.
 - **Guarda il filmato** apre il filmato dell'evento; **Apri in Eventi e registrazioni** lo mostra nella sua pagina.
@@ -63,10 +65,34 @@ nome, tutte le immagini di quella persona si raccolgono insieme nella scheda Per
 
 ### Cosa fa il sistema da solo
 
-Quando è molto sicuro, SentiaVMS assegna da solo un passaggio a una persona già classificata (per esempio la stessa
-persona, vista lo stesso giorno, con gli stessi vestiti). Queste assegnazioni valgono subito, senza la tua conferma. Se vuoi
-controllarle, nelle schede Persone e Veicoli il filtro **Con immagini messe dal sistema** le mostra, con «È …» per
-confermare o «È un altro…» per correggere.
+Quando è molto sicuro, SentiaVMS assegna da solo una figura a una persona, a un veicolo, a un animale o a un oggetto
+già classificati (per esempio la stessa persona, vista lo stesso giorno, con gli stessi vestiti). Lo fa in due soli
+momenti:
+
+- **quando arriva un evento**: un tentativo, una volta sola. Se non è abbastanza sicuro, la figura resta qui;
+- quando premi **Classifica in automatico**, in alto in questa pagina: il sistema riprova con le figure che sono qui
+  in quel momento (utile dopo che hai classificato un po' di schede, perché ora conosce più elementi).
+
+Non riunisce mai da solo ciò che è già classificato: due schede che gli sembrano la stessa cosa le trovi come
+proposta in **Possibili stessi…**, e decidi tu.
+
+Queste assegnazioni valgono subito, senza la tua conferma. Se vuoi controllarle, nelle schede Persone e Veicoli il
+filtro **Con immagini messe dal sistema** le mostra, con «È …» per confermare o «È un altro…» per correggere.
+
+### Le immagini di ogni elemento
+
+Ogni persona, veicolo, animale e oggetto tiene le immagini che servono a riconoscerlo, al massimo **40**. La regola è
+la stessa per tutti:
+
+- un'immagine che metti tu entra sempre, finché c'è posto;
+- un'immagine messa dal sistema entra solo se aggiunge qualcosa (una luce diversa, un altro lato, altri vestiti);
+  se è quasi uguale a una che c'è già resta contato il passaggio, ma l'immagine non si tiene;
+- quando le immagini sono già 40, una nuova entra solo se è più utile della più ripetitiva fra quelle presenti, che
+  esce. Un'immagine messa dal sistema non fa mai uscire una messa da te;
+- se un'immagine che hai messo tu non entra perché l'elemento è pieno e non aggiunge niente, l'app te lo dice.
+
+Un'immagine che non serve al riconoscimento non viene cancellata finché serve all'analisi della giornata: foto e
+filmato restano fino a quando archivi quella giornata in **Da archiviare**.
 
 ## Persone
 
@@ -76,7 +102,11 @@ la scheda: anteprima, gruppo, **Abitudini** (dall'analisi dei comportamenti) e t
 
 - **Rinomina** con la matita accanto al nome; il gruppo si cambia dal menu.
 - **Anteprima**: la stella su un'immagine la sceglie come foto della persona.
-- **Staccare**: seleziona le immagini che non sono di questa persona e staccale; tornano a sé.
+- **Staccare**: seleziona le immagini che non sono di questa persona e staccale; tornano in «Da classificare».
+- **Spostare**: trascina un'immagine (o più immagini selezionate) sopra un'altra persona dell'elenco a sinistra per
+  metterla lì. **Annulla** rimette tutto com'era, anche l'immagine che fosse uscita per farle posto.
+- **Elimina questo elemento…** toglie dall'archivio la persona con tutte le sue immagini e i suoi passaggi. Non si
+  può annullare; foto e filmati degli eventi non vengono toccati.
 - **Unire**: ⌘-clic su due o più persone a sinistra, poi **Associa le selezionate…**. Quando il sistema pensa che due
   schede siano la stessa persona ma non ne è sicuro, lo propone in **Possibili stesse persone**: «Unisci» o «Sono
   diverse».
@@ -90,14 +120,23 @@ Le persone senza nome compaiono come «Vicino senza nome 3», «Sconosciuto senz
 ## Veicoli
 
 Funziona come Persone. I veicoli si riconoscono dalla **targa**, quando la telecamera è abbastanza vicina da leggerla,
-e da **forma e colore**. La targa si può scrivere a mano nella scheda del veicolo. Per i veicoli non arrivano mai
+e da **forma e colore**. La targa si può scrivere a mano nella scheda del veicolo. Anche qui puoi trascinare le
+immagini su un altro veicolo ed eliminare un veicolo con **Elimina questo elemento…**. Per i veicoli non arrivano mai
 avvisi: servono all'analisi.
 
-## Imparati
+## Elementi che non generano eventi
 
-Gli **animali** e gli **oggetti** che il sistema ha imparato. Per gli oggetti fermi (un telo, un vaso) significa che
-non diventeranno più eventi; per gli animali che il sistema li riconosce quando tornano. Filtri: Tutti, Oggetti,
-Animali, **Da sistemare**. **Dimentica** fa ripartire da zero un oggetto o un animale imparato per errore.
+Gli **animali** e gli **oggetti** che hai classificato: il sistema li riconosce quando tornano e non li segnala più.
+Quando una telecamera vede qualcosa che non è una persona e somiglia molto a uno di loro, l'evento non viene nemmeno
+salvato. Vale anche per un oggetto che si sposta (un telo al vento, un vaso spostato), perché si riconosce dall'aspetto
+e non solo dal punto in cui sta.
+La pagina funziona come Persone e Veicoli: a sinistra l'elenco (con il filtro per animali o oggetti), a destra la
+scheda con le immagini; puoi staccarle, trascinarle su un altro elemento, unire due elementi e guardare le proposte
+**Possibili stessi animali o oggetti**.
+
+- **Non ignorarlo più (dimentica)…**, per un oggetto: esce dagli oggetti e le sue immagini tornano in «Da
+  classificare»; in quel punto i rilevamenti tornano ad aprire eventi.
+- **Elimina questo elemento…** toglie l'animale o l'oggetto con tutte le sue immagini. Non si può annullare.
 
 ## Da archiviare: l'analisi dei comportamenti
 

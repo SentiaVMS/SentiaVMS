@@ -563,6 +563,10 @@ def known_gallery(cfg: dict, max_age: float = 300.0) -> list[tuple[str, dict, di
                 if q:
                     items.append((ev, q, l))
             active, stats = curate(items)
+            if any("nel_dataset" in x[2] for x in items):
+                # REGOLA UNICA (11/12): le immagini con cui si riconosce una persona nota sono quelle del suo dataset
+                # nell'archivio (elementi._settle_persons), le stesse che l'utente vede nella sua scheda
+                active = [x for x in items if x[2].get("nel_dataset")]
             _known.update(t=time.time(), items=active, all=items, stats=stats, stamp=stamp)
         return _known["items"]
 

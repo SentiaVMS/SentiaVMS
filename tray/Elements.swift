@@ -528,6 +528,24 @@ final class ElementsClassifyModel: ObservableObject {
     }
 
     /// then: dopo la lettura (riuscita o no), sul thread principale.
+    /// «Classifica in automatico» (11/12): un nuovo tentativo del sistema su cio' che e' ancora qui, chiesto dall'utente.
+    @Published var autoRunning = false
+    func classifyAutomatically() {
+        guard !autoRunning else { return }
+        autoRunning = true; message = nil
+        runAppScript("elementi.py", ["--classifica-automatica"], timeout: 600) { [weak self] o in
+            guard let self else { return }
+            self.autoRunning = false
+            guard let d = o as? [String: Any], d["errore"] == nil else { self.message = elementsFailure(o); return }
+            let n = (d["classificate"] as? NSNumber)?.intValue ?? 0
+            self.load { [weak self] in
+                self?.message = n == 0 ? L("Il sistema non ha riconosciuto con sicurezza nessuna di queste immagini: restano da classificare.")
+                    : n == 1 ? L("1 immagine classificata dal sistema. Le altre restano da classificare.")
+                    : L("%lld immagini classificate dal sistema. Le altre restano da classificare.", n)
+            }
+        }
+    }
+
     func load(then: (() -> Void)? = nil) {
         loading = true
         runAppScript("elementi.py", ["--da-classificare"], timeout: 120) { [weak self] o in   // lettura: mai una rotella infinita
@@ -837,7 +855,7 @@ final class ElementsClassifyModel: ObservableObject {
             let list = names.joined(separator: ", ")
             let what = all ? L("Classificata come %@", list)
                            : chosen.count == 1 ? L("1 figura classificata come %@", list) : L("%lld figure classificate come %@", chosen.count, list)
-            self.notify(ESavedNotice(text: "\(what) · \(elementTime(c.inizio)), \(c.camera).", audits: audits, card: c.id))
+            self.notify(ESavedNotice(text: "\(what) · \(elementTime(c.inizio)), \(c.camera)." + discardedNote(o), audits: audits, card: c.id))
             if !all {       // restano figure da classificare: la scheda resta aperta
                 self.total -= items.count
                 let kept = self.choices.filter { k, _ in !chosen.contains { $0.id == k } }
@@ -934,7 +952,7 @@ final class ElementsClassifyModel: ObservableObject {
             let audits = (o?["audit"] as? [NSNumber])?.map(\.intValue) ?? []
             let t = proposal.map { $0.id.hasPrefix("gruppo:") ? groupTitle(g, vehicle: cs.allSatisfy { $0.todo.first?.specie == "veicolo" }) : $0.title }
                 ?? nome ?? groupTitle(g, vehicle: cs.allSatisfy { $0.todo.first?.specie == "veicolo" })
-            self.notify(ESavedNotice(text: items.count == 1 ? L("1 scheda classificata come %@.", t) : L("%lld schede classificate come %@.", items.count, t),
+            self.notify(ESavedNotice(text: (items.count == 1 ? L("1 scheda classificata come %@.", t) : L("%lld schede classificate come %@.", items.count, t)) + discardedNote(o),
                                      audits: audits, card: cs.first?.id))
             self.load()
         }
@@ -947,7 +965,7 @@ final class ElementsClassifyModel: ObservableObject {
 func elementsGroupWarning(_ g: String?, vehicles: Int = 0, of total: Int = 0) -> String {
     switch g {
     case "oggetti":
-        return L("Ogni immagine viene insegnata alla memoria della scena: in quel punto quell'aspetto non aprirà più eventi. Si può togliere dalla scheda «Imparati» con «Dimentica».")
+        return L("Ogni immagine viene insegnata alla memoria della scena: in quel punto quell'aspetto non aprirà più eventi. Si può togliere dalla scheda «Elementi che non generano eventi».")
     case "familiari", "vicini":
         let car = L("I veicoli con la targa vengono riconosciuti e i loro passaggi riuniti da soli. I veicoli non inviano notifiche.")
         let people = g == "familiari"
@@ -1121,6 +1139,12 @@ struct ElementsClassifyView: View {
                     ForEach(Self.kinds, id: \.0) { k, t in Text(t).tag(k) }
                 }
                 .labelsHidden()
+            }
+            HStack(spacing: 6) {
+                Button { model.classifyAutomatically() } label: { Label("Classifica in automatico", systemImage: "wand.and.stars") }
+                    .disabled(model.autoRunning || model.cards.isEmpty)
+                    .help("Il sistema riprova a riconoscere da solo le immagini che sono qui. Quelle che riconosce con sicurezza vanno nel loro elemento, le altre restano da classificare")
+                if model.autoRunning { ProgressView().controlSize(.small) }
             }
         }
         .controlSize(.small)
@@ -1683,7 +1707,8 @@ struct ElementsDetRow: View {
     /// Pagina delle identita' fra cui scegliere (persone, veicoli o animali), secondo la figura e il gruppo scelto.
     var pickPage: (page: String, button: String, title: String, groupFilter: String?)? {
         let g = choice.gruppo
-        if g == "oggetti" { return nil }                       // gli oggetti si riconoscono dal punto, non per identita'
+        // (11/12) anche gli oggetti: si sceglie a quale oggetto gia' classificato appartiene
+        if g == "oggetti" { return ("oggetti", L("Scegli fra gli oggetti…"), L("Scegli l'oggetto"), nil) }
         if g == "disturbi" { return nil }                      // un disturbo non e' un'identita'
         // la pagina la decide il gruppo scelto (come nameSpecies), la specie rilevata solo senza gruppo
         switch model.nameSpecies(det, g) {
@@ -1878,6 +1903,7 @@ final class ElementsPageModel: ObservableObject {
         switch which {
         case "animali": return ["animali"]
         case "oggetti": return ["oggetti"]
+        case "imparati": return ["animali", "oggetti"]
         default: return ["familiari", "vicini", "sconosciuti"]
         }
     }
@@ -1891,11 +1917,12 @@ final class ElementsPageModel: ObservableObject {
         case "veicoli": return L("Possibili stessi veicoli")
         case "animali": return L("Possibili stessi animali")
         case "oggetti": return L("Possibili stessi oggetti")
+        case "imparati": return L("Possibili stessi animali o oggetti")
         default: return L("Possibili stesse persone")
         }
     }
     func loadMerges() {
-        guard ["persone", "veicoli", "animali", "oggetti"].contains(which) else { return }
+        guard ["persone", "veicoli", "animali", "oggetti", "imparati"].contains(which) else { return }
         runAppScript("accorpa.py", ["--proposte", which], timeout: 120) { [weak self] o in
             guard let self, let d = o as? [String: Any], d["errore"] == nil else { return }
             self.merges = d["dubbi"] as? [[String: Any]] ?? []
@@ -1956,7 +1983,7 @@ final class ElementsPageModel: ObservableObject {
             }
         }
         similar = []
-        if which != "oggetti" {
+        if which != "oggetti" && items.first(where: { $0.id == id })?.gruppo != "oggetti" {
             runAppScript("elementi.py", ["--simili", id]) { [weak self] o in
                 absorbElementNumbers(o)
                 self?.similar = ((o as? [String: Any])?["simili"] as? [[String: Any]] ?? []).map {
@@ -1993,6 +2020,7 @@ final class ElementsPageModel: ObservableObject {
         case "veicoli": return n == 1 ? L("1 veicolo") : L("%lld veicoli", n)
         case "animali": return n == 1 ? L("1 animale") : L("%lld animali", n)
         case "oggetti": return n == 1 ? L("1 oggetto") : L("%lld oggetti", n)
+        case "imparati": return n == 1 ? L("1 elemento") : L("%lld elementi", n)
         default: return n == 1 ? L("1 voce") : L("%lld voci", n)
         }
     }
@@ -2003,17 +2031,18 @@ final class ElementsPageModel: ObservableObject {
         case "veicoli": return L("%lld veicoli selezionati", n)
         case "animali": return L("%lld animali selezionati", n)
         case "oggetti": return L("%lld oggetti selezionati", n)
+        case "imparati": return L("%lld elementi selezionati", n)
         default: return L("%lld voci selezionate", n)
         }
     }
     /// «una persona», «un veicolo»… (per i testi «Scegli … a sinistra»).
     var oneNoun: String {
-        ["persone": L("una persona"), "veicoli": L("un veicolo"), "animali": L("un animale"), "oggetti": L("un oggetto")][which] ?? L("una voce")
+        ["persone": L("una persona"), "veicoli": L("un veicolo"), "animali": L("un animale"), "oggetti": L("un oggetto"), "imparati": L("un elemento")][which] ?? L("una voce")
     }
 
     /// Pagina in cui finisce un elemento di questa pagina con il gruppo g (scheda della finestra e titolo).
     func pageOf(_ g: String) -> (key: String, tab: Int, title: String) {
-        if g == "animali" || g == "oggetti" { return ("imparati", 6, L("Imparati")) }    // 26/11: scheda unica
+        if g == "animali" || g == "oggetti" { return ("imparati", 6, L("Elementi che non generano eventi")) }    // 26/11: scheda unica
         if g == "disturbi" { return ("disturbi", -1, "") }          // 30/11: nessuna pagina, si scarta
         return which == "veicoli" ? ("veicoli", 4, L("Veicoli")) : ("persone", 3, L("Persone"))
     }
@@ -2091,6 +2120,22 @@ final class ElementsPageModel: ObservableObject {
                                   source: "tutte")
         }
     }
+    /// Immagini trascinate su un altro elemento dell'elenco (11/12): escono dal loro ed entrano li', come tue
+    /// classificazioni. Stesso esito di «stacca» + riclassifica in «Da classificare».
+    func move(_ ids: [String], to dest: EIdentity) {
+        let mine = Set(dets.map(\.id))
+        let ids = ids.filter { mine.contains($0) }
+        guard !ids.isEmpty, !busy, dest.id != (detail?["id"] as? String) else { return }
+        run(["--sposta", dest.id] + ids) { [weak self] o in
+            guard let self, let d = o as? [String: Any], d["errore"] == nil else { return }
+            let ns = (d["audit"] as? [NSNumber])?.map(\.intValue) ?? []
+            let k = (d["spostate"] as? [Any])?.count ?? ids.count
+            self.detSel = []
+            self.notice = ENotice(text: (k == 1 ? L("1 immagine spostata in %@.", dest.title) : L("%lld immagini spostate in %@.", k, dest.title)) + discardedNote(o),
+                                  undoAll: ns.isEmpty ? nil : ns)
+        }
+    }
+    static let dragPrefix = "sentiavms-immagini:"
     func undo(_ n: Int) { run(["--annulla", String(n)]) }
     /// Piu' modifiche in una volta (tutte o nessuna), dalla piu' recente.
     func undoAll(_ ns: [Int]) { run(["--annulla"] + ns.reversed().map(String.init)) }
@@ -2100,6 +2145,15 @@ final class ElementsPageModel: ObservableObject {
         run(["--elimina-vuota", id]) { [weak self] o in
             guard let d = o as? [String: Any], d["errore"] == nil else { return }    // l'errore lo mostra run()
             self?.notice = ENotice(text: L("«%@» eliminata: non aveva passaggi.", title))
+        }
+    }
+    /// «Elimina» di una scheda (11/12): via l'elemento con tutte le sue immagini. Non si annulla.
+    func deleteElement(_ id: String, title: String) {
+        run(["--elimina-elemento", id]) { [weak self] o in
+            guard let d = o as? [String: Any], d["errore"] == nil else { return }
+            let k = (d["da_dimenticare"] as? NSNumber)?.intValue ?? 0
+            self?.notice = ENotice(text: L("«%@» eliminato con tutte le sue immagini.", title)
+                                   + (k > 0 ? " " + L("La sorveglianza smette di ignorarlo entro 2 minuti dall'accensione.") : ""))
         }
     }
     /// Oggetto da non ignorare piu': esce dagli oggetti; se la memoria della scena lo conosce, il servizio lo dimentica
@@ -2119,6 +2173,15 @@ struct ElementsPageView: View {
     @ObservedObject var model: ElementsPageModel
     @State private var assocSheet = false
 
+    /// Immagini trascinate dalla griglia su una riga dell'elenco.
+    func dropImages(_ items: [String], on i: EIdentity) -> Bool {
+        guard let s = items.first(where: { $0.hasPrefix(ElementsPageModel.dragPrefix) }) else { return false }
+        let ids = s.dropFirst(ElementsPageModel.dragPrefix.count).split(separator: ",").map(String.init)
+        guard !ids.isEmpty else { return false }
+        model.move(ids, to: i)
+        return true
+    }
+
     var body: some View {
         HStack(spacing: 0) {
             VStack(spacing: 0) {
@@ -2128,7 +2191,7 @@ struct ElementsPageView: View {
                         Picker("", selection: $model.filter) {
                             Text("Tutti").tag("tutti")
                             ForEach(model.groupsHere, id: \.self) { Text(groupTitle($0, vehicle: model.which == "veicoli")).tag($0) }
-                            Text("Senza gruppo").tag("nessuno")
+                            if model.which != "imparati" { Text("Senza gruppo").tag("nessuno") }
                             Text("Raggruppati dal sistema").tag("auto")
                             Text("Con immagini messe dal sistema").tag("verifica")
                         }
@@ -2160,7 +2223,7 @@ struct ElementsPageView: View {
                 List(selection: $model.selection) {
                     let once = model.shown.filter(model.seenOnce)
                     ForEach(model.shown.filter { !model.seenOnce($0) }) { i in
-                        EIdentityRow(i: i).tag(i.id)
+                        EIdentityRow(i: i).tag(i.id).dropDestination(for: String.self) { items, _ in dropImages(items, on: i) }
                     }
                     if !once.isEmpty {
                         // aperta anche cercando, filtrando, se sopra non c'e' niente o con una di queste selezionata
@@ -2169,7 +2232,9 @@ struct ElementsPageView: View {
                             || model.shown.count == once.count || once.contains { model.selection.contains($0.id) }
                         Section {
                             if open {
-                                ForEach(once) { i in EIdentityRow(i: i).tag(i.id) }
+                                ForEach(once) { i in
+                                    EIdentityRow(i: i).tag(i.id).dropDestination(for: String.self) { items, _ in dropImages(items, on: i) }
+                                }
                             }
                         } header: {
                             VStack(alignment: .leading, spacing: 3) {
@@ -2256,7 +2321,7 @@ struct ElementsPageView: View {
                 Button("Apri \(n.tabTitle ?? "")") {
                     model.notice = nil
                     if let k = n.page, let s = n.select {                                // l'elemento aperto anche li'
-                        if k == "imparati" { f.learnedPage.selected = s } else { f.page(k).selection = [s] }
+                        f.page(k).selection = [s]
                     }
                     if n.source != nil { f.classifyPage.showAllSources() }            // le immagini tornate in coda
                     f.tab = t
@@ -2392,6 +2457,7 @@ struct ElementsDetailView: View {
     @State private var groupAsk: String?        // gruppo nuovo da confermare
     @State private var forgetAsk = false
     @State private var deleteAsk = false
+    @State private var deleteAllAsk = false
     @State private var portraitPick: [String]?   // stacco dell'anteprima: immagini da staccare in attesa della nuova
     @State private var portraitOnly = false      // stacco dell'unica immagine (l'anteprima): non si puo'
     @State private var habitRows: [[String: Any]] = []   // abitudini dall'analisi comportamentale (comportamenti.py)
@@ -2437,9 +2503,13 @@ struct ElementsDetailView: View {
                 if let pr = d["profilo"] as? [String: Any] { profileBox(pr) }
                 if hasPortraitChoice { habitsBox }
                 // per ogni oggetto, anche senza profilo (insegnato oggi, associazione nuova): il profilo si calcola di notte
-                if model.which == "oggetti" && gruppo == "oggetti" {
+                if (model.which == "oggetti" || model.which == "imparati") && gruppo == "oggetti" {
                     Button("Non ignorarlo più (dimentica)…") { forgetAsk = true }.controlSize(.small).disabled(model.busy)
                         .help("Se non è un oggetto fisso (o non è più lì): esce dagli oggetti e, se la memoria della scena lo conosce, lo dimentica; in quel punto i rilevamenti tornano ad aprire eventi")
+                }
+                if !isEmptyIdentity {
+                    Button("Elimina questo elemento…", role: .destructive) { deleteAllAsk = true }.controlSize(.small).disabled(model.busy)
+                        .help("Toglie dall'archivio questo elemento con tutte le sue immagini. Non si può annullare.")
                 }
                 if !model.similar.isEmpty { similarBox }
                 // solo le immagini che ci sono: i passaggi senza piu' immagine restano nell'archivio e nel dataset del
@@ -2563,6 +2633,13 @@ struct ElementsDetailView: View {
             Button("Annulla", role: .cancel) {}
         } message: {
             Text("Esce dagli oggetti. Se la memoria della scena lo conosce, lo dimentica entro 2 minuti: in quel punto i rilevamenti torneranno ad aprire eventi. Le sue immagini tornano in «Da classificare».")
+        }
+        .confirmationDialog("Eliminare «\(elementName(nome, gruppo, id, vehicle: vehicle))» con tutte le sue immagini?", isPresented: $deleteAllAsk, titleVisibility: .visible) {
+            Button("Elimina", role: .destructive) { model.deleteElement(id, title: elementName(nome, gruppo, id, vehicle: vehicle)) }
+            Button("Annulla", role: .cancel) {}
+        } message: {
+            Text(L("Spariscono dall'archivio l'elemento, le sue %lld immagini e tutti i suoi passaggi: il sistema non lo riconoscerà più e, se torna, lo troverai in «Da classificare» come nuovo. Foto e filmati degli eventi non vengono toccati. Non si può annullare.", shownDets.count)
+                 + (gruppo == "oggetti" ? " " + L("Se la sorveglianza lo stava ignorando in un punto, lì i rilevamenti torneranno ad aprire eventi.") : ""))
         }
         .confirmationDialog("Eliminare «\(elementName(nome, gruppo, id, vehicle: vehicle))»?", isPresented: $deleteAsk, titleVisibility: .visible) {
             Button("Elimina", role: .destructive) { model.deleteEmpty(id, title: elementName(nome, gruppo, id, vehicle: vehicle)) }
@@ -2787,6 +2864,8 @@ struct ElementsDetailView: View {
             }
                 .frame(height: height).frame(maxWidth: .infinity)
                 .clipShape(RoundedRectangle(cornerRadius: 6))
+                .draggable(ElementsPageModel.dragPrefix + (on ? Array(model.detSel) : [x.id]).joined(separator: ","))
+                .help("Trascinala su un altro elemento dell'elenco a sinistra per spostarla lì (con più immagini selezionate si spostano tutte)")
                 .overlay(RoundedRectangle(cornerRadius: 6).stroke(on ? Color.accentColor : .clear, lineWidth: 3))
                 .overlay(alignment: .topTrailing) {
                     Image(systemName: on ? "checkmark.circle.fill" : "circle").foregroundStyle(on ? Color.accentColor : .white)
@@ -2955,6 +3034,16 @@ private func dayLabel(_ iso: String, first: Bool, second: Bool) -> String {
 
 // ---------------------------------------------------------------- collegamenti fra schede e finestre
 
+/// Avviso dopo un'assegnazione fatta a mano: immagini non entrate perche' il dataset dell'elemento e' pieno e non lo
+/// migliorano (campo `scartate` della risposta). Vuoto se sono entrate tutte.
+func discardedNote(_ o: Any?) -> String {
+    let n = ((o as? [String: Any])?["scartate"] as? [Any])?.count ?? 0
+    if n == 0 { return "" }
+    return " " + (n == 1
+        ? L("Attenzione: 1 immagine non è stata tenuta. L'elemento ha già 40 immagini e questa non aggiunge niente per riconoscerlo: resta contato il passaggio, senza immagine.")
+        : L("Attenzione: %lld immagini non sono state tenute. L'elemento ha già 40 immagini e queste non aggiungono niente per riconoscerlo: restano contati i passaggi, senza immagine.", n))
+}
+
 /// Scheda dell'Analisi forense di un'identita': animali e oggetti in «Imparati», veicoli e persone nelle loro pagine
 /// (per specie: i veicoli hanno gli stessi gruppi delle persone).
 func forensicTab(gruppo: String?, specie: String?) -> Int {
@@ -2966,7 +3055,7 @@ func forensicTab(gruppo: String?, specie: String?) -> Int {
 func openForensicIdentity(_ f: ForensicModel, radice: String, gruppo: String?, specie: String?) {
     let t = forensicTab(gruppo: gruppo, specie: specie)
     if t == 6 {
-        f.learnedPage.search = ""; f.learnedPage.filter = "tutti"; f.learnedPage.selected = radice
+        f.page("imparati").reveal(radice)
     } else {
         f.page(t == 4 ? "veicoli" : "persone").reveal(radice)
     }

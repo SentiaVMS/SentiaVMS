@@ -937,7 +937,7 @@ def t_arch_prop(a, cfg):
     return run_script("elementi.py", ["--proposte", a["id"]])
 
 
-@tool("archivio_imparati", "lettura", "Animali e oggetti imparati dal sistema (scheda «Imparati»).")
+@tool("archivio_imparati", "lettura", "Animali e oggetti classificati, che il sistema riconosce e non segnala (scheda «Elementi che non generano eventi»).")
 def t_arch_learned(a, cfg):
     return run_script("elementi.py", ["--imparati"])
 

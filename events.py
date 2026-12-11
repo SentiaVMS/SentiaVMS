@@ -2596,12 +2596,13 @@ def watch_camera(cam: dict, cfg: dict, name: str, root: Path, ffmpeg: str, stop_
                 return exam
             if gate:
                 best = None
-                for g in elementi.animal_gallery(cfg):
+                for g in elementi.animal_gallery(cfg, oggetti=True):     # animali e oggetti classificati
                     sim = veicoli.aspect_similarity(pr, g["p"])
                     if sim is not None and (best is None or sim > best[0]):
                         best = (sim, g)
                 if best and best[0] >= DISCARD_ANIMAL_SIM:
-                    exam.update(esito="scartato", motivo="animale conosciuto", somiglianza=round(best[0], 3),
+                    exam.update(esito="scartato", somiglianza=round(best[0], 3),
+                                motivo="oggetto conosciuto" if best[1].get("gruppo") == "oggetti" else "animale conosciuto",
                                 come=best[1]["evento"], identita=best[1]["radice"], nome=best[1]["nome"])
                     return exam
                 if best:

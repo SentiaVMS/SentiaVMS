@@ -286,17 +286,24 @@ def archivio():
     sys.path.insert(0, str(CODE))
     import elementi
     cfg = json.loads((DATI / "config.json").read_text())
+    # qui nessun modello gira: la regola «una persona solo con la sua impronta» non si applica mentre si preparano i dati
+    elementi._prints_possible = False
+    elementi.attach_body_prints = lambda *a, **k: {"fatte": 0, "impossibili": 0}
+    elementi.sync(cfg, full=True)
+    c = elementi.connect(cfg)
+    # una persona si presenta e si classifica solo con la sua impronta: qui e' finta (nessun modello gira)
+    for (rid,) in c.execute("SELECT id FROM rilevazioni").fetchall():
+        c.execute("INSERT OR IGNORE INTO impronte VALUES (?,?,?,?,?)", (rid, "corpo", "", None, "colori"))
+    c.commit()
     elementi.sync(cfg, full=True)
     c = elementi.connect(cfg)
     rows = c.execute("SELECT id, evento FROM rilevazioni WHERE da_classificare = 1 ORDER BY inizio").fetchall()
     nomi = [("familiari", N("Anna")), ("familiari", N("Dario")), ("vicini", N("Marta"))]
     scelte = [{"id": r[0], "gruppo": g, "nome": n} for r, (g, n) in zip(rows[:3], nomi)]
     if scelte:
-        elementi.classify(cfg, scelte)
-    # una persona si presenta in «Da classificare» solo con la sua impronta: qui e' finta (nessun modello gira)
-    for r in rows:
-        c.execute("INSERT OR IGNORE INTO impronte VALUES (?,?,?,?,?)", (r[0], "corpo", "", None, "colori"))
-    c.commit()
+        esito = elementi.classify(cfg, scelte)
+        if isinstance(esito, dict) and esito.get("errore"):
+            print("classificazioni di fantasia non riuscite:", esito["errore"])
 
 
 if __name__ == "__main__":

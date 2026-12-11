@@ -65,7 +65,7 @@ final class MainWindowController: NSObject, NSWindowDelegate, ObservableObject {
         case .live: return "Live view"
         case .events: return "Eventi e registrazioni › " + (app.browser.model?.section.title ?? "")
         case .forensic:
-            let tabs = [2: "Da classificare", 3: "Persone", 4: "Veicoli", 5: "Da archiviare", 6: "Imparati", 8: "Quadro"]
+            let tabs = [2: "Da classificare", 3: "Persone", 4: "Veicoli", 5: "Da archiviare", 6: "Elementi che non generano eventi", 8: "Quadro"]
             return "Analisi forense › " + (tabs[app.forensic.model?.tab ?? 2] ?? "")
         case .settings:
             guard let m = app.settings.model else { return "Impostazioni" }

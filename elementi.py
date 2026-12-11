@@ -84,6 +84,7 @@ CREATE TABLE IF NOT EXISTS impronte (
 CREATE TABLE IF NOT EXISTS profili (id TEXT PRIMARY KEY, dati TEXT, aggiornato TEXT);
 CREATE TABLE IF NOT EXISTS attributi (id TEXT, chiave TEXT, valore TEXT, PRIMARY KEY (id, chiave));
 CREATE TABLE IF NOT EXISTS eliminate (chiave TEXT PRIMARY KEY, id TEXT, ora TEXT);
+CREATE TABLE IF NOT EXISTS auto_provate (id TEXT PRIMARY KEY, ora TEXT);
 CREATE TABLE IF NOT EXISTS numeri (id TEXT, parola TEXT, numero INTEGER, da TEXT, PRIMARY KEY (id, parola),
   UNIQUE (parola, numero));
 CREATE TABLE IF NOT EXISTS audit (
@@ -122,7 +123,8 @@ def connect(cfg: dict) -> sqlite3.Connection:
     c.execute("PRAGMA journal_mode=WAL")
     c.execute("PRAGMA busy_timeout=30000")
     have = {r[0] for r in c.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-    if not {"nodi", "rilevazioni", "impronte", "profili", "audit", "attributi", "eliminate", "numeri"} <= have:
+    if not {"nodi", "rilevazioni", "impronte", "profili", "audit", "attributi", "eliminate", "numeri",
+            "auto_provate"} <= have:
         c.executescript(SCHEMA)       # solo se manca qualcosa: richiede la scrittura (non blocca le sole letture)
     try:
         # tabella `numeri` nata da una versione intermedia (26/11, senza la colonna `da`): se e' vuota si rifa' con lo
@@ -560,6 +562,8 @@ def detach(c, nid: str, chi="utente") -> int:
     parent = n["padre"]
     c.execute("UPDATE nodi SET padre=NULL, aggiornato=? WHERE id=?", (now(), nid))
     a = audit(c, chi, "detto" if chi == "utente" else "proposto", "stacca", nid, {"padre": parent}, {"padre": None})
+    # (l'ingresso nel dataset di un veicolo, `in_dataset`, NON si cancella: staccata e' gia' fuori dal dataset perche'
+    # non e' piu' fra le immagini dell'identita'; se l'utente annulla o la rimette, torna dentro con la luce di allora)
     _requeue(c, nid)
     # un'associazione rimasta con un solo figlio resta (puo' riceverne altri), vuota si toglie; un'identita' con un
     # nome o attributi (es. la targa scritta a mano) resta senza passaggi: si elimina solo a mano (--elimina-vuota)
@@ -609,8 +613,8 @@ def has_image(c, nid: str) -> bool:
         if not r:
             continue
         d = json.loads(r["dati"] or "{}")
-        if d.get("sostituita_da") or d.get("non_riconoscibile"):
-            continue
+        if d.get("sostituita_da") or d.get("non_riconoscibile") or d.get("elimina_dopo"):
+            continue      # (elimina_dopo: elemento eliminato dall'utente, in attesa che la memoria della scena lo dimentichi)
         # un file da cui la miniatura non si e' potuta fare (illeggibile, senza la figura) non e' un'immagine
         if (d.get("miniatura") and Path(d["miniatura"]).exists()) or (_has_source(r) and not d.get("miniatura_mancante")):
             return True
@@ -707,6 +711,56 @@ def clean_imageless(cfg, apply: bool = False, keep_named: bool = False, chi="ute
     _ds_cache.clear()
     rep["applicata"] = True
     return rep
+
+
+def delete_identity(cfg, nid: str, chi="utente") -> dict:
+    """«Elimina» della scheda di un elemento (11/12, l'autore: ogni scheda, persona, animale, oggetto o veicolo, si puo'
+    eliminare con tutte le immagini del suo dataset). Via l'identita', le sue rilevazioni (le chiavi restano in
+    `eliminate`: non si ricreano dai registri), le impronte e le anteprime. Un oggetto che la memoria della scena
+    conosce viene prima fatto dimenticare (da_dimenticare + elimina_dopo: lo toglie forget_pending nel programma;
+    intanto non si mostra piu'), altrimenti continuerebbe a nascondere i rilevamenti in quel punto.
+    NON si toccano foto e filmati degli eventi (seguono la rotazione e le regole di «Da archiviare») ne' le prove
+    gia' archiviate. NON si annulla."""
+    c = connect(cfg)
+    rid = root_of(c, nid)
+    n = node(c, rid)
+    if not n:
+        raise ValueError(t("elemento inesistente"))
+    thumbs, gone, wait = [], 0, 0
+    c.execute("BEGIN IMMEDIATE")
+    try:
+        for leaf in leaves(c, rid):
+            r = c.execute("SELECT fonte, dati FROM rilevazioni WHERE id=?", (leaf,)).fetchone()
+            if not r or children(c, leaf):
+                continue
+            d = json.loads(r["dati"] or "{}")
+            taught = (d.get("insegnato") or {}).get("ok") and not d.get("dimenticato")
+            if r["fonte"] == "scena" or taught:
+                d.update(da_dimenticare=True, elimina_dopo=True)
+                c.execute("UPDATE rilevazioni SET dati=?, da_classificare=0 WHERE id=?", (_j(d), leaf))
+                wait += 1
+                continue
+            if d.get("miniatura"):
+                thumbs.append(d["miniatura"])
+            delete_detection(c, leaf, chi=chi, motivo="elemento eliminato dall'utente", in_association=True)
+            gone += 1
+        a = audit(c, chi, "detto", "elemento eliminato", rid,
+                  {k: n[k] for k in ("gruppo", "nome", "specie")}, {"rilevazioni": gone, "da_dimenticare": wait})
+        if not wait:
+            _drop_empty_nodes(c, rid, chi)
+        c.execute("COMMIT")
+    except Exception:
+        if c.in_transaction:
+            c.execute("ROLLBACK")
+        raise
+    for f in thumbs:               # dopo il COMMIT: le anteprime (le foto e i filmati degli eventi non si toccano)
+        try:
+            Path(f).unlink(missing_ok=True)
+        except OSError:
+            pass
+    _gallery_cache.clear()
+    _ds_cache.clear()
+    return {"radice": rid, "eliminate": gone, "da_dimenticare": wait, "audit": a}
 
 
 def _drop_empty_nodes(c, rid: str, chi="utente") -> int | None:
@@ -863,6 +917,18 @@ def undo(c, n: int, chi="utente") -> str:
         c.execute("UPDATE nodi SET padre=? WHERE id=?", (prima["padre"], a["nodo"]))
         for leaf in leaves(c, a["nodo"]):          # tornata nell'identita': non piu' da classificare
             c.execute("UPDATE rilevazioni SET da_classificare=0 WHERE id=?", (leaf,))
+            dl = json.loads(c.execute("SELECT dati FROM rilevazioni WHERE id=?", (leaf,)).fetchone()[0] or "{}")
+            if dl.get("in_dataset_prima") and not dl.get("in_dataset"):     # e di nuovo nel dataset dov'era
+                _set_dati(c, leaf, in_dataset=dl["in_dataset_prima"], in_dataset_prima=None, fuori_dataset=None)
+    elif a["azione"] == "dataset":
+        # uscita da un dataset pieno per far posto: rientra (se l'immagine c'e' ancora: il giro la toglie solo dopo
+        # DATASET_GRACE_S)
+        r = c.execute("SELECT dati FROM rilevazioni WHERE id=?", (a["nodo"],)).fetchone()
+        if not r or json.loads(r["dati"] or "{}").get("doppione") or not has_image(c, a["nodo"]):
+            raise ValueError(t("l'immagine uscita per far posto non c'e' piu': non si puo' rimettere"))
+        _set_dati(c, a["nodo"], in_dataset=prima.get("in_dataset") or {"ir": False, "luce": None, "dal": now()},
+                  fuori_dataset=None)
+        _ds_cache.clear()
     elif a["azione"] == "attributo":
         k, v = next(iter(prima.items()))
         set_attr(c, a["nodo"], k, v, chi=chi)
@@ -967,8 +1033,110 @@ def _prob(a: dict, b: dict, same_day: bool) -> float:
         return fisionomia.probability(fisionomia.similarity(a["p"], b["p"]), same_day)
 
 
+PERSON_MAX = 40          # tetto unico: 40 immagini per dataset (persone comprese, in tutto: non per regime di luce)
+
+
 def person_dataset(items: list) -> set:
-    """Immagini di una persona che entrano nel suo dataset (1/12, l'autore): come fisionomia.curate, per regime di luce e
+    """Immagini nel dataset di una persona: quelle segnate `in_dataset` (regola unica, _settle_persons). `items`:
+    voci di _person_items della stessa identita'."""
+    return {i["id"] for i in items if i.get("membro")}
+
+
+def _persons_settled(c) -> bool:
+    return bool(c.execute("SELECT 1 FROM attributi WHERE id='_sistema' AND chiave='dataset_unico_persone'").fetchone())
+
+
+def _settle_persons(cfg, c) -> int:
+    """REGOLA UNICA anche per le persone (11/12, l'autore: «unica per tutti»): stesso procedimento di veicoli, animali e
+    oggetti (object_dataset), con la somiglianza del corpo (_prob) al posto dell'aspetto:
+     - messa dall'utente: entra sempre, finche' il dataset non e' pieno; messa dal sistema: solo se serve (ne ha
+       ancora poche, o porta un aspetto nuovo: probabilita' < NOVELTY con tutte quelle dello stesso regime di luce);
+     - a dataset pieno (PERSON_MAX in tutto) entra solo se e' meno ridondante della piu' ridondante gia' dentro, che
+       esce; la ridondanza si misura nello stesso regime (l'unica di un regime non esce mai); un'immagine del
+       sistema non fa mai uscire una messa dall'utente;
+     - chi esce o non entra viene segnato (`fuori_dataset`): il passaggio resta, l'anteprima si toglie dopo l'attesa.
+    PRIMA VOLTA: cio' che c'e' gia' resta. Dentro tutte le impronte che la regola di prima teneva attive (anche di
+    passaggi senza piu' immagine: il riconoscimento e il silenzio delle persone note non cambiano da un giorno
+    all'altro) e ogni immagine ancora visibile, anche oltre il tetto."""
+    import fisionomia as F
+    by_root: dict = {}
+    for it in _person_items(cfg, c):
+        if it["gruppo"] and it["fidata"]:
+            for k_ in ("membro", "fuori", "auto"):
+                it.setdefault(k_, False)
+            by_root.setdefault(it["root"], []).append(it)
+    n = 0
+    if not _persons_settled(c):
+        # anche gli eventi che la galleria del silenzio usava fin qui (scelti per evento, non per immagine: provato
+        # su una copia dell'archivio dell'autore, senza questo 31 eventi su 183 ne sarebbero usciti il primo giorno)
+        try:
+            F._known["t"] = 0
+            old_ev = {x[0] for x in F.known_gallery(cfg, max_age=0)}
+            F._known["t"] = 0
+        except Exception as e:
+            # senza sapere quali eventi la galleria usava non si passa alla regola nuova (ne uscirebbero per
+            # sempre): si riprova al giro dopo, intanto vale la regola di prima
+            log.warning("elementi: galleria delle persone note non letta, passaggio alla regola unica rimandato: %s", e)
+            return 0
+        for root, xs in by_root.items():
+            old = _person_dataset_v1(xs)
+            for it in xs:
+                if not it["membro"] and not it["fuori"] and (it["id"] in old or it.get("evento") in old_ev
+                                                             or has_image(c, it["id"])):
+                    _set_dati(c, it["id"], in_dataset={"ir": it["ir"], "luce": None, "dal": now(), "da_prima": True})
+                    it["membro"] = True
+                    n += 1
+                elif not it["membro"] and not it["fuori"]:
+                    _set_dati(c, it["id"], fuori_dataset={"quando": now(), "motivo": "da prima", "persona": True})
+                    it["fuori"] = True
+                    n += 1
+        c.execute("INSERT OR REPLACE INTO attributi VALUES ('_sistema','dataset_unico_persone',?)", (now(),))
+    for root, xs in by_root.items():
+        todo = sorted((i for i in xs if not i["membro"] and not i["fuori"]), key=lambda i: (i["inizio"] or "", i["id"]))
+        if not todo:
+            continue
+        kept = [i for i in xs if i["membro"]]
+
+        def sim(a, b) -> float:
+            return _prob(a, b, a["day"] == b["day"]) if a["ir"] == b["ir"] else 0.0
+
+        for it in todo:
+            user = not it["auto"]
+            best = max((sim(it, k) for k in kept), default=-1.0)
+            novel = user or len(kept) < F.MIN_ACTIVE or best < F.NOVELTY
+            entered = False
+            if novel and len(kept) < PERSON_MAX:
+                entered = True
+            elif novel:
+                def red(k):
+                    return max((sim(k, o) for o in kept if o is not k), default=0.0)
+                cand = [k for k in kept if user or k["auto"]]
+                worst = max(cand, key=red) if cand else None
+                if worst is not None and max(best, 0.0) < red(worst):
+                    kept.remove(worst)
+                    _last_audit.append(audit(c, "sistema", "registrato", "dataset", worst["id"],
+                                             {"in_dataset": members_of(c, worst["id"])}, {"motivo": "uscita"}))
+                    _set_dati(c, worst["id"], in_dataset=None, fuori_dataset={"quando": now(), "motivo": "uscita", "persona": True})
+                    worst["membro"] = False
+                    entered = True
+                elif user:
+                    _last_rejected.add(it["id"])
+            if entered:
+                kept.append(it)
+                it["membro"] = True
+                _set_dati(c, it["id"], in_dataset={"ir": it["ir"], "luce": None, "dal": now()})
+            else:
+                _set_dati(c, it["id"], fuori_dataset={"quando": now(), "persona": True,
+                                                      "motivo": "rifiutata" if it["id"] in _last_rejected else "non serve"})
+            n += 1
+    if n:
+        _ds_cache.clear()
+    return n
+
+
+def _person_dataset_v1(items: list) -> set:
+    """(regola di PRIMA dell'11/12, usata solo per il passaggio alla regola unica e finche' non e' avvenuto)
+    Immagini di una persona che entrano nel suo dataset (1/12, l'autore): come fisionomia.curate, per regime di luce e
     in ordine di tempo; un passaggio entra se la persona ne ha ancora poche (MIN_ACTIVE) o se porta un aspetto nuovo
     (probabilita' < NOVELTY con tutte quelle gia' dentro: vestiti, luce, posa, telecamera), al massimo PER_DAY al giorno
     e MAX_ACTIVE per regime (oltre, esce la piu' vecchia). `items`: voci di _person_items della stessa identita'."""
@@ -1002,13 +1170,30 @@ def dataset_ids(cfg, c) -> set:
     for it in _person_items(cfg, c):
         if it["gruppo"] and it["fidata"]:          # classificate da te o messe dal sistema in un'identita' classificata
             by_root.setdefault(it["root"], []).append(it)
+    settled = _persons_settled(c)
     for xs in by_root.values():
-        ids |= person_dataset(xs)
+        if not settled:
+            ids |= _person_dataset_v1(xs)
+            continue
+        # regola unica: tiene l'anteprima chi e' nel dataset, chi non e' ancora stato valutato e chi e' appena
+        # stato segnato fuori (per il tempo in cui «Annulla» puo' farlo rientrare)
+        for i in xs:
+            age = _out_for({"fuori_dataset": i.get("fuori")}) if i.get("fuori") else None
+            if i.get("membro") or (not i.get("fuori")) or (age is not None and age < DATASET_GRACE_S):
+                ids.add(i["id"])
     # immagini scelte come anteprima: la loro miniatura resta anche fuori dal dataset
     ids |= {v for (v,) in c.execute("SELECT valore FROM attributi WHERE chiave='ritratto'")}
     for (rid,) in c.execute("SELECT id FROM nodi WHERE padre IS NULL AND specie='veicolo' AND gruppo IS NOT NULL"):
         try:
-            ids |= set(object_dataset(c, rid)["immagini"]) if len(leaves(c, rid)) > 1 else set(leaves(c, rid))
+            lv = set(leaves(c, rid))
+            if len(lv) > 1:
+                od = object_dataset(c, rid)
+                # (11/12) le immagini che NON si possono valutare (foto gia' ruotata: niente luce della zona) non
+                # sono doppioni: restano con la loro miniatura. Prima, unendo due veicoli dopo la rotazione, nessuna
+                # era valutabile, il dataset usciva vuoto e le miniature venivano cancellate tutte tranne l'anteprima
+                ids |= set(od["immagini"]) | (lv - set(od["valutate"]))
+            else:
+                ids |= lv
         except Exception as e:
             log.warning("elementi: dataset del veicolo %s: %s", rid, e)
     _ds_cache.update(sig=sig, ids=ids)
@@ -1077,6 +1262,9 @@ def _person_items(cfg, c) -> list[dict]:
                         "day": (r["inizio"] or "")[:10], "ir": bool(r["infrarosso"]), "p": p, "mc": mc, "mo": mo,
                         "camera": r["camera"], "inizio": r["inizio"], "evento": r["evento"],
                         "file": r["file"],
+                        # regola unica dei dataset (_settle_persons): dentro / segnata fuori / messa dal sistema
+                        "membro": isinstance(d.get("in_dataset"), dict), "fuori": d.get("fuori_dataset"),
+                        "auto": d.get("assegnata") == "sistema",
                         # una figura dichiarata; le figure separate (altro ritaglio, non tarate) solo proposte
                         "una": d.get("figure_max") == 1 and not d.get("figura"),
                         # 10/12 (l'autore): UNA regola per persone, veicoli, animali e oggetti. Cio' che il sistema
@@ -1109,17 +1297,20 @@ def candidates(cfg, c, rid: str, items: list | None = None, top: int = 3) -> lis
         same = o["day"] == me["day"]
         pr = _prob(me, o, same)
         b = by.setdefault(o["root"], {"radice": o["root"], "gruppo": o["gruppo"], "nome": o["nome"], "p": 0.0,
-                                      "sostegno": 0, "p_auto": 0.0, "sostegno_giorno": 0})
+                                      "sostegno": 0, "p_auto": 0.0, "sostegno_giorno": 0, "_auto": []})
         if pr >= 0.8:
             b["sostegno"] += 1
         b["p"] = max(b["p"], round(pr, 4))
         # automatica (taratura del 25/11): stesso giorno, solo passaggi con una figura classificati dall'utente
         if same and o["una"] and o["fidata"]:
-            b["p_auto"] = max(b["p_auto"], round(pr, 4))
+            b["_auto"].append(pr)
+            b["p_auto"] = round(top_mean(b["_auto"]), 4)      # (11/12) media delle 3 piu' simili, non la sola migliore
             b["sostegno_giorno"] += pr >= 0.8
     # mai un'identita' di cui non resta nessuna immagine: l'utente non potrebbe giudicare la proposta (10/12)
     out = [b for b in sorted((b for b in by.values() if b["p"] >= SOGLIE["proposta"]), key=lambda b: -b["p"])
            if has_image(c, b["radice"])][:top]
+    for b in by.values():
+        b.pop("_auto", None)
     for b in out:
         # soglia del nome (0,95) solo per le identita' CON un nome (misurata su quelle); le identita' senza nome e il solo
         # gruppo restano a 0,98 (30/11)
@@ -1212,6 +1403,32 @@ def _apart_groups(splits, members_a: set, members_b: set) -> bool:
     return any(g & members_a and g & members_b for g in splits[1])
 
 
+# UN SOLO TENTATIVO AUTOMATICO (11/12, l'autore). Il sistema classifica da solo in due casi soltanto: quando la
+# rilevazione arriva da un evento (il primo giro in cui si puo' confrontare: c'e' la sua impronta) e quando l'utente
+# preme «Classifica in automatico» in «Da classificare». Mai a ripetizione: cio' che e' rimasto da classificare e'
+# rimasto li' perche' il sistema non c'e' riuscito, e cio' che e' gia' classificato non si riunisce da solo.
+# `auto_provate` = rilevazioni per cui il tentativo e' gia' stato fatto. Le proposte («Somiglia a») si aggiornano sempre.
+def _auto_ready(c):
+    """Alla prima volta con questa regola tutto cio' che c'e' gia' conta come provato (niente ondata di unioni)."""
+    if c.execute("SELECT 1 FROM attributi WHERE id='_sistema' AND chiave='un_tentativo'").fetchone():
+        return
+    own = not c.in_transaction
+    if own:
+        c.execute("BEGIN IMMEDIATE")
+    c.execute("INSERT OR IGNORE INTO auto_provate SELECT id, ? FROM rilevazioni", (now(),))
+    c.execute("INSERT OR REPLACE INTO attributi VALUES ('_sistema','un_tentativo',?)", (now(),))
+    if own:
+        c.execute("COMMIT")
+
+
+def auto_tried(c, rid: str) -> bool:
+    return c.execute("SELECT 1 FROM auto_provate WHERE id=?", (rid,)).fetchone() is not None
+
+
+def mark_tried(c, rid: str):
+    c.execute("INSERT OR IGNORE INTO auto_provate VALUES (?,?)", (rid, now()))
+
+
 def assign(cfg, c, rid: str, items=None, apply=True, splits=None) -> dict | None:
     """Assegnazione automatica di una rilevazione non classificata (persona): con nome -> diventa figlia
     dell'identita'; solo gruppo -> gruppo sulla rilevazione (annullabile). Senza soglia: proposta salvata."""
@@ -1232,7 +1449,12 @@ def assign(cfg, c, rid: str, items=None, apply=True, splits=None) -> dict | None
         d["proposte"] = props
         c.execute("UPDATE rilevazioni SET dati=? WHERE id=?", (_j(d), rid))
     d["proposte"] = props
-    if not cs or not cs[0]["automatica"] or d.get("automatica_rifiutata"):
+    tried = auto_tried(c, rid)
+    if not tried:
+        changed = True            # il tentativo e' questo (la rilevazione ha l'impronta: e' fra gli elementi)
+        if apply:
+            mark_tried(c, rid)
+    if not cs or not cs[0]["automatica"] or d.get("automatica_rifiutata") or tried:
         # (30/11) un'assegnazione automatica giudicata sbagliata dall'utente non si rifa' da sola: resta proposta
         return {"rilevazione": rid, "esito": "proposta" if cs else "nessuna", "proposte": d["proposte"],
                 "cambiate": changed}
@@ -1252,6 +1474,27 @@ def assign(cfg, c, rid: str, items=None, apply=True, splits=None) -> dict | None
 
 # --------------------------------------------------------------------------- animali e veicoli: aspetto e targa
 ASPECT_PROPOSAL = {"animale": 0.6, "veicolo": 0.72}
+# CONFRONTO CON UN DATASET (11/12, regola unica per persone, veicoli e animali; cambiano solo le misure): il campione
+# si confronta con TUTTE le immagini confrontabili dell'elemento (stesso regime colori/infrarosso) e il punteggio e'
+# la MEDIA DELLE TOP_K PIU' SIMILI. Misurato l'11/12 su 496 passaggi di persone: persona giusta prima 427 volte, contro
+# 422 col solo massimo (fragile: basta un'immagine sbagliata) e 303 con la media di tutto il dataset (penalizza i
+# dataset ricchi: un passaggio di notte contro un dataset quasi tutto di giorno). Si assegna da soli solo se il
+# migliore supera la soglia E stacca il secondo di AUTO_MARGIN (Guenther et al. 2017: la sola soglia non basta).
+TOP_K = 3
+AUTO_MARGIN = {"veicolo": 0.05, "animale": 0.05}
+ANIMAL_AUTO_ON = True       # (11/12, decisione dell'autore) gli animali si assegnano da soli a 0,75
+# Oggetti riconosciuti per aspetto come gli animali (11/12, l'autore: regola unica). Misurato lo stesso giorno su una
+# copia del suo archivio (361 immagini di oggetti con impronta): stesso oggetto mediana 0,85 (78% >= 0,75), oggetti
+# diversi 0,9% >= 0,75 (molti sono lo stesso oggetto classificato due volte), oggetto contro animale 0,1%, persona
+# contro oggetto mai sopra 0,67 (solo 5 persone con impronta d'aspetto: campione piccolo)
+OBJECT_AUTO_ON = True
+ANIMAL_AUTO = 0.75        # come la soglia con cui gli animali classificati fanno scartare un evento (ANIMAL_SAME)
+
+
+def top_mean(xs) -> float:
+    """Media delle TOP_K somiglianze piu' alte (di quelle che ci sono, se sono meno)."""
+    xs = sorted((float(x) for x in xs if x is not None), reverse=True)[:TOP_K]
+    return sum(xs) / len(xs) if xs else 0.0
 
 
 def _plate_close(a: str | None, b: str | None) -> bool:
@@ -1264,7 +1507,7 @@ def _plate_close(a: str | None, b: str | None) -> bool:
 _gallery_cache: dict = {}
 
 
-def animal_gallery(cfg) -> list[dict]:
+def animal_gallery(cfg, oggetti: bool = False) -> list[dict]:
     """Impronte d'aspetto degli animali CLASSIFICATI DALL'UTENTE (radice nel gruppo «animali», non assegnata dal
     sistema): con queste il servizio scarta gli eventi «non persona» dello stesso animale (25/11, scarto degli eventi).
     Rilette quando cambia l'archivio (al massimo ogni 60 s)."""
@@ -1272,7 +1515,12 @@ def animal_gallery(cfg) -> list[dict]:
         m = max(os.path.getmtime(p) for p in (db_path(cfg), Path(str(db_path(cfg)) + "-wal")) if p.exists())
     except (OSError, ValueError):
         return []
-    hit = _gallery_cache.get("g")
+    # `oggetti` (11/12, l'autore: «come gli animali»): anche gli oggetti classificati, riconosciuti per aspetto, fanno
+    # scartare l'evento «non persona» (cosi' un oggetto che si muove non apre piu' eventi). Solo per lo scarto degli
+    # eventi nel programma: le presenze dell'indagine restano come prima (solo animali)
+    groups = ("animali", "oggetti") if oggetti else ("animali",)
+    ck = "go" if oggetti else "g"
+    hit = _gallery_cache.get(ck)
     if hit and (hit[0] == m or time.time() - hit[2] < 60):
         return hit[1]
     out = []
@@ -1282,15 +1530,16 @@ def animal_gallery(cfg) -> list[dict]:
                               JOIN rilevazioni r ON r.id=i.rilevazione WHERE i.tipo='aspetto'""").fetchall():
             root = node(c, root_of(c, r["rilevazione"]))
             d = json.loads(r["dati"] or "{}")
-            if root["gruppo"] != "animali":       # anche quelli messi dal sistema (10/12: una regola per tutti)
+            if root["gruppo"] not in groups:      # anche quelli messi dal sistema (10/12: una regola per tutti)
                 continue
             p = _load_npz(r["file"])
             if p and "forma" in p:
-                out.append({"id": r["rilevazione"], "radice": root["id"], "nome": root["nome"], "evento": r["evento"], "p": p})
+                out.append({"id": r["rilevazione"], "radice": root["id"], "nome": root["nome"], "evento": r["evento"],
+                            "p": p, "gruppo": root["gruppo"]})
     except Exception as e:
         log.warning("elementi: galleria degli animali non letta: %s", e)
         return hit[1] if hit else []
-    _gallery_cache["g"] = (m, out, time.time())
+    _gallery_cache[ck] = (m, out, time.time())
     return out
 
 
@@ -1325,32 +1574,46 @@ def aspect_candidates(cfg, c, rid: str, items: list, specie: str, top: int = 3) 
     myroot = root_of(c, rid)
     by: dict[str, dict] = {}
     for o in items:
-        if o["id"] == rid or o["root"] == myroot or not o["gruppo"]:
-            continue
+        if o["id"] == rid or o["root"] == myroot or not o["gruppo"] or o["gruppo"] == NOISE:
+            continue                       # (un disturbo non ha identita': non si propone ne' si unisce, 30/11)
         raw = veicoli.aspect_similarity(me["p"], o["p"])
         s = raw or 0.0
         # stessa targa vale solo con la macchina simile (26/11): confrontabili e diverse -> la targa non basta
         plate = specie == "veicolo" and _plate_close(me.get("targa"), o.get("targa")) \
             and (raw is None or raw >= veicoli.PLATE_SAME_LOOK)
         b = by.setdefault(o["root"], {"radice": o["root"], "gruppo": o["gruppo"], "nome": o["nome"], "p": 0.0,
-                                      "sostegno": 0, "automatica": False, "targa": False, "conflitto": False})
+                                      "sostegno": 0, "automatica": False, "targa": False, "conflitto": False,
+                                      "_s": [], "_fidata": False})
+        if raw is not None:
+            b["_s"].append(raw)
+        b["_fidata"] = b["_fidata"] or bool(o["fidata"])
         if specie == "veicolo" and me.get("targa") and o.get("targa") and not plate:
             b["conflitto"] = True          # targhe lette e diverse: mai lo stesso veicolo
-        b["p"] = max(b["p"], round(s, 4))
         b["sostegno"] += s >= ASPECT_PROPOSAL[specie]
-        if specie == "veicolo" and s >= VEHICLE_SAME and o["fidata"]:
-            b["automatica"] = True         # 26/11: senza targa decide la somiglianza della macchina
         if plate:
             b["targa"] = True
-            b["p"] = 1.0
             b["automatica"] = b["automatica"] or o["fidata"]
+    limit = VEHICLE_SAME if specie == "veicolo" else ANIMAL_AUTO
     for b in by.values():
+        b["media"] = round(top_mean(b.pop("_s")), 4)      # punteggio = media delle piu' simili di TUTTO il dataset
+        b["p"] = 1.0 if b["targa"] else b["media"]
+        # ANIMALI: assegnati da soli a 0,75 (ANIMAL_AUTO_ON; decisione dell'autore dell'11/12, sapendo che una
+        # persona piccola era arrivata a 0,765 contro un animale: se capita, la toglie lui dall'elemento)
+        if b.pop("_fidata") and b["media"] >= limit and (
+                specie == "veicolo" or (ANIMAL_AUTO_ON and b["gruppo"] == "animali")
+                or (OBJECT_AUTO_ON and b["gruppo"] == "oggetti")):
+            b["automatica"] = True         # senza targa decide la somiglianza con l'insieme delle sue immagini
         if b["conflitto"]:
             b["automatica"] = False
     out = sorted((b for b in by.values() if b["p"] >= ASPECT_PROPOSAL[specie] and not (b["conflitto"] and not b["targa"])),
                  key=lambda b: -b["p"])[:top]
     if len(out) > 1 and out[0]["automatica"] and out[1]["targa"] and out[1]["radice"] != out[0]["radice"]:
         out[0]["automatica"] = False          # stessa targa su due identita' diverse: si chiede
+    if len(out) > 1 and out[0]["automatica"] and not out[0]["targa"] \
+            and out[1]["media"] > out[0]["media"] - AUTO_MARGIN[specie]:
+        out[0]["automatica"] = False          # la seconda identita' e' quasi alla pari: si chiede (11/12)
+    for b in out[1:]:
+        b["automatica"] = False
     return out
 
 
@@ -1358,6 +1621,7 @@ def assign_aspect_pending(cfg, apply=False) -> dict:
     c = connect(cfg)
     res = {"automatiche": 0, "proposte": 0}
     if apply:
+        _auto_ready(c)
         c.execute("BEGIN IMMEDIATE")
     try:
         splits = _user_splits(c)
@@ -1379,7 +1643,10 @@ def assign_aspect_pending(cfg, apply=False) -> dict:
                     d["proposte"] = props
                     c.execute("UPDATE rilevazioni SET dati=? WHERE id=?", (_j(d), i["id"]))
                 res["proposte"] += bool(cs)
-                if cs and cs[0]["automatica"]:
+                tried = auto_tried(c, i["id"])
+                if apply and not tried:
+                    mark_tried(c, i["id"])
+                if cs and cs[0]["automatica"] and not tried:
                     res["automatiche"] += 1
                     if apply:
                         d["assegnata"] = "sistema"
@@ -1401,12 +1668,33 @@ def assign_aspect_pending(cfg, apply=False) -> dict:
 _assign_sig = None
 
 
+def auto_cycle(cfg) -> dict:
+    """«Classifica in automatico» di «Da classificare» (11/12): un nuovo tentativo, chiesto dall'utente, per tutto
+    cio' che e' ancora da classificare. Stesse regole e soglie del tentativo fatto all'evento."""
+    global _assign_sig
+    c = connect(cfg)
+    # prima di tutto: cio' che c'era gia' conta come provato. Senza, premendo il pulsante prima del primo giro del
+    # programma il sistema avrebbe riprovato TUTTO l'archivio non classificato (anche cio' che l'utente ha scartato),
+    # non solo le schede di «Da classificare» (visto nella prova a secco dell'11/12)
+    _auto_ready(c)
+    c.execute("BEGIN IMMEDIATE")
+    n = c.execute("DELETE FROM auto_provate WHERE id IN (SELECT id FROM rilevazioni WHERE da_classificare=1)").rowcount
+    c.execute("COMMIT")
+    _assign_sig = None
+    a = assign_pending(cfg, apply=True)
+    b = assign_aspect_pending(cfg, apply=True)
+    return {"esaminate": n, "classificate": len(a["automatiche"]) + b["automatiche"],
+            "persone": len(a["automatiche"]), "altri": b["automatiche"]}
+
+
 def assign_pending(cfg, apply=False) -> dict:
     """Proposte e assegnazioni automatiche delle persone non classificate degli ultimi TODO_DAYS giorni (le piu'
     vecchie non si vedono nell'app). Con la galleria uguale al giro prima non si ricalcola niente (firma in memoria);
     i confronti si fanno fuori dalla transazione, che si apre solo per scrivere."""
     global _assign_sig
     c = connect(cfg)
+    if apply:
+        _auto_ready(c)
     items = _person_items(cfg, c)
     since = (dt.date.today() - dt.timedelta(days=TODO_DAYS)).isoformat()
     pend = [i["id"] for i in items if not node(c, i["root"])["gruppo"] and (not i["day"] or i["day"] >= since)]
@@ -1514,7 +1802,7 @@ OBJ_SAME_IOU, OBJ_SAME_LOOK = 0.6, 0.7       # come la memoria della scena: stes
 # porta una situazione nuova (regime infrarosso/colori, luce della zona: buio / ombra / luce) o un aspetto nuovo
 # (somiglianza < OBJ_NOVELTY con tutte quelle gia' tenute nello stesso regime); al massimo OBJ_MAX; «completo» quando le
 # ultime OBJ_RECENT non hanno portato niente di nuovo
-OBJ_NOVELTY, OBJ_MAX, OBJ_MIN, OBJ_RECENT = 0.9, 16, 3, 5
+OBJ_NOVELTY, OBJ_MAX, OBJ_MIN, OBJ_RECENT = 0.9, 40, 3, 5      # (11/12) tetto unico: 40 immagini per dataset
 _LIGHT = ((0, 55, "buio"), (55, 120, "ombra"), (120, 256, "luce"))
 
 
@@ -1590,6 +1878,7 @@ def object_dataset(c, rid: str) -> dict:
     """Immagini di un oggetto (o di un animale) che servono a riconoscerlo, in ordine di tempo (deterministico), e stato
     del dataset. Animali (26/11): situazione di luce dalla zona come gli oggetti, aspetto dall'impronta forma + colore."""
     import numpy as np
+    import veicoli
     nr = node(c, rid)
     animal = nr["gruppo"] == "animali" or nr["specie"] == "veicolo"     # aspetto dall'impronta forma + colore
     rows = [c.execute("SELECT * FROM rilevazioni WHERE id=?", (x,)).fetchone() for x in leaves(c, rid)]
@@ -1597,10 +1886,81 @@ def object_dataset(c, rid: str) -> dict:
     kept, history, seen, valued = [], [], set(), []
     if animal:
         import veicoli
+    # VEICOLI (11/12, l'autore): chi e' entrato nel dataset ci resta. L'appartenenza si decide una volta, all'ingresso,
+    # e si scrive nella rilevazione con la situazione di luce di allora (`in_dataset`, settle_vehicle_datasets): non
+    # si ricalcola piu', perche' i dati da cui dipende cambiano (la foto ruota e la luce della zona non si legge
+    # piu') e un'immagine tenuta ieri usciva oggi, perdendo l'anteprima. La toglie solo l'utente, staccandola
+    # REGOLA UNICA (11/12, l'autore), uguale per veicoli, animali e oggetti (per le persone: _settle_persons, stesso
+    # procedimento con la somiglianza del corpo):
+    #  - un'immagine messa dall'UTENTE entra sempre, finche' il dataset non e' pieno;
+    #  - una messa dal SISTEMA entra solo se serve: fra le prime OBJ_MIN, o in una luce non ancora coperta, o con un
+    #    aspetto diverso da tutte quelle tenute (non e' un quasi-doppione);
+    #  - a dataset pieno (OBJ_MAX) entra solo se e' MENO RIDONDANTE della piu' ridondante gia' dentro (ridondanza =
+    #    somiglianza con la sua piu' vicina), che esce: si perde una quasi-gemella, mai la varieta' (Uludag, Ross,
+    #    Jain 2004: far uscire «la meno simile al resto» tiene le tipiche e butta le condizioni rare). Un'immagine del
+    #    sistema non fa mai uscire una messa dall'utente;
+    #  - chi esce o non entra resta come passaggio dell'elemento, senza immagine (uscite / rifiutate).
+    veh = nr["specie"] == "veicolo"
+    members, out_ids, rejected = {}, [], []
+
+    def sim(a, b) -> float:
+        if animal:
+            if not a.get("print") or not b.get("print"):
+                return 0.0
+            return veicoli.aspect_similarity(a["print"], b["print"]) or 0.0
+        # OGGETTI (11/12, regola unica: immagine e impronta per tutti): con l'impronta d'aspetto di entrambe si
+        # confronta quella (vale anche per un oggetto che si sposta: l'aspetto della zona non dice niente);
+        # altrimenti l'aspetto della zona, come prima
+        if a.get("print") and b.get("print"):
+            s_ = veicoli.aspect_similarity(a["print"], b["print"])
+            if s_ is not None:
+                return s_
+        if a.get("look") is None or b.get("look") is None or a["ir"] != b["ir"]:
+            return 0.0
+        return float(np.dot(a["look"], b["look"]) / len(a["look"]))
+
     for r in rows:
-        if json.loads(r["dati"] or "{}").get("sostituita_da"):
+        d0 = json.loads(r["dati"] or "{}")
+        m = d0.get("in_dataset")
+        if isinstance(m, dict):
+            members[r["id"]] = m
+            k = {"ir": bool(m.get("ir")), "luce": m.get("luce"), "id": r["id"], "auto": d0.get("assegnata") == "sistema"}
+            if animal:
+                k["print"] = _aspect_print(c, r["id"])
+            else:
+                k["look"] = (_zone_features(r) or {}).get("look")
+                k["print"] = _aspect_print(c, r["id"])
+            kept.append(k)
+            seen.add((k["ir"], k["luce"]))
+    for r in rows:
+        if r["id"] in members:
+            valued.append(r["id"])
+            history.append(((r["inizio"] or "", r["id"]), True))
+            continue
+        d0 = json.loads(r["dati"] or "{}")
+        if d0.get("sostituita_da"):
             continue                           # evento intero sostituito dalle sue figure: non si valuta ne' si butta
+        if d0.get("fuori_dataset") or d0.get("doppione"):
+            # uscita per far posto, o gia' scartata perche' non serviva: non rientra da sola (niente avanti e indietro)
+            valued.append(r["id"])
+            history.append(((r["inizio"] or "", r["id"]), False))
+            continue
         f = _zone_features(r)
+        if f is None and not animal and d0.get("miniatura") and Path(d0["miniatura"]).exists():
+            # OGGETTO con le prove gia' tolte: resta la sua miniatura. E' un'immagine dell'elemento a tutti gli
+            # effetti (prima la scheda diceva «Immagini per riconoscerlo (0)» per ogni oggetto vecchio)
+            f = {"ir": bool(r["infrarosso"]), "luce": None, "look": None}
+        if f is None and animal:
+            # (11/12) veicolo con la foto gia' ruotata: si riconosce dall'IMPRONTA, che resta. Prima non veniva
+            # valutato e la scheda diceva «Immagini per riconoscerlo (0)» anche con tre impronte buone. Della luce
+            # della zona non si sa piu' niente: conta solo il regime (colori / infrarosso) scritto nell'impronta
+            pr = _aspect_print(c, r["id"])
+            if pr and "forma" in pr:
+                try:
+                    ir = bool(np.asarray(pr.get("ir", False)).any())
+                except Exception:
+                    ir = bool(r["infrarosso"])
+                f = {"ir": ir, "luce": None}
         if f is None:
             continue
         if animal:
@@ -1609,25 +1969,32 @@ def object_dataset(c, rid: str) -> dict:
                 continue                       # senza impronta non si valuta (e non si butta)
         valued.append(r["id"])
         sit = (f["ir"], f["luce"])
-        if animal:
-            best = max(((veicoli.aspect_similarity(f["print"], k["print"]) or 0.0) for k in kept), default=-1.0)
-            limit = ANIMAL_NOVELTY
-        else:
-            same = [k for k in kept if k["ir"] == f["ir"]]
-            best = max((float(np.dot(f["look"], k["look"]) / len(f["look"])) for k in same), default=-1.0)
-            limit = OBJ_NOVELTY
-        novel = len(kept) < OBJ_MIN or sit not in seen or best < limit
+        user = d0.get("assegnata") != "sistema"
+        if not animal and "print" not in f:
+            f["print"] = _aspect_print(c, r["id"])
+        best = max((sim(f, k) for k in kept), default=-1.0)
+        limit = ANIMAL_NOVELTY if animal else OBJ_NOVELTY
+        # luce sconosciuta (foto gia' ruotata): non e' una situazione nuova, altrimenti un doppione mai scartato
+        # entrerebbe nel dataset proprio quando non si puo' piu' guardare
+        novel = user or len(kept) < OBJ_MIN or (sit not in seen and f["luce"] is not None) or best < limit
+        entered = False
         if novel and len(kept) < OBJ_MAX:
-            kept.append({**f, "id": r["id"]})
+            entered = True
+        elif novel:
+            def red(k):
+                return max((sim(k, o) for o in kept if o is not k), default=0.0)
+            cand = [k for k in kept if user or k.get("auto")]
+            worst = max(cand, key=red) if cand else None
+            if worst is not None and max(best, 0.0) < red(worst):
+                kept.remove(worst)
+                out_ids.append(worst["id"])
+                entered = True
+            elif user:
+                rejected.append(r["id"])       # messa dall'utente in un dataset pieno, ma non lo migliora
+        if entered:
+            kept.append({**f, "id": r["id"], "auto": not user})
             seen.add(sit)
-        elif novel and sit not in seen:
-            # pieno ma situazione di luce mai vista: prende il posto della piu' vecchia della situazione piu' affollata
-            from collections import Counter
-            crowd = Counter((k["ir"], k["luce"]) for k in kept).most_common(1)[0][0]
-            kept.remove(next(k for k in kept if (k["ir"], k["luce"]) == crowd))
-            kept.append({**f, "id": r["id"]})
-            seen.add(sit)
-        history.append(((r["inizio"] or "", r["id"]), novel))
+        history.append(((r["inizio"] or "", r["id"]), entered))
     # doppioni gia' buttati (non servivano): contano per dire «completo». Il contatore salvato vale fino al segno
     # (ultima immagine valutata alla potatura): si continua solo con le immagini arrivate dopo
     a = c.execute("SELECT valore FROM attributi WHERE id=? AND chiave='doppioni_di_fila'", (rid,)).fetchone()
@@ -1648,9 +2015,155 @@ def object_dataset(c, rid: str) -> dict:
     return {"immagini": [k["id"] for k in kept], "valutate": valued, "attive": len(kept), "totale": len(rows),
             "doppioni_buttati": int(tot[0]) if tot else 0, "doppioni_di_fila": trailing,
             "segno": list(history[-1][0]) if history else (list(mark) if mark else None),
-            "situazioni": sorted({("infrarosso" if k["ir"] else "colori") + " · " + k["luce"] for k in kept}),
+            "situazioni": sorted({("infrarosso" if k["ir"] else "colori") + (" · " + k["luce"] if k["luce"] else "")
+                                  for k in kept}),
+            "nuove": [{"id": k["id"], "ir": bool(k["ir"]), "luce": k["luce"]} for k in kept
+                      if k["id"] not in members],
+            "uscite": out_ids, "rifiutate": rejected,
             "stato": "completo" if done else "in crescita"}
 _obj_sig = None
+
+
+def _settle_vehicles(c) -> int:
+    """Scrive nelle rilevazioni l'ingresso nel dataset del loro veicolo (`in_dataset` {ir, luce}): da qui in poi
+    l'immagine resta nel dataset finche' l'utente non la stacca. Va chiamata dentro una transazione o un giro che
+    scrive. Un veicolo con una sola immagine: quell'immagine e' il suo dataset."""
+    import numpy as np
+    n = 0
+    roots = [r[0] for r in c.execute("SELECT id FROM nodi WHERE padre IS NULL AND gruppo IS NOT NULL AND gruppo != ? "
+                                     "AND (specie='veicolo' OR gruppo IN ('animali','oggetti'))", (NOISE,)).fetchall()]
+    if not c.execute("SELECT 1 FROM attributi WHERE id='_sistema' AND chiave='dataset_unico'").fetchone():
+        # PRIMA VOLTA con la regola unica: cio' che c'e' gia' resta. Ogni immagine ancora visibile di un elemento
+        # classificato e' nel suo dataset, anche oltre il tetto (nessuno scarto a ritroso: da qui in poi le nuove
+        # entrano solo se servono). Provato su una copia dell'archivio dell'autore: senza, 6 immagini di oggetti
+        # sarebbero state eliminate al primo giro
+        for rid in roots:
+            for leaf in leaves(c, rid):
+                r = c.execute("SELECT * FROM rilevazioni WHERE id=?", (leaf,)).fetchone()
+                d = json.loads(r["dati"] or "{}") if r else {}
+                if not r or isinstance(d.get("in_dataset"), dict) or d.get("doppione") or d.get("sostituita_da") \
+                        or not has_image(c, leaf):
+                    continue
+                f = _zone_features(r) or {}
+                _set_dati(c, leaf, in_dataset={"ir": bool(f.get("ir", r["infrarosso"])), "luce": f.get("luce"),
+                                               "dal": now(), "da_prima": True})
+                n += 1
+        c.execute("INSERT OR REPLACE INTO attributi VALUES ('_sistema','dataset_unico',?)", (now(),))
+    for rid in roots:
+        lv = leaves(c, rid)
+        if len(lv) == 1:
+            r = c.execute("SELECT * FROM rilevazioni WHERE id=?", (lv[0],)).fetchone()
+            d = json.loads(r["dati"] or "{}") if r else {}
+            if not r or isinstance(d.get("in_dataset"), dict) or d.get("doppione") or d.get("sostituita_da"):
+                continue
+            f = _zone_features(r)
+            if f is None:
+                pr = _aspect_print(c, r["id"])
+                try:
+                    ir = bool(np.asarray((pr or {}).get("ir", False)).any()) if pr else bool(r["infrarosso"])
+                except Exception:
+                    ir = bool(r["infrarosso"])
+                f = {"ir": ir, "luce": None}
+            new = [{"id": r["id"], "ir": bool(f["ir"]), "luce": f["luce"]}]
+        else:
+            # niente da decidere se ogni immagine e' gia' dentro o gia' scartata come doppione (il giro passa spesso)
+            if not c.execute(f"""SELECT 1 FROM rilevazioni WHERE id IN ({','.join('?' * len(lv))})
+                                 AND dati NOT LIKE '%"in_dataset": {{%' AND dati NOT LIKE '%"doppione": true%'
+                                 AND dati NOT LIKE '%"fuori_dataset"%'""",
+                             lv).fetchone():
+                continue
+            try:
+                od = object_dataset(c, rid)
+                new = od["nuove"]
+            except Exception as e:
+                log.warning("elementi: dataset di %s: %s", rid, e)
+                continue
+            # SEGNARE ADESSO, TOGLIERE DOPO (11/12): chi esce o non entra viene solo segnato (`fuori_dataset`); foto e
+            # anteprima si tolgono al giro, passato DATASET_GRACE_S (prune_objects). Cosi' «Annulla» fa rientrare
+            # l'immagine uscita per far posto (riga «dataset» nel registro delle modifiche)
+            _last_rejected.update(od["rifiutate"])
+            for x in od["uscite"]:             # uscita per far posto a una meno ridondante
+                _last_audit.append(audit(c, "sistema", "registrato", "dataset", x, {"in_dataset": members_of(c, x)},
+                                         {"motivo": "uscita"}))
+                _set_dati(c, x, in_dataset=None, fuori_dataset={"quando": now(), "motivo": "uscita"})
+                n += 1
+            inside = set(od["immagini"])
+            for x in od["valutate"]:           # non entrata: rifiutata (messa a mano, dataset pieno) o non serve
+                if x in inside or x in od["uscite"]:
+                    continue
+                dx = json.loads(c.execute("SELECT dati FROM rilevazioni WHERE id=?", (x,)).fetchone()[0] or "{}")
+                if dx.get("fuori_dataset") or dx.get("doppione") or dx.get("in_dataset"):
+                    continue
+                _set_dati(c, x, fuori_dataset={"quando": now(),
+                                               "motivo": "rifiutata" if x in od["rifiutate"] else "non serve"})
+                n += 1
+        for x in new:
+            _set_dati(c, x["id"], in_dataset={"ir": x["ir"], "luce": x["luce"], "dal": now()})
+            n += 1
+    if n:
+        _ds_cache.clear()
+    return n
+
+
+DATASET_GRACE_S = 600      # un'immagine segnata fuori dal dataset perde foto e anteprima solo dopo questo tempo
+
+
+def members_of(c, rid: str):
+    r = c.execute("SELECT dati FROM rilevazioni WHERE id=?", (rid,)).fetchone()
+    return json.loads(r[0] or "{}").get("in_dataset") if r else None
+
+
+def _out_for(d: dict) -> float | None:
+    """Da quanti secondi la rilevazione e' segnata fuori dal dataset (None: non lo e')."""
+    m = d.get("fuori_dataset")
+    if not isinstance(m, dict):
+        return None
+    try:
+        return (dt.datetime.now().astimezone() - dt.datetime.fromisoformat(m["quando"])).total_seconds()
+    except Exception:
+        return 1e9
+
+
+_settle_sig = None
+_last_audit: list = []           # righe «dataset» dell'ultimo assestamento (uscite: annullabili)
+_last_rejected: set = set()      # immagini messe dall'utente in un dataset pieno e non entrate (ultimo assestamento)
+
+
+def settle_vehicle_datasets(cfg, force: bool = False, prune: bool = True) -> int:
+    """Nel giro, prima delle miniature: ingressi e uscite dei dataset di veicoli, animali e oggetti, poi le immagini
+    che non servono (non entrate, uscite) perdono foto e anteprima: resta il passaggio. Niente da fare se dall'ultima
+    volta non e' cambiato niente."""
+    global _settle_sig
+    c = connect(cfg)
+    _last_rejected.clear()
+    _last_audit.clear()
+    sig = (c.execute("SELECT COUNT(*), MAX(rowid) FROM rilevazioni").fetchone()[:],
+           c.execute("SELECT COUNT(*), MAX(rowid) FROM impronte").fetchone()[:],
+           c.execute("SELECT MAX(n) FROM audit").fetchone()[0])
+    if not force and sig == _settle_sig:
+        return 0
+    c.execute("BEGIN IMMEDIATE")
+    try:
+        n = _settle_vehicles(c)
+        try:
+            n += _settle_persons(cfg, c)
+        except Exception as e:
+            log.warning("elementi: dataset delle persone non assestati: %s", e)
+        pruned = [prune_objects(cfg, c, gruppo=g) for g in ("veicoli", "animali", "oggetti")] if prune else []
+        # (le persone segnate fuori non passano dalla potatura: perdono solo l'anteprima, in attach_thumbnails)
+        waiting = c.execute("""SELECT 1 FROM rilevazioni WHERE dati LIKE '%"fuori_dataset"%'
+                               AND dati NOT LIKE '%"doppione": true%' AND dati NOT LIKE '%"persona": true%'
+                               LIMIT 1""").fetchone()
+        c.execute("COMMIT")
+    except Exception:
+        if c.in_transaction:
+            c.execute("ROLLBACK")
+        raise
+    for pr in pruned:
+        drop_pruned_files(c, pr)
+    # c'e' ancora qualcosa segnato da togliere dopo l'attesa: il giro deve ripassare anche senza novita'
+    _settle_sig = sig if not n and not waiting and not any(pr["immagini"] for pr in pruned) else None
+    return n
 
 
 def _trash(path: Path) -> bool:
@@ -1716,6 +2229,12 @@ def prune_objects(cfg, c, trash: bool = False, gruppo: str = "oggetti", datasets
             r = c.execute("SELECT foto, video, fonte, dati, inizio FROM rilevazioni WHERE id=?", (x,)).fetchone()
             if r is None or children(c, x):
                 continue
+            dx = json.loads(r["dati"] or "{}")
+            if dx.get("doppione"):
+                continue      # gia' scartata: niente da rifare
+            age = _out_for(dx)
+            if age is None or age < DATASET_GRACE_S:
+                continue      # non ancora segnata fuori (lo fa l'assestamento), o segnata da poco: «Annulla» vale ancora
             if gruppo == "veicoli" and _behaviour_open(cfg, r["inizio"]):
                 continue      # giornata non ancora archiviata nell'analisi comportamentale: i file servono come prova
             # oggetto della memoria della scena: filtra ancora, resta nell'archivio (visibile, si puo' dimenticare);
@@ -1724,8 +2243,6 @@ def prune_objects(cfg, c, trash: bool = False, gruppo: str = "oggetti", datasets
                 continue
             # messa qui dal sistema e non ancora verificata (30/11, l'autore: il veicolo di una persona chiedeva di verificare
             # immagini gia' tolte): resta con le sue immagini finche' l'utente non la conferma
-            if json.loads(r["dati"] or "{}").get("assegnata") == "sistema":
-                continue
             files += [f for f in (r["foto"], r["video"]) if f]
             if gruppo in ("veicoli", "animali"):
                 # veicoli e animali (26/11, l'autore): il PASSAGGIO resta (ora, telecamera, esito, targa: resoconto,
@@ -1838,7 +2355,7 @@ def aggregate_animals(cfg, apply=False, force=False) -> dict:
     return {"gruppi": groups}
 
 
-VEHICLE_SAME = 0.85    # forma + colore: sui 28 veicoli del 22-24/11 nessuna coppia di auto diverse sopra 0,831
+VEHICLE_SAME = 0.78    # (11/12, scelta dell'autore; prima 0,85) forma + colore. ATTENZIONE: sui veicoli del 22-24/11 auto diverse arrivavano a 0,831
 
 
 _veh_sig = None
@@ -1941,6 +2458,8 @@ def aggregate_vehicles(cfg, apply=False, force=False) -> dict:
             for g in groups:
                 target = associate(c, g, gruppo=group.get(g[0]), chi="sistema")
                 c.execute("UPDATE nodi SET origine='automatico' WHERE id=? AND tipo='associazione'", (target,))
+            if _settle_vehicles(c):
+                pre = None                    # ingressi appena scritti: i doppioni si contano sullo stato nuovo
             pr = prune_objects(cfg, c, gruppo="veicoli", datasets=pre)
             c.execute("COMMIT")
         except Exception:
@@ -2334,6 +2853,11 @@ def _classify_item(c, it: dict, chi="utente") -> str:
     r = c.execute("SELECT fonte, dati FROM rilevazioni WHERE id=?", (rid,)).fetchone()
     dd = json.loads(r["dati"] or "{}")
     dd.pop("assegnata", None)
+    # classificata di nuovo (staccata o spostata): nel dataset dove arriva si valuta da capo, come ogni immagine
+    # messa dall'utente. L'appartenenza di prima resta da parte: annullando lo stacco torna dov'era
+    if isinstance(dd.get("in_dataset"), dict):
+        dd["in_dataset_prima"] = dd.pop("in_dataset")
+    dd.pop("fuori_dataset", None)
     if g == "oggetti" and r["fonte"] in ("sorveglianza", "indagine"):
         dd["da_insegnare"] = True
     c.execute("UPDATE rilevazioni SET da_classificare=0, dati=? WHERE id=?", (_j(dd), rid))
@@ -2359,7 +2883,55 @@ def classify(cfg, items: list[dict], chi="utente") -> dict:
     except Exception:
         c.execute("ROLLBACK")
         raise
-    return {"classificate": done, "audit": ns}
+    out = discarded_now(cfg, done)
+    return {"classificate": done, "audit": ns + out["audit"], "scartate": out["scartate"]}
+
+
+def move_images(cfg, dest: str, ids: list, chi="utente") -> dict:
+    """Sposta una o piu' immagini in un altro elemento (11/12: trascinate sull'elenco). Come staccarle e riclassificarle
+    li': ognuna esce dalla sua identita' ed entra in quella di destinazione, come classificazione dell'utente. Tutte o
+    nessuna; annullabile con i numeri restituiti."""
+    c = connect(cfg)
+    c.execute("BEGIN IMMEDIATE")
+    try:
+        first = c.execute("SELECT COALESCE(MAX(n), 0) FROM audit").fetchone()[0]
+        droot = root_of(c, dest)
+        dn = node(c, droot)
+        if not dn or not dn["gruppo"]:
+            raise ValueError(t("la destinazione non e' un elemento classificato"))
+        done = []
+        for rid in ids:
+            if not c.execute("SELECT 1 FROM rilevazioni WHERE id=?", (rid,)).fetchone():
+                raise ValueError(t("si spostano solo immagini"))
+            if root_of(c, rid) == root_of(c, dest):
+                continue
+            if node(c, rid)["padre"]:
+                detach(c, rid, chi)
+            droot = root_of(c, dest)              # (la destinazione puo' essere diventata un'associazione)
+            _set_dati(c, rid, assegnata=None, automatica_rifiutata=None)
+            _classify_item(c, {"id": rid, "gruppo": dn["gruppo"], "radice": droot}, chi)
+            _need_image(cfg, c, rid)
+            done.append(rid)
+        ns = [r[0] for r in c.execute("SELECT n FROM audit WHERE n>? ORDER BY n", (first,))]
+        c.execute("COMMIT")
+    except Exception:
+        if c.in_transaction:
+            c.execute("ROLLBACK")
+        raise
+    out = discarded_now(cfg, done)
+    return {"spostate": done, "radice": root_of(c, dest), "audit": ns + out["audit"], "scartate": out["scartate"]}
+
+
+def discarded_now(cfg, ids: list) -> dict:
+    """Dopo un'assegnazione fatta dall'utente: i dataset si assestano SUBITO, ma niente viene tolto dal disco (lo fa
+    il giro, dopo DATASET_GRACE_S). `scartate`: le immagini finite in un dataset PIENO che non lo migliorano e quindi
+    non entrate (l'app lo dice); `audit`: le uscite di chi ha fatto posto, da annullare insieme alla classificazione."""
+    try:
+        settle_vehicle_datasets(cfg, force=True, prune=False)
+        return {"scartate": [x for x in ids if x in _last_rejected], "audit": list(_last_audit)}
+    except Exception as e:
+        log.warning("elementi: dataset non assestati dopo la classificazione: %s", e)
+        return {"scartate": [], "audit": []}
 
 
 def _portrait_view(c, r) -> tuple | None:
@@ -2416,14 +2988,18 @@ def set_portrait(c, nid: str, rid_img: str, chi="utente") -> int:
 
 
 SPECIE_PAGINA = {"persone": ("persona", None), "veicoli": ("veicolo", None), "animali": (None, "animali"),
-                 "oggetti": (None, "oggetti")}
+                 "oggetti": (None, "oggetti"),
+                 # (11/12) scheda «Elementi che non generano eventi»: animali e oggetti insieme, il gruppo e' un filtro
+                 "imparati": (None, ("animali", "oggetti"))}
 
 
 def page(cfg, which: str) -> dict:
     """Identita' di una pagina (Persone / Veicoli / Animali / Oggetti): radici classificate o aggregate dal sistema."""
     c = connect(cfg)
     sp, g = SPECIE_PAGINA[which]
-    if g:
+    if isinstance(g, tuple):
+        rows = c.execute(f"SELECT * FROM nodi WHERE padre IS NULL AND gruppo IN ({','.join('?' * len(g))})", g).fetchall()
+    elif g:
         rows = c.execute("SELECT * FROM nodi WHERE padre IS NULL AND gruppo=?", (g,)).fetchall()
     else:
         rows = c.execute("""SELECT * FROM nodi WHERE padre IS NULL AND specie=?
@@ -3006,6 +3582,10 @@ def store_labels(cfg) -> dict[str, dict]:
     assegnata dal sistema; piu' figure -> multipla (fuori dalla galleria)."""
     c = connect(cfg)
     out: dict[str, dict] = {}
+    settled = _persons_settled(c)
+    # eventi con almeno un'immagine nel dataset (l'evento stesso o la figura che lo ha sostituito)
+    inside = {e for (e,) in c.execute("""SELECT DISTINCT evento FROM rilevazioni WHERE evento IS NOT NULL
+                                         AND dati LIKE '%"in_dataset": {%'""")} if settled else set()
     for r in c.execute("""SELECT id, evento, chiave, dati FROM rilevazioni WHERE fonte='sorveglianza' AND evento IS NOT NULL
                           AND chiave NOT LIKE 'esito:%:f%' AND chiave NOT LIKE 'esito:%:a%'"""):
         root = node(c, root_of(c, r["id"]))
@@ -3025,6 +3605,8 @@ def store_labels(cfg) -> dict[str, dict]:
                "cosa": old.get("cosa"), "sospetto": bool(old.get("sospetto")), "da": "archivio", "fidata": True,
                "automatica": auto,
                "multipla": multi or bool((out.get(r["evento"]) or {}).get("chi"))}
+        if settled:        # regola unica: la galleria del silenzio usa le stesse immagini del dataset della persona
+            lab["nel_dataset"] = r["evento"] in inside
         out[r["evento"]] = lab
     # eventi tolti dall'archivio (doppioni, scarti): l'etichetta vecchia di Telegram / sessione non torna valida
     for (k,) in c.execute("SELECT chiave FROM eliminate WHERE chiave LIKE 'esito:%'").fetchall():
@@ -3200,13 +3782,9 @@ def sync(cfg, teach=None, forget=None, figures: bool = False, full: bool = False
         rep["oggetti_dimenticati"] = forget_pending(cfg, forget)
     if teach is not None:
         rep["oggetti_insegnati"] = teach_pending(cfg, teach)
-    try:
-        rep["oggetti_accorpati"] = len(aggregate_objects(cfg, apply=True)["gruppi"])
-        rep["animali_accorpati"] = len(aggregate_animals(cfg, apply=True)["gruppi"])
-        rep["veicoli_accorpati"] = len(aggregate_vehicles(cfg, apply=True)["gruppi"])
-    except Exception as e:
-        work = True
-        log.warning("elementi: accorpamento degli oggetti: %s", e)
+    # (11/12, l'autore) niente piu' riunioni automatiche di cio' che e' gia' classificato (aggregate_objects / animals /
+    # vehicles, accorpa.apply_auto): restano come comandi a mano e come proposte «Possibili stessi…»
+    _auto_ready(c)
     _numbers_safe(c)                    # numeri delle identita' senza nome nuove (solo per mostrarle)
     cams_on = any(cam.get("attiva") and cam.get("url") for cam in cfg.get("telecamere") or [])   # = in analisi
     if figures and cams_on:             # figure separate (solo col riconoscimento acceso: modello gia' caricato)
@@ -3237,16 +3815,12 @@ def sync(cfg, teach=None, forget=None, figures: bool = False, full: bool = False
         work = True
         log.warning("elementi: accertamento delle presenze dell'indagine: %s", e)
     try:      # miniature di ogni immagine classificata, prima che foto e spezzoni ruotino
+        settle_vehicle_datasets(cfg)          # prima delle miniature: chi e' nel dataset di un veicolo la tiene
         rep["miniature"] = attach_thumbnails(cfg)
     except Exception as e:
         log.warning("elementi: miniature non create: %s", e)
     a = assign_pending(cfg, apply=True)
     rep["assegnate"] = len(a["automatiche"])
-    try:      # accorpamento automatico delle identita' di persone (regole misurate; il resto proposto) (30/11)
-        import accorpa
-        rep["accorpate"] = accorpa.apply_auto(cfg)
-    except Exception as e:
-        log.warning("elementi: accorpamento automatico non riuscito: %s", e)
     b = assign_aspect_pending(cfg, apply=True)
     rep["assegnate_aspetto_targa"] = b["automatiche"]
     work = work or any(v for k, v in rep.items() if k != "stato")
@@ -3442,9 +4016,11 @@ def ensure_thumbnail(cfg, c, r, views: dict | None = None) -> str | None:
 
 
 def _user_animal(c, rid: str, d: dict) -> bool:
-    """Rilevazione nel gruppo «animali», classificata dall'utente o messa li' dal sistema (10/12: stessa regola)."""
+    """Rilevazione nel gruppo «animali» o «oggetti», classificata dall'utente o messa li' dal sistema (10/12: stessa
+    regola). 11/12 (l'autore: regola unica, immagine e impronta per tutti): anche ogni oggetto classificato ha la sua
+    impronta d'aspetto, cosi' si riconosce anche quando non sta fermo in un punto."""
     root = node(c, root_of(c, rid))
-    return bool(root) and root["gruppo"] == "animali"
+    return bool(root) and root["gruppo"] in ("animali", "oggetti")
 
 
 def animal_secured(c, rid: str, d: dict | None = None) -> bool:
@@ -3841,7 +4417,8 @@ def attach_thumbnails(cfg, limit: int = 40) -> int:
             if ds is None:
                 ds = set(dataset_ids(cfg, c))
                 ds |= portrait_anchors(cfg, c, ds)     # ogni identita' tiene almeno la sua anteprima
-            if r["id"] not in ds and not (d.get("assegnata") == "sistema" and root["gruppo"]):
+            if r["id"] not in ds and not (d.get("assegnata") == "sistema" and root["gruppo"]
+                                          and not d.get("fuori_dataset")):
                 # (quelle messe dal sistema restano visibili finche' l'utente non le ha guardate: nessuno le
                 # trattiene dalla rotazione, quindi la miniatura e' l'unico modo per controllarle dopo)
                 if d.get("miniatura"):
@@ -4618,7 +5195,7 @@ def daily(cfg, day: dt.date | None = None, sync_first: bool = True) -> dict:
     day = day or (dt.date.today() - dt.timedelta(days=1))
     rep = {"giornata": day.isoformat(), "ora": now()}
     rep["sincronizzazione"] = {k: v for k, v in sync(cfg, full=True).items() if k != "stato"} if sync_first else {}
-    rep["aggregazioni"] = aggregate(cfg, apply=True)["coppie"]
+    rep["aggregazioni"] = 0        # (11/12) cio' che e' da classificare non si raggruppa piu' da solo
     c = connect(cfg)
     _numbers_safe(c)                # «visto_con» dei profili per nome mostrato: due vicini senza nome restano distinti
     c.execute("BEGIN IMMEDIATE")
@@ -5069,6 +5646,19 @@ def main(argv: list[str]) -> int:
         out = event_target(cfg, argv[1])
     elif cmd == "--chiedi":
         out = ask_event(cfg, argv[1])
+    elif cmd == "--elimina-elemento":
+        try:
+            out = delete_identity(cfg, argv[1])
+        except Exception as e:
+            out = {"errore": str(e)}
+    elif cmd == "--sposta":
+        # --sposta DESTINAZIONE IMMAGINE [IMMAGINE…]
+        try:
+            out = move_images(cfg, argv[1], argv[2:])
+        except Exception as e:
+            out = {"errore": str(e)}
+    elif cmd == "--classifica-automatica":
+        out = auto_cycle(cfg)
     elif cmd == "--senza-impronta":
         out = printless(cfg)
     elif cmd == "--da-fare":

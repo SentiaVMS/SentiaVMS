@@ -13,7 +13,6 @@ final class ForensicModel: ObservableObject {
     @Published var reportToken = 0    // cambia = schede dell'analisi da rileggere (finestra riaperta dal menu)
     // modelli delle schede: vivono quanto la finestra (cambiando scheda restano selezione e scelte)
     lazy var classifyPage = ElementsClassifyModel()
-    lazy var learnedPage = LearnedModel()        // «Imparati» (26/11: al posto delle pagine Animali e Oggetti)
     private var pages: [String: ElementsPageModel] = [:]
 
     func page(_ which: String) -> ElementsPageModel {
@@ -30,7 +29,7 @@ final class ForensicModel: ObservableObject {
         case 2: classifyPage.load()
         case 3: page("persone").load()
         case 4: page("veicoli").load()
-        case 6: learnedPage.load()
+        case 6: page("imparati").load()
         default: reportToken += 1
         }
     }
@@ -81,18 +80,30 @@ final class ForensicPageController {
 
 struct ForensicView: View {
     @ObservedObject var model: ForensicModel
+    static var tabs: [(Int, String)] {
+        [(2, L("Da classificare")), (3, L("Persone")), (4, L("Veicoli")), (6, L("Elementi che non generano eventi")),
+         (5, L("Da archiviare")), (8, L("Quadro"))]
+    }
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                Picker("", selection: $model.tab) {
-                    Text("Da classificare").tag(2)
-                    Text("Persone").tag(3)
-                    Text("Veicoli").tag(4)
-                    Text("Imparati").tag(6)
-                    Text("Da archiviare").tag(5)
-                    Text("Quadro").tag(8)
+                // schede larghe quanto il loro nome: con il controllo a segmenti (tutti larghi come il nome piu' lungo)
+                // la prima scheda finiva fuori dalla finestra
+                HStack(spacing: 2) {
+                    ForEach(Self.tabs, id: \.0) { tag, title in
+                        Button { model.tab = tag } label: {
+                            Text(title).lineLimit(1).fixedSize()
+                                .padding(.horizontal, 12).padding(.vertical, 4)
+                                .background(RoundedRectangle(cornerRadius: 6)
+                                    .fill(model.tab == tag ? Color.primary.opacity(0.16) : Color.clear))
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityAddTraits(model.tab == tag ? .isSelected : [])
+                    }
                 }
-                .pickerStyle(.segmented).labelsHidden().frame(minWidth: 560, maxWidth: 880)
+                .padding(2)
+                .background(RoundedRectangle(cornerRadius: 8).fill(Color.primary.opacity(0.06)))
                 Spacer()
                 // per esperti: solo l'icona, per non invitare a toccare archivio e registri in catena
                 Button { NSWorkspace.shared.open(forensicRoot()) } label: { Image(systemName: "folder") }
@@ -107,7 +118,7 @@ struct ForensicView: View {
             case 2: ElementsClassifyView(model: model.classifyPage)
             case 3: ElementsPageView(model: model.page("persone")).id("persone")
             case 4: ElementsPageView(model: model.page("veicoli")).id("veicoli")
-            case 6, 7: LearnedView(model: model.learnedPage, animals: model.page("animali"), objects: model.page("oggetti"))
+            case 6, 7: ElementsPageView(model: model.page("imparati")).id("imparati")
             default: BehaviourArchiveView().id(model.reportToken)     // 5 (e 0): «Da archiviare»
             }
         }

@@ -334,6 +334,10 @@ def proposals_for(cfg: dict, kind: str) -> dict:
         return _proposals_aspect(cfg, c, "animale")
     if kind == "oggetti":
         return _proposals_objects(cfg, c)
+    if kind == "imparati":                     # scheda unica di animali e oggetti (11/12)
+        a, o = _proposals_aspect(cfg, c, "animale"), _proposals_objects(cfg, c)
+        return {"automatici": [], "dubbi": a["dubbi"] + o["dubbi"],
+                "dubbi_totale": a.get("dubbi_totale", len(a["dubbi"])) + o.get("dubbi_totale", len(o["dubbi"]))}
     raise ValueError(t("sezione sconosciuta: {sezione}", sezione=kind))
 
 
